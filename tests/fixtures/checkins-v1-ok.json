@@ -1,0 +1,172 @@
+{
+  "schema": "quest12-checkins/v1",
+  "exportedAt": "2026-11-27T03:01:00.000Z",
+  "timezone": "Asia/Shanghai",
+  "plan": {
+    "version": "should-not-overwrite",
+    "start": "2026-11-09",
+    "weeks": []
+  },
+  "totals": {
+    "coins": 99999,
+    "xp": 88888,
+    "spent": 300,
+    "level": 99,
+    "title": "不应被采用",
+    "streak": 0,
+    "maxStreak": 1,
+    "stats": {},
+    "cards": [
+      "c1"
+    ],
+    "bossWeeks": []
+  },
+  "wardrobe": {
+    "owned": [
+      "l2"
+    ],
+    "current": "l2"
+  },
+  "days": {
+    "2026-11-09": {
+      "week": 1,
+      "rules": "old",
+      "fullAttendance": true,
+      "leave": false,
+      "tasks": {
+        "fit": {
+          "value": 50,
+          "done": true
+        },
+        "steps": {
+          "value": 12000,
+          "done": true
+        },
+        "diet": {
+          "value": true,
+          "done": true
+        },
+        "eng": {
+          "value": true,
+          "done": true
+        },
+        "edit": {
+          "value": 40,
+          "done": true
+        },
+        "ai": {
+          "value": true,
+          "done": true
+        },
+        "cc": {
+          "submitted": true,
+          "verified": "不应覆盖正式验收",
+          "done": true
+        }
+      }
+    },
+    "2026-11-12": {
+      "week": 1,
+      "rules": "new",
+      "fullAttendance": false,
+      "leave": true,
+      "tasks": {}
+    },
+    "2026-11-23": {
+      "week": 3,
+      "rules": "new",
+      "fullAttendance": false,
+      "leave": false,
+      "tasks": {
+        "fit": {
+          "value": true,
+          "done": true
+        },
+        "steps": {
+          "value": 12000,
+          "done": true
+        },
+        "diet": {
+          "value": true,
+          "done": true
+        },
+        "eng": {
+          "value": true,
+          "done": true
+        },
+        "str": {
+          "value": true,
+          "done": true
+        },
+        "cc": {
+          "submitted": true,
+          "verified": null,
+          "done": false
+        }
+      }
+    }
+  },
+  "weeks": {
+    "1": {
+      "quest": {
+        "submitted": true,
+        "verified": "old snapshot",
+        "done": true
+      },
+      "git": {
+        "submitted": true,
+        "verified": "old snapshot",
+        "done": true
+      },
+      "m_gpt": {
+        "submitted": true,
+        "verified": null,
+        "done": false
+      },
+      "pub": {
+        "done": true
+      },
+      "review": {
+        "done": true
+      },
+      "extra": [
+        {
+          "id": "E01",
+          "title": "测试拓展",
+          "submitted": true,
+          "verified": "x",
+          "done": true
+        }
+      ],
+      "bossDefeated": false
+    },
+    "2": {
+      "quest": {
+        "submitted": true,
+        "verified": null,
+        "done": false
+      },
+      "git": {
+        "submitted": false,
+        "verified": null,
+        "done": false
+      },
+      "pub": {
+        "done": false
+      },
+      "review": {
+        "done": false
+      },
+      "extra": [
+        {
+          "id": "E02",
+          "title": "未验收拓展",
+          "submitted": true,
+          "verified": null,
+          "done": false
+        }
+      ],
+      "bossDefeated": false
+    }
+  }
+}

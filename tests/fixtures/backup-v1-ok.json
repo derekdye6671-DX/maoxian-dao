@@ -1,0 +1,103 @@
+{
+  "schema": "quest-island-backup/v1",
+  "exportedAt": "2026-11-27T03:00:00.000Z",
+  "log": {
+    "2026-11-09": {
+      "fit": 50,
+      "steps": 12000,
+      "diet": true,
+      "eng": true,
+      "edit": 40,
+      "ai": true
+    },
+    "2026-11-10": {
+      "fit": 45,
+      "steps": 8000,
+      "diet": true,
+      "eng": true,
+      "edit": 0,
+      "ai": false
+    },
+    "2026-11-11": {
+      "fit": true,
+      "steps": 12000,
+      "diet": true,
+      "eng": true
+    },
+    "2026-11-12": {
+      "leave": true
+    },
+    "2026-11-13": {
+      "fit": true,
+      "steps": 13000,
+      "diet": true,
+      "eng": true
+    },
+    "2026-11-23": {
+      "fit": true,
+      "steps": 12000,
+      "diet": true,
+      "eng": true,
+      "str": true
+    }
+  },
+  "wk": {
+    "1": {
+      "pub": true,
+      "review": true
+    }
+  },
+  "ex": {
+    "E01": {
+      "at": 1000,
+      "week": 1
+    }
+  },
+  "sub": {
+    "d_2026-11-13": {
+      "kind": "day",
+      "ref": "2026-11-13",
+      "week": 1,
+      "url": "https://example.com/proof",
+      "note": "测试说明",
+      "at": 2000,
+      "status": "pending"
+    }
+  },
+  "pro": {
+    "owned": [
+      "l2"
+    ],
+    "look": "l2",
+    "spent": 300,
+    "real": {
+      "lv3": {
+        "done": true,
+        "text": "买本假想的书"
+      }
+    }
+  },
+  "pr": {
+    "p2": 4
+  },
+  "tmp": {
+    "abc123": {
+      "name": "整理测试房间",
+      "desc": "虚构任务",
+      "type": "c",
+      "urg": "mid",
+      "due": "2026-11-28",
+      "at": 3000
+    }
+  },
+  "fit": {
+    "3": {
+      "waist": 1,
+      "weight": 2,
+      "fat": 3,
+      "dips": 4,
+      "pull": 5,
+      "push": 6
+    }
+  }
+}

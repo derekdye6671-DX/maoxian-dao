@@ -1,0 +1,721 @@
+/* 冒险岛预览重建版核心逻辑。
+   浏览器和 Node 都能直接加载，不需要打包。
+   负责：计划与本机状态分离、正式验收解析、统一奖励计算、备份校验与迁移、导入快照。 */
+(function (root) {
+  "use strict";
+
+  const E = {};
+  E.APP_VERSION = "preview-rebuild-20261127";
+  E.STATE_VERSION = 2;
+  E.STORAGE_KEY = "quest-island-v1";
+  E.TAB_KEY = "quest-island-tab";
+  E.SNAPSHOT_KEY = "quest-island-rollback-v1";
+  E.BACKUP_SCHEMA = "quest-island-backup/v1";
+  E.CHECKINS_SCHEMA = "quest12-checkins/v1";
+  E.VERIFIED_SCHEMA = "quest-island-verified/v1";
+
+  E.START = "2026-11-09";
+  E.REV = "2026-11-11";
+  E.REV2 = "2026-11-23";
+
+  E.OLD_DAILY = [
+    {id:"fit",  ico:"💪", name:"晨练（旧规则）", kind:"t", goal:45, unit:"分钟", coin:20, stat:"体力", meta:"计时 · 满 45 分钟"},
+    {id:"steps",ico:"👟", name:"12000 步", kind:"t", goal:12000, unit:"步", coin:15, stat:"体力", meta:"计数 · 满 12000 步"},
+    {id:"diet", ico:"🥗", name:"控制饮食", kind:"c", coin:10, stat:"体力", meta:"打卡"},
+    {id:"eng",  ico:"🗣️", name:"ChatGPT 英语", kind:"c", coin:20, stat:"语言", meta:"打卡"},
+    {id:"edit", ico:"🎬", name:"剪映（旧规则）", kind:"t", goal:30, unit:"分钟", coin:20, stat:"创作", meta:"计时 · 满 30 分钟"},
+    {id:"ai",   ico:"🧠", name:"用其他 AI 做一件事", kind:"c", coin:10, stat:"智识", meta:"打卡"},
+    {id:"cc",   ico:"🗝️", name:"AI 编程助手 / GitHub 练习", kind:"v", coin:35, stat:"技术", meta:"验收 · 确认后发金币"}
+  ];
+  E.DAILY_V2 = [
+    {id:"fit",  ico:"💪", name:"晨练：波比 + 力量", kind:"c", coin:20, stat:"体力", meta:"打卡 · 100 个简易波比 + 一组自重力量（俯卧撑 15、深蹲 20、平板支撑 45 秒、弓步每条腿 10），两项都做完；酸痛日可用 ≥1 小时健步走代替力量"},
+    {id:"steps",ico:"👟", name:"12000 步", kind:"t", goal:12000, unit:"步", coin:15, stat:"体力", meta:"计数 · 以手机或手环为准，满 12000 才算"},
+    {id:"diet", ico:"🥗", name:"控制饮食", kind:"c", coin:10, stat:"体力", meta:"打卡 · 按自己的饮食计划执行并记下"},
+    {id:"eng",  ico:"🗣️", name:"ChatGPT 英语", kind:"c", coin:20, stat:"语言", meta:"打卡 · 固定流程：让 ChatGPT 扮演本周场景里的对方，英文对话 10 轮 → 让它列出你的 3 个错误 → 你把这 3 句改对后重说一遍；每周至少 5 天"},
+    {id:"cc",   ico:"🗝️", name:"今日主任务", kind:"v", coin:50, stat:"技术", meta:"验收 · 按下面「今天的任务」做，把证明发给 ChatGPT 或冴羽獠"}
+  ];
+  E.DAILY = [
+    {id:"fit",  ico:"💪", name:"晨练：波比 + 力量", kind:"c", coin:20, stat:"体力", meta:"打卡 · 100 个简易波比 + 一组自重力量（俯卧撑 15、深蹲 20、平板支撑 45 秒、弓步每条腿 10），两项都做完；酸痛日可用 ≥1 小时健步走代替力量；去健身房的日子可用健身房训练代替"},
+    E.DAILY_V2[1], E.DAILY_V2[2], E.DAILY_V2[3],
+    {id:"cc",   ico:"🗝️", name:"今日主任务", kind:"v", coin:50, stat:"技术", meta:"验收 · 每天从内容、产品、技术里安排一件，按下面「今天的任务」做，把证明发给 ChatGPT 或冴羽獠"},
+    {id:"str",  ico:"🧘", name:"睡前拉伸 20 分钟", kind:"c", coin:10, stat:"体力", meta:"打卡 · 睡前拉伸满 20 分钟"}
+  ];
+  E.LEGACY_EXTRA = [
+    {id:"edit", kind:"t", goal:30, coin:20, stat:"创作"},
+    {id:"ai",   kind:"c", coin:10, stat:"智识"}
+  ];
+  E.WEEKLY_OLD = [
+    {id:"quest", ico:"🗝️", name:"周 Claude Code 关", coin:100, stat:"技术", who:"claude", verify:true, boss:true},
+    {id:"git",   ico:"🐙", name:"周 GitHub 关",      coin:80,  stat:"技术", who:"claude", verify:true, boss:true},
+    {id:"m_gpt", ico:"🤖", name:"ChatGPT 交付",     coin:25,  stat:"智识", who:"claude", verify:true},
+    {id:"m_gem", ico:"✨", name:"Gemini 交付",      coin:25,  stat:"智识", who:"claude", verify:true},
+    {id:"m_grok",ico:"⚡", name:"Grok 交付",        coin:25,  stat:"智识", who:"claude", verify:true},
+    {id:"pub",   ico:"🎬", name:"发一条视频（可选）", coin:80,  stat:"创作", opt:true},
+    {id:"review",ico:"📝", name:"周复盘六行",       coin:30,  stat:"意志"}
+  ];
+  E.WEEKLY_NEW = [
+    {id:"content",ico:"🎬", name:"内容关",          coin:100, stat:"创作", who:"claude", verify:true},
+    {id:"quest", ico:"🗝️", name:"Claude Code 关",  coin:100, stat:"技术", who:"claude", verify:true, boss:true},
+    {id:"git",   ico:"🐙", name:"GitHub 关",       coin:100, stat:"技术", who:"claude", verify:true, boss:true},
+    {id:"m_ai",  ico:"🤖", name:"AI 协作关",        coin:75,  stat:"智识", who:"claude", verify:true},
+    {id:"prod",  ico:"📦", name:"产品关",          coin:100, stat:"智识", who:"claude", verify:true},
+    {id:"swim",  ico:"🏊", name:"游泳 ≥2500 米 + 健身房 ≥2 次", coin:40, stat:"体力"},
+    {id:"review",ico:"📝", name:"周复盘六行",       coin:30,  stat:"意志"}
+  ];
+  E.WEEKLY = [...E.WEEKLY_OLD, ...E.WEEKLY_NEW.filter(t => !E.WEEKLY_OLD.some(o => o.id === t.id))];
+  E.STATS = ["体力","语言","创作","技术","智识","意志"];
+  E.LEVELS = [0,150,400,750,1200,1750,2400,3200,4100,5100,6300,7600,9000];
+  E.TITLES = ["新手村民","见习冒险者","晨练学徒","剪辑新秀","双语旅人","AI 学者","工具匠人","频道开拓者","Skill 炼金师","一人公司船长","自律骑士","十二周传奇","冒险岛之王"];
+  E.EXTRA_COIN = 60;
+  E.LOOKS = [
+    {id:"l1",  name:"海岛启程",   desc:"轻盈休闲 · 海岛清晨", price:0, wk:1},
+    {id:"l2",  name:"书房初探",   desc:"温柔针织 · 暖色书房", price:500, wk:2, paidCap:300},
+    {id:"l3",  name:"表格魔法",   desc:"干练衬衫 · 悬浮图表", price:650, wk:3},
+    {id:"l4",  name:"汇报女王",   desc:"西装气场 · Boss 周", price:1400, wk:4},
+    {id:"l5",  name:"屋顶上线",   desc:"都市摇滚 · 屋顶夜景", price:1050, wk:5},
+    {id:"l6",  name:"符文法师",   desc:"神秘幻想 · 符文卡片", price:1250, wk:6},
+    {id:"l7",  name:"圣诞看板",   desc:"节庆丝绒 · 看板墙", price:1350, wk:7},
+    {id:"l8",  name:"跨年烟火",   desc:"晚宴盛装 · Boss 周", price:1950, wk:8},
+    {id:"l9",  name:"齿轮工坊",   desc:"机能工业 · 机器人", price:1500, wk:9},
+    {id:"l10", name:"群岛之桥",   desc:"复古飞行 · 海桥", price:1600, wk:10},
+    {id:"l11", name:"作品展台",   desc:"画廊都会 · 个人展台", price:1750, wk:11},
+    {id:"l12", name:"山顶日出",   desc:"冒险终章 · Boss 周", price:3200, wk:12},
+    {id:"l13", name:"晨练达人",   desc:"晨练累计 30 天自动解锁", auto:x=>x.fitDays>=30, cond:"晨练 "},
+    {id:"l14", name:"英语旅人",   desc:"英语累计 30 天自动解锁", auto:x=>x.engDays>=30, cond:"英语 "},
+    {id:"l15", name:"拓展探险家", desc:"完成 5 个拓展任务自动解锁", auto:x=>x.extrasDone>=5, cond:"拓展 "},
+    {id:"l16", name:"午夜特工",   desc:"隐藏款 · 集齐 8/8 图鉴解锁", hidden:true}
+  ];
+  E.LEGACY = {cap:120,phones:300,wizard:900,crown:2200,track:200,hoodie:450,cape:1200,staff:1100,robot:800,dragon:1600,stars:1000,
+    shades:150,earrings:200,beret:400,fedora:900,trench:300,leather:500,suit:900,tech:1200,gown:1500,coffee:100,mic:250,camera:600,laptop:900,cat:350,dog:800,drone:1500,city:400,neon:700,sunset:1000,car:2000};
+  E.CARDS = [
+    {id:"c1", name:"第一次全勤", hint:"任意一天应做项全部完成", ok:x=>x.maxRun>=1},
+    {id:"c2", name:"首条视频", hint:"完成一次「发一条视频」", ok:x=>x.pubs>=1},
+    {id:"c3", name:"七日连击", hint:"连续 7 天全勤", ok:x=>x.maxRun>=7},
+    {id:"c4", name:"第一个 Boss", hint:"通过第 4 周 Boss（两关都过）", ok:x=>x.bossW.includes(4)},
+    {id:"c5", name:"晋升 LV5", hint:"等级达到 5", ok:x=>x.lv>=5},
+    {id:"c6", name:"二十一天", hint:"连续 21 天全勤", ok:x=>x.maxRun>=21},
+    {id:"c7", name:"晋升 LV10", hint:"等级达到 10", ok:x=>x.lv>=10},
+    {id:"c8", name:"十二周通关", hint:"通过第 12 周 Boss（两关都过）", ok:x=>x.bossW.includes(12)}
+  ];
+  E.REAL = [
+    {id:"lv3",  name:"升到 LV3",  hint:"小奖励", ok:x=>x.lv>=3},
+    {id:"lv6",  name:"升到 LV6",  hint:"小奖励", ok:x=>x.lv>=6},
+    {id:"lv9",  name:"升到 LV9",  hint:"小奖励", ok:x=>x.lv>=9},
+    {id:"lv12", name:"升到 LV12", hint:"小奖励", ok:x=>x.lv>=12},
+    {id:"b4",   name:"打败第 4 周 Boss", hint:"中等奖励", ok:x=>x.bossW.includes(4)},
+    {id:"b8",   name:"打败第 8 周 Boss", hint:"中等奖励", ok:x=>x.bossW.includes(8)},
+    {id:"fin",  name:"第 12 周验收通过", hint:"大奖励，事先记下", ok:x=>x.bossW.includes(12)}
+  ];
+
+  E.SCHEMA_LABELS = {
+    "quest-island-backup/v1": "旧版冒险岛备份（quest-island-backup/v1）",
+    "quest12-checkins/v1": "进度导出（quest12-checkins/v1）"
+  };
+
+  E.INCOMPAT = {
+    "quest-island-backup/v1": [
+      "不会改网上的正式计划，也不会改正式验收清单。",
+      "如果备份是较早时候导出的，那之后新打的卡不会出现在这份文件里。"
+    ],
+    "quest12-checkins/v1": [
+      "不含临时任务。",
+      "不含周复盘里登记的身体数据。",
+      "不含产品任务「提前到哪一周」的安排。",
+      "不含「现实奖励」里自己填写的内容和是否已兑现。",
+      "不含提交验收时填写的网址和说明（只会尽量标出当时已提交、还在等待的状态）。",
+      "文件里附带的计划快照不会覆盖网上的正式计划。",
+      "文件里的金币、经验、等级只是导出时算出来的参考数字，导入后会按打卡记录 + 网上正式验收 + 统一规则重新计算。"
+    ]
+  };
+
+  const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+  const EXTRA_ID_RE = /^E\d+$/;
+  const STATUS_OK = { pending:1, fail:1, pass:1 };
+
+  function isObj(v){ return !!v && typeof v === "object" && !Array.isArray(v); }
+  function isStr(v){ return typeof v === "string"; }
+  function isBool(v){ return typeof v === "boolean"; }
+  function isNum(v){ return typeof v === "number" && Number.isFinite(v); }
+
+  E.isPlainObject = isObj;
+
+  E.todayStr = function todayStr(now){
+    const d = now ? new Date(now) : new Date();
+    return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  };
+  E.addDays = function addDays(s,n){
+    const [y,m,d]=s.split("-").map(Number);
+    const t=new Date(y,m-1,d+n);
+    return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");
+  };
+  E.diffDays = function diffDays(a,b){
+    const p=s=>{const[y,m,d]=s.split("-").map(Number);return Date.UTC(y,m-1,d)};
+    return Math.round((p(b)-p(a))/864e5);
+  };
+  E.weekOf = function weekOf(s){ return Math.floor(E.diffDays(E.START,s)/7)+1; };
+  E.fmtDate = function fmtDate(s){
+    const[y,m,d]=s.split("-").map(Number);
+    const w="日一二三四五六"[new Date(y,m-1,d).getDay()];
+    return `${m}月${d}日 周${w}`;
+  };
+  E.validDate = function validDate(s){
+    if(!DATE_RE.test(s)) return false;
+    const[y,m,d]=s.split("-").map(Number);
+    const t=new Date(y,m-1,d);
+    return t.getFullYear()===y && t.getMonth()===m-1 && t.getDate()===d;
+  };
+  E.rulesFor = function rulesFor(day){ return day<E.REV?E.OLD_DAILY:day<E.REV2?E.DAILY_V2:E.DAILY; };
+  E.needsVerify = function needsVerify(t){ return !!(t && (t.verify || t.who==="claude" || t.kind==="v")); };
+
+  E.setPlan = function setPlan(plan){ E._plan = plan || null; return E._plan; };
+  E.getPlan = function getPlan(){ return E._plan || null; };
+
+  E.weeklyFor = function weeklyFor(w, prodW){
+    const PW = prodW !== undefined ? prodW : ((E._plan && (E._plan.PROD || E._plan.PROD_W)) || []);
+    return w<=2 ? E.WEEKLY_OLD : E.WEEKLY_NEW.filter(t => t.id!=="prod" || PW[w-1]);
+  };
+
+  E.emptyLocal = function emptyLocal(){
+    return { v:E.STATE_VERSION, log:{}, wk:{}, ex:{}, sub:{}, pro:{}, pr:{}, tmp:{}, fit:{}, savedAt:0 };
+  };
+
+  E.normalizeLocal = function normalizeLocal(d){
+    const base = E.emptyLocal();
+    if(!isObj(d)) return base;
+    base.v = E.STATE_VERSION;
+    base.log = isObj(d.log) ? d.log : {};
+    base.wk = isObj(d.wk) ? d.wk : {};
+    base.ex = isObj(d.ex) ? d.ex : {};
+    base.sub = isObj(d.sub) ? d.sub : {};
+    base.pro = isObj(d.pro) ? d.pro : {};
+    base.pr = isObj(d.pr) ? d.pr : {};
+    base.tmp = isObj(d.tmp) ? d.tmp : {};
+    base.fit = isObj(d.fit) ? d.fit : {};
+    base.savedAt = isNum(d.savedAt) ? d.savedAt : Date.now();
+    return base;
+  };
+
+  E.packLocal = function packLocal(parts){
+    return E.normalizeLocal(Object.assign({}, parts, { v:E.STATE_VERSION, savedAt: parts && parts.savedAt || Date.now() }));
+  };
+
+  E.clone = function clone(v){
+    return JSON.parse(JSON.stringify(v));
+  };
+
+  E.parseVerified = function parseVerified(doc){
+    if(!isObj(doc)) return { ok:false, errors:["验收清单不是有效的对象"] };
+    const items = isObj(doc.items) ? doc.items : {};
+    const errors = [];
+    for(const [k,v] of Object.entries(items)){
+      if(!isStr(k) || !k) errors.push("验收编号无效");
+      if(!isObj(v)) { errors.push("验收条目「"+k+"」格式不对"); continue; }
+      const st = v.status;
+      if(st!=null && !STATUS_OK[st]) errors.push("验收条目「"+k+"」的状态不是 pending、fail 或 pass");
+    }
+    if(errors.length) return { ok:false, errors, items:{}, maps: emptyMaps(), updatedAt:doc.updatedAt||"", note:doc.note||"" };
+    return { ok:true, errors:[], items, maps: E.deriveVerifiedMaps(items), updatedAt:doc.updatedAt||"", note:doc.note||"", schema:doc.schema||"" };
+  };
+
+  function emptyMaps(){ return { V:{}, VG:{}, VD:{}, VM:{}, VE:{}, VT:{} }; }
+
+  E.deriveVerifiedMaps = function deriveVerifiedMaps(items){
+    const maps = emptyMaps();
+    if(!isObj(items)) return maps;
+    for(const [key,s] of Object.entries(items)){
+      if(!s || s.status!=="pass") continue;
+      const r = s.reply || "已验收";
+      let m;
+      if(m=key.match(/^d_(\d{4}-\d{2}-\d{2})$/)) maps.VD[m[1]]=r;
+      else if(m=key.match(/^x_(E\d+)$/)) maps.VE[m[1]]=r;
+      else if(m=key.match(/^t_(\w+)$/)) maps.VT[m[1]]=r;
+      else if(m=key.match(/^w(\d+)_(\w+)$/)){
+        const w=+m[1], id=m[2];
+        if(id==="quest") maps.V[w]=r;
+        else if(id==="git") maps.VG[w]=r;
+        else (maps.VM[w]||(maps.VM[w]={}))[id]=r;
+      }
+    }
+    return maps;
+  };
+
+  E.verifiedOK = function verifiedOK(id, w, maps){
+    if(!maps) return false;
+    if(id==="quest") return maps.V[w];
+    if(id==="git") return maps.VG[w];
+    return maps.VM[w] && maps.VM[w][id];
+  };
+
+  E.derivePlayState = function derivePlayState(local){
+    const L = E.normalizeLocal(local);
+    const S = {
+      log: L.log,
+      weekly: {},
+      owned: Array.isArray(L.pro.owned) ? L.pro.owned : [],
+      look: L.pro.look || "l1",
+      spent: Number(L.pro.spent) || 0,
+      real: (L.pro.real && typeof L.pro.real==="object") ? L.pro.real : {},
+      extra: {},
+      extraNo: {}
+    };
+    for(const [w,e] of Object.entries(L.wk)){
+      S.weekly[w] = { pub:!!(e&&e.pub), review:!!(e&&e.review), swim:!!(e&&e.swim) };
+      if(e && e.no) S.extraNo[w] = true;
+    }
+    for(const [id,x] of Object.entries(L.ex).sort((a,b)=>(a[1]&&a[1].at||0)-(b[1]&&b[1].at||0))){
+      if(!x) continue;
+      (S.extra[x.week]||(S.extra[x.week]=[])).push(id);
+    }
+    return S;
+  };
+
+  E.deriveAll = function deriveAll(opts){
+    const local = opts.local || E.emptyLocal();
+    const items = opts.verifiedItems || {};
+    const S = E.derivePlayState(local);
+    const maps = E.deriveVerifiedMaps(items);
+    return { S, V:maps.V, VG:maps.VG, VD:maps.VD, VM:maps.VM, VE:maps.VE, VT:maps.VT };
+  };
+
+  E.done = function done(t, e, day, maps){
+    if(t.kind==="v") return !!(maps && maps.VD && maps.VD[day]);
+    if(!e) return false;
+    const v = e[t.id];
+    return t.kind==="t" ? (Number(v)||0)>=t.goal : !!v;
+  };
+
+  E.engDaysInWeek = function engDaysInWeek(day, exclude, log){
+    const w = E.weekOf(day);
+    let n=0;
+    for(const [d,e] of Object.entries(log||{})){
+      if(d!==exclude && E.weekOf(d)===w && e && e.eng) n++;
+    }
+    return n;
+  };
+
+  E.required = function required(t, day, log){
+    if(day>=E.REV && t.id==="eng" && !((log||{})[day]||{}).eng && E.engDaysInWeek(day, day, log)>=5) return false;
+    return true;
+  };
+
+  E.isLeave = function isLeave(day, log){ return !!((log||{})[day] && (log||{})[day].leave); };
+
+  E.dayFull = function dayFull(day, log, maps){
+    const e = (log||{})[day];
+    if(E.isLeave(day, log)) return false;
+    return E.rulesFor(day).filter(t=>E.required(t, day, log)).every(t=>E.done(t, e, day, maps));
+  };
+
+  E.weeklyOK = function weeklyOK(t, w, S, maps){
+    const e = (S && S.weekly && S.weekly[w]) || {};
+    if(E.needsVerify(t)) return !!E.verifiedOK(t.id, w, maps);
+    return !!e[t.id];
+  };
+
+  E.repairDup = function repairDup(pro){
+    const owned = Array.isArray(pro && pro.owned) ? pro.owned : [];
+    const uniq = [...new Set(owned)];
+    const sum = uniq.reduce((a,id)=>{
+      const L = E.LOOKS.find(x=>x.id===id);
+      return a+(L?(L.paidCap??L.price)||0:0);
+    },0);
+    const spent = Number(pro && pro.spent) || 0;
+    const refund = Math.max(0, spent-sum);
+    if(!refund && uniq.length===owned.length) return { refund:0, pro: pro||{} };
+    const next = Object.assign({}, pro||{}, { owned:uniq, spent:spent-refund });
+    return { refund, pro: next };
+  };
+
+  E.compute = function compute(opts){
+    const local = E.normalizeLocal(opts.local);
+    const items = opts.verifiedItems || {};
+    const plan = opts.plan || E._plan || {};
+    const today = opts.today || E.todayStr();
+    const WEEKS = plan.WEEKS || [];
+    const PROD_W = plan.PROD || plan.PROD_W || [];
+    const maps = E.deriveVerifiedMaps(items);
+    const S = E.derivePlayState(local);
+    let coins=0, stats=Object.fromEntries(E.STATS.map(k=>[k,0]));
+    const add=(c,k)=>{ coins+=c; stats[k]+=c; };
+    const log = S.log;
+    for(const day of new Set([...Object.keys(log), ...Object.keys(maps.VD)])){
+      const e = log[day];
+      for(const t of E.rulesFor(day)) if(E.done(t,e,day,maps)) add(t.coin, t.stat);
+      if(day>=E.REV) for(const t of E.LEGACY_EXTRA) if(E.done(t,e,day,maps)) add(t.coin, t.stat);
+      if(E.dayFull(day, log, maps)) add(15, "意志");
+    }
+    const bossW=[];
+    for(let wk=1; wk<=12; wk++){
+      const B = WEEKS[wk-1] && WEEKS[wk-1].boss;
+      for(const t of E.weeklyFor(wk, PROD_W)) if(E.weeklyOK(t,wk,S,maps)) add(t.boss&&B?t.coin*2:t.coin, t.stat);
+      if(B && maps.V[wk] && maps.VG[wk]) bossW.push(wk);
+      for(const id of (S.extra[wk]||[])) if(maps.VE[id]) add(E.EXTRA_COIN, "技术");
+    }
+    const days = Object.keys(log).filter(day=>E.dayFull(day, log, maps)).sort();
+    let run=0, prev=null, maxRun=0;
+    const bridged=(a,b)=>{ for(let x=E.addDays(a,1); x<b; x=E.addDays(x,1)) if(!E.isLeave(x, log)) return false; return true; };
+    for(const d of days){ run=(prev&&bridged(prev,d))?run+1:1; prev=d; maxRun=Math.max(maxRun,run); if(run%7===0) add(60,"意志"); }
+    let streak=0, d=today;
+    if(!E.dayFull(d, log, maps) && !E.isLeave(d, log)) d=E.addDays(d,-1);
+    while(E.dayFull(d, log, maps) || (E.isLeave(d, log) && d>E.START)){ if(E.dayFull(d, log, maps)) streak++; d=E.addDays(d,-1); }
+    const xp=coins;
+    let lv=0; while(lv+1<E.LEVELS.length && xp>=E.LEVELS[lv+1]) lv++;
+    const pubs = Object.values(S.weekly).filter(e=>e&&e.pub).length + Object.keys(maps.VM).filter(w=>+w>=4 && maps.VM[w].content).length;
+    const lastFull = E.dayFull(today, log, maps) || E.dayFull(E.addDays(today,-1), log, maps);
+    const mood = streak>=7?"star":streak>=1?"smile":(Object.keys(log).length&&!lastFull?"sad":"calm");
+    const cnt = id => Object.keys(log).filter(day=>{
+      const t=E.rulesFor(day).find(r=>r.id===id);
+      return t && E.done(t, log[day], day, maps);
+    }).length;
+    const out = { xp, coins:coins-S.spent, earned:coins, spent:S.spent, stats, lv:lv+1, title:E.TITLES[lv], streak, maxRun, pubs, bossW, boss:bossW.length, mood, fitDays:cnt("fit"), engDays:cnt("eng"), extrasDone:Object.keys(maps.VE).length };
+    out.cards = E.CARDS.filter(k=>k.ok(out)).map(k=>k.id);
+    out.autos = E.LOOKS.filter(i=>i.auto && i.auto(out)).map(i=>i.id);
+    return out;
+  };
+
+  /* ---------- 备份校验（失败则整份拒绝，不部分写入） ---------- */
+  function errPush(errors, msg){ errors.push(msg); }
+
+  function checkDateKeyed(obj, name, errors, valueCheck){
+    if(obj==null) return;
+    if(!isObj(obj)){ errPush(errors, name+" 应该是一份对照表，现在不是"); return; }
+    for(const [k,v] of Object.entries(obj)){
+      if(!E.validDate(k)) errPush(errors, name+" 里有无效日期「"+k+"」");
+      if(valueCheck) valueCheck(k,v);
+    }
+  }
+
+  function checkWeekKeyed(obj, name, errors, valueCheck){
+    if(obj==null) return;
+    if(!isObj(obj)){ errPush(errors, name+" 应该是一份对照表，现在不是"); return; }
+    for(const [k,v] of Object.entries(obj)){
+      const n = +k;
+      if(!Number.isInteger(n) || n<1 || n>12) errPush(errors, name+" 里有无效周次「"+k+"」");
+      if(valueCheck) valueCheck(k,v);
+    }
+  }
+
+  function validateBackupV1(obj, errors){
+    const keys = ["log","wk","ex","sub","pro","pr","tmp","fit"];
+    for(const k of keys){
+      if(obj[k]==null) continue;
+      if(!isObj(obj[k])) errPush(errors, "字段「"+k+"」格式不对，应该是一组记录");
+    }
+    if(isObj(obj.log)){
+      checkDateKeyed(obj.log, "打卡记录", errors, (k,v)=>{
+        if(!isObj(v)){ errPush(errors, "「"+k+"」那天的打卡记录格式不对"); return; }
+        if(v.leave!=null && !isBool(v.leave)) errPush(errors, "「"+k+"」的请假标记格式不对");
+        for(const [tid, val] of Object.entries(v)){
+          if(tid==="leave") continue;
+          if(!(isBool(val) || isNum(val) || val==null || isStr(val))) errPush(errors, "「"+k+"」的「"+tid+"」记录类型不对");
+        }
+      });
+    }
+    if(isObj(obj.wk)){
+      checkWeekKeyed(obj.wk, "周打卡", errors, (k,v)=>{
+        if(!isObj(v)) errPush(errors, "第 "+k+" 周的打卡记录格式不对");
+      });
+    }
+    if(isObj(obj.ex)){
+      for(const [id,x] of Object.entries(obj.ex)){
+        if(!EXTRA_ID_RE.test(id)) errPush(errors, "拓展任务编号「"+id+"」无效");
+        if(!isObj(x)){ errPush(errors, "拓展任务「"+id+"」格式不对"); continue; }
+        if(x.week!=null && (!isNum(x.week) || x.week<1 || x.week>12)) errPush(errors, "拓展任务「"+id+"」的周次无效");
+      }
+    }
+    if(isObj(obj.sub)){
+      for(const [id,s] of Object.entries(obj.sub)){
+        if(!isObj(s)){ errPush(errors, "提交记录「"+id+"」格式不对"); continue; }
+        if(s.status!=null && !STATUS_OK[s.status]) errPush(errors, "提交记录「"+id+"」的状态不是 pending、fail 或 pass");
+      }
+    }
+    if(isObj(obj.pro)){
+      if(obj.pro.owned!=null && !Array.isArray(obj.pro.owned)) errPush(errors, "衣橱拥有列表格式不对");
+      if(Array.isArray(obj.pro.owned) && obj.pro.owned.some(x=>typeof x!=="string")) errPush(errors, "衣橱拥有列表里有无效造型编号");
+      if(obj.pro.look!=null && !isStr(obj.pro.look)) errPush(errors, "当前造型编号格式不对");
+      if(obj.pro.spent!=null && !isNum(obj.pro.spent)) errPush(errors, "已花金币不是数字");
+      if(obj.pro.real!=null && !isObj(obj.pro.real)) errPush(errors, "现实奖励记录格式不对");
+    }
+    if(isObj(obj.tmp)){
+      for(const [id,t] of Object.entries(obj.tmp)){
+        if(!isObj(t)) errPush(errors, "临时任务「"+id+"」格式不对");
+        else if(t.name!=null && !isStr(t.name)) errPush(errors, "临时任务「"+id+"」的名称格式不对");
+      }
+    }
+    if(isObj(obj.fit)){
+      checkWeekKeyed(obj.fit, "周复盘身体数据", errors, (k,v)=>{
+        if(!isObj(v)) errPush(errors, "第 "+k+" 周的身体数据格式不对");
+      });
+    }
+    if(isObj(obj.pr)){
+      for(const [id,w] of Object.entries(obj.pr)){
+        if(w!=null && (!isNum(w) || w<1 || w>12)) errPush(errors, "产品任务「"+id+"」的提前周次无效");
+      }
+    }
+  }
+
+  function validateCheckinsV1(obj, errors){
+    if(obj.days==null || !isObj(obj.days)) errPush(errors, "进度导出缺少有效的每日记录（days）");
+    else {
+      checkDateKeyed(obj.days, "每日记录", errors, (k,v)=>{
+        if(!isObj(v)){ errPush(errors, "「"+k+"」那天的记录格式不对"); return; }
+        if(v.leave!=null && !isBool(v.leave)) errPush(errors, "「"+k+"」的请假标记格式不对");
+        if(v.tasks!=null){
+          if(!isObj(v.tasks)) errPush(errors, "「"+k+"」的任务列表格式不对");
+          else {
+            for(const [tid,t] of Object.entries(v.tasks)){
+              if(!isObj(t)) errPush(errors, "「"+k+"」的「"+tid+"」格式不对");
+            }
+          }
+        }
+        if(v.week!=null && (!isNum(v.week) || v.week<1 || v.week>12)) errPush(errors, "「"+k+"」的周次无效");
+      });
+    }
+    if(obj.weeks!=null){
+      if(!isObj(obj.weeks)) errPush(errors, "每周记录（weeks）格式不对");
+      else checkWeekKeyed(obj.weeks, "每周记录", errors, (k,v)=>{
+        if(!isObj(v)) errPush(errors, "第 "+k+" 周的记录格式不对");
+        if(v && v.extra!=null && !Array.isArray(v.extra)) errPush(errors, "第 "+k+" 周的拓展任务列表格式不对");
+      });
+    }
+    if(obj.wardrobe!=null){
+      if(!isObj(obj.wardrobe)) errPush(errors, "衣橱（wardrobe）格式不对");
+      else {
+        if(obj.wardrobe.owned!=null && !Array.isArray(obj.wardrobe.owned)) errPush(errors, "衣橱拥有列表格式不对");
+        if(Array.isArray(obj.wardrobe.owned) && obj.wardrobe.owned.some(x=>typeof x!=="string")) errPush(errors, "衣橱拥有列表里有无效造型编号");
+        if(obj.wardrobe.current!=null && !isStr(obj.wardrobe.current)) errPush(errors, "当前造型编号格式不对");
+      }
+    }
+    if(obj.totals!=null){
+      if(!isObj(obj.totals)) errPush(errors, "汇总数字（totals）格式不对");
+      else if(obj.totals.spent!=null && !isNum(obj.totals.spent)) errPush(errors, "已花金币不是数字");
+    }
+    if(obj.plan!=null && !isObj(obj.plan)) errPush(errors, "附带的计划快照格式不对（导入时本来也不会用它覆盖正式计划）");
+  }
+
+  E.detectSchema = function detectSchema(obj){
+    if(!isObj(obj)) return null;
+    if(obj.schema===E.BACKUP_SCHEMA || obj.schema===E.CHECKINS_SCHEMA) return obj.schema;
+    return null;
+  };
+
+  E.validateBackup = function validateBackup(obj){
+    if(obj==null) return { ok:false, errors:["文件是空的"], schema:null, label:"", incompatibilities:[], warnings:[] };
+    if(typeof obj === "string"){
+      try { obj = JSON.parse(obj); }
+      catch(e){ return { ok:false, errors:["文件不是有效的 JSON，打不开"], schema:null, label:"", incompatibilities:[], warnings:[] }; }
+    }
+    if(!isObj(obj)) return { ok:false, errors:["这不是一份备份对象"], schema:null, label:"", incompatibilities:[], warnings:[] };
+    const schema = E.detectSchema(obj);
+    if(!schema){
+      const hint = obj.schema ? "不支持这种格式「"+obj.schema+"」" : "缺少格式标记（schema）";
+      return { ok:false, errors:[hint + "。目前能导入：冒险岛备份 quest-island-backup/v1，或进度导出 quest12-checkins/v1。"], schema:obj.schema||null, label:"", incompatibilities:[], warnings:[] };
+    }
+    const errors = [];
+    if(schema===E.BACKUP_SCHEMA) validateBackupV1(obj, errors);
+    else validateCheckinsV1(obj, errors);
+    const warnings = [];
+    if(schema===E.BACKUP_SCHEMA && !isObj(obj.log) && !isObj(obj.pro)) warnings.push("这份备份几乎是空的。");
+    if(schema===E.CHECKINS_SCHEMA && isObj(obj.days) && !Object.keys(obj.days).length) warnings.push("这份进度导出里没有每日记录。");
+    return {
+      ok: errors.length===0,
+      errors,
+      warnings,
+      schema,
+      label: E.SCHEMA_LABELS[schema] || schema,
+      incompatibilities: (E.INCOMPAT[schema]||[]).slice()
+    };
+  };
+
+  function migrateBackupV1(obj){
+    const state = E.normalizeLocal({
+      log: obj.log||{},
+      wk: obj.wk||{},
+      ex: obj.ex||{},
+      sub: obj.sub||{},
+      pro: obj.pro||{},
+      pr: obj.pr||{},
+      tmp: obj.tmp||{},
+      fit: obj.fit||{}
+    });
+    const fixed = E.repairDup(state.pro);
+    state.pro = fixed.pro;
+    return { state, refund: fixed.refund };
+  }
+
+  function truthyDone(task){
+    if(!task) return false;
+    if(task.done===true) return true;
+    if(task.value===true) return true;
+    return false;
+  }
+
+  function migrateCheckinsV1(obj){
+    const log = {};
+    const days = isObj(obj.days) ? obj.days : {};
+    for(const [day, rec] of Object.entries(days)){
+      if(!isObj(rec)) continue;
+      const entry = {};
+      if(rec.leave) entry.leave = true;
+      const tasks = isObj(rec.tasks) ? rec.tasks : {};
+      for(const [id, t] of Object.entries(tasks)){
+        if(!isObj(t)) continue;
+        if(id==="cc") continue; // 主任务是否完成以网上正式验收为准
+        if("value" in t && t.value!=null) entry[id] = t.value;
+        else if(truthyDone(t)) entry[id] = true;
+      }
+      if(Object.keys(entry).length) log[day] = entry;
+    }
+    const wk = {};
+    const ex = {};
+    const sub = {};
+    const weeks = isObj(obj.weeks) ? obj.weeks : {};
+    for(const [w, rec] of Object.entries(weeks)){
+      if(!isObj(rec)) continue;
+      const week = +w;
+      const row = {};
+      if(rec.pub && rec.pub.done) row.pub = true;
+      if(rec.review && rec.review.done) row.review = true;
+      if(rec.swim && rec.swim.done) row.swim = true;
+      if(Object.keys(row).length) wk[w] = row;
+      const extras = Array.isArray(rec.extra) ? rec.extra : [];
+      for(const item of extras){
+        if(!item) continue;
+        const id = isStr(item) ? item : item.id;
+        if(!id || !EXTRA_ID_RE.test(id)) continue;
+        ex[id] = { week, at: Date.now() };
+        if(isObj(item) && item.submitted && !item.done && !item.verified){
+          sub["x_"+id] = { kind:"extra", ref:id, week, url:"", note:"由进度导出恢复的「已提交」状态（无原网址和说明）", at:0, status:"pending" };
+        }
+      }
+      for(const [id, t] of Object.entries(rec)){
+        if(id==="extra" || id==="bossDefeated" || id==="pub" || id==="review" || id==="swim") continue;
+        if(!isObj(t)) continue;
+        if(t.submitted && !t.done && !t.verified){
+          sub["w"+week+"_"+id] = { kind:"week", ref:id, week, url:"", note:"由进度导出恢复的「已提交」状态（无原网址和说明）", at:0, status:"pending" };
+        }
+      }
+    }
+    for(const [day, rec] of Object.entries(days)){
+      const t = rec && rec.tasks && rec.tasks.cc;
+      if(isObj(t) && t.submitted && !t.done && !t.verified){
+        sub["d_"+day] = { kind:"day", ref:day, week: rec.week || E.weekOf(day), url:"", note:"由进度导出恢复的「已提交」状态（无原网址和说明）", at:0, status:"pending" };
+      }
+    }
+    const wardrobe = isObj(obj.wardrobe) ? obj.wardrobe : {};
+    const totals = isObj(obj.totals) ? obj.totals : {};
+    const pro = {
+      owned: Array.isArray(wardrobe.owned) ? wardrobe.owned.slice() : [],
+      look: isStr(wardrobe.current) ? wardrobe.current : "l1",
+      spent: isNum(totals.spent) ? totals.spent : 0
+    };
+    const fixed = E.repairDup(pro);
+    const state = E.normalizeLocal({ log, wk, ex, sub, pro: fixed.pro, pr:{}, tmp:{}, fit:{} });
+    return { state, refund: fixed.refund };
+  }
+
+  E.migrateBackup = function migrateBackup(obj){
+    const v = E.validateBackup(obj);
+    if(!v.ok) return Object.assign({ state:null, refund:0 }, v);
+    const migrated = v.schema===E.BACKUP_SCHEMA ? migrateBackupV1(obj) : migrateCheckinsV1(obj);
+    return Object.assign({}, v, migrated);
+  };
+
+  E.makeBackupFile = function makeBackupFile(local, exportedAt){
+    const s = E.normalizeLocal(local);
+    return {
+      schema: E.BACKUP_SCHEMA,
+      exportedAt: exportedAt || new Date().toISOString(),
+      log:s.log, wk:s.wk, ex:s.ex, sub:s.sub, pro:s.pro, pr:s.pr, tmp:s.tmp, fit:s.fit
+    };
+  };
+
+  /* ---------- 快照 / 回滚（只存在本机，不上传） ---------- */
+  E.takeSnapshot = function takeSnapshot(local, meta){
+    return {
+      at: new Date().toISOString(),
+      appVersion: E.APP_VERSION,
+      sourceSchema: (meta && meta.sourceSchema) || "",
+      label: (meta && meta.label) || "导入前快照",
+      previous: E.clone(E.normalizeLocal(local))
+    };
+  };
+
+  E.snapshotToStorage = function snapshotToStorage(storage, snap){
+    if(!storage) return false;
+    try { storage.setItem(E.SNAPSHOT_KEY, JSON.stringify(snap)); return true; }
+    catch(e){ return false; }
+  };
+
+  E.loadSnapshot = function loadSnapshot(storage){
+    if(!storage) return null;
+    try {
+      const raw = storage.getItem(E.SNAPSHOT_KEY);
+      if(!raw) return null;
+      const s = JSON.parse(raw);
+      if(!isObj(s) || !isObj(s.previous)) return null;
+      return s;
+    } catch(e){ return null; }
+  };
+
+  E.clearSnapshot = function clearSnapshot(storage){
+    if(!storage) return;
+    try { storage.removeItem(E.SNAPSHOT_KEY); } catch(e){}
+  };
+
+  E.readLocalFromStorage = function readLocalFromStorage(storage){
+    if(!storage) return { ok:false, state:E.emptyLocal(), storageOK:false };
+    try {
+      const raw = storage.getItem(E.STORAGE_KEY);
+      if(!raw) return { ok:true, state:E.emptyLocal(), storageOK:true };
+      return { ok:true, state:E.normalizeLocal(JSON.parse(raw)), storageOK:true };
+    } catch(e){
+      return { ok:false, state:E.emptyLocal(), storageOK:false };
+    }
+  };
+
+  E.writeLocalToStorage = function writeLocalToStorage(storage, local){
+    if(!storage) return false;
+    try {
+      const s = E.normalizeLocal(local);
+      s.savedAt = Date.now();
+      storage.setItem(E.STORAGE_KEY, JSON.stringify(s));
+      return true;
+    } catch(e){ return false; }
+  };
+
+  /* 导入：先完整校验，再快照，再整体替换。成功或失败都不会部分写入。 */
+  E.applyImport = function applyImport(storage, fileObj, currentLocal){
+    const migrated = E.migrateBackup(fileObj);
+    if(!migrated.ok) return { ok:false, errors:migrated.errors, schema:migrated.schema, label:migrated.label };
+    const snap = E.takeSnapshot(currentLocal, { sourceSchema: migrated.schema, label:"导入前快照" });
+    const savedSnap = E.snapshotToStorage(storage, snap);
+    const written = E.writeLocalToStorage(storage, migrated.state);
+    if(!written){
+      return { ok:false, errors:["校验通过，但没能写到这台设备。可能是无痕模式或存储已满。本次导入没有改进度。"], schema:migrated.schema, label:migrated.label, rolledBack:false };
+    }
+    return {
+      ok:true,
+      errors:[],
+      warnings: migrated.warnings||[],
+      schema: migrated.schema,
+      label: migrated.label,
+      incompatibilities: migrated.incompatibilities||[],
+      state: migrated.state,
+      refund: migrated.refund||0,
+      snapshotSaved: savedSnap
+    };
+  };
+
+  E.applyRollback = function applyRollback(storage){
+    const snap = E.loadSnapshot(storage);
+    if(!snap) return { ok:false, errors:["没有可以撤销的导入快照"] };
+    const written = E.writeLocalToStorage(storage, snap.previous);
+    if(!written) return { ok:false, errors:["找到了快照，但没能写回这台设备"] };
+    E.clearSnapshot(storage);
+    return { ok:true, errors:[], state: E.normalizeLocal(snap.previous), snapshot:snap };
+  };
+
+  root.IslandEngine = E;
+  if(typeof module !== "undefined" && module.exports) module.exports = E;
+})(typeof globalThis !== "undefined" ? globalThis : this);

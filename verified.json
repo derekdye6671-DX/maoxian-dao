@@ -1,6 +1,7 @@
 {
+ "schema": "quest-island-verified/v1",
  "updatedAt": "2026-11-26T12:47:00+08:00",
- "note": "只记任务编号和验收结论，不含个人数据",
+ "note": "正式验收记录。status 只使用 pending、fail、pass 三种；只有 pass 会计入金币，同一项不会重复发放。只记任务编号和一句结论，不含个人数据。",
  "items": {
   "d_2026-11-09": {
    "status": "pass",
