@@ -1,0 +1,16 @@
+{
+  "name": "十二周冒险岛",
+  "short_name": "冒险岛",
+  "description": "每日打卡、任务验收、金币和等级",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F3F7F3",
+  "theme_color": "#F3F7F3",
+  "lang": "zh-CN",
+  "icons": [
+    {"src": "icons/icon-192-v2.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512-v2.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/icon-512-maskable-v2.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

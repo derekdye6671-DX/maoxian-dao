@@ -1,0 +1,1251 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>冒险岛</title>
+<meta name="description" content="十二周冒险岛：每日打卡、任务验收、金币和等级">
+<meta name="theme-color" content="#F3F7F3">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192-v2.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-v2.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="冒险岛">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+</head>
+<body>
+<style>
+/* Layout: 左侧角色卡 + 右侧今日任务，下方周任务 / 商店 / 12周地图，窄屏单列 */
+:root{
+  --bg:#F3F7F3; --surface:#FFFFFF; --surface-soft:#EAF1EC;
+  --ink:#26383D; --muted:#5E7074; --line:#DCE6DF;
+  --brand:#4D8F91; --brand-strong:#397477; --brand-soft:#E4F0ED; --brand-ink:#FFFFFF;
+  --gold:#D8A64D; --gold-ink:#8A5B13; --gold-soft:#F8EFD9;
+  --xp:#7468BA; --xp-soft:#EEEAF8;
+  --success:#2F7659; --success-soft:#E7F2EB;
+  --coral:#D77D67; --danger:#A65345; --danger-soft:#F8EAE5;
+  /* Compatibility aliases keep existing components on the same palette. */
+  --panel:var(--surface); --ok:var(--success); --ok-soft:var(--success-soft);
+  --warn:var(--danger); --pend:var(--gold-ink); --pend-soft:var(--gold-soft);
+  --f-display:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  --f-body:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  --f-num:ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#172326; --surface:#202F32; --surface-soft:#26383B;
+  --ink:#E8F0EC; --muted:#A8BBB6; --line:#36494A;
+  --brand:#78B8B3; --brand-strong:#2C676B; --brand-soft:#294244;
+  --gold:#E2B765; --gold-ink:#E2B765; --gold-soft:#3A301C;
+  --xp:#B1A5EF; --xp-soft:#332D49;
+  --success:#80C39B; --success-soft:#213E32;
+  --danger:#E08A77; --danger-soft:#442D29; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#172326; --surface:#202F32; --surface-soft:#26383B;
+  --ink:#E8F0EC; --muted:#A8BBB6; --line:#36494A;
+  --brand:#78B8B3; --brand-strong:#2C676B; --brand-soft:#294244;
+  --gold:#E2B765; --gold-ink:#E2B765; --gold-soft:#3A301C;
+  --xp:#B1A5EF; --xp-soft:#332D49;
+  --success:#80C39B; --success-soft:#213E32;
+  --danger:#E08A77; --danger-soft:#442D29; color-scheme:dark}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--f-body);line-height:1.55;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.wrap{max-width:1080px;margin:0 auto;display:grid;gap:20px}
+h1,h2,h3{font-family:var(--f-display);font-weight:400;margin:0;text-wrap:balance}
+h1{font-size:30px;letter-spacing:.02em}
+h2{font-size:21px}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+.sub{color:var(--muted);font-size:13px}
+.wallet{display:flex;gap:10px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:14px;font-weight:600}
+.chip.gold{background:var(--gold-soft);color:var(--gold)}
+.chip.xp{background:var(--xp-soft);color:var(--xp)}
+.chip.exp{border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;font:inherit;font-size:14px;font-weight:600}
+.ov-box.imp{max-width:440px;text-align:left}
+.ov-box.imp .t{padding:0 16px}
+#impBody{padding:6px 16px 0;font-size:13px;max-height:60vh;overflow:auto}
+#impBody table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin:6px 0}
+#impBody th,#impBody td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+#impBody .err{color:var(--warn);font-weight:600}
+#impBody ul{padding-left:18px;margin:6px 0}
+.chip.ok{background:var(--ok-soft);color:var(--ok)}
+.grid2{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:20px}
+@media (max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
+.panel>h2{margin-bottom:12px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.panel>h2 small{font-family:var(--f-body);font-size:12px;color:var(--muted)}
+/* hero */
+.stage{border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.stage{aspect-ratio:9/16;background:var(--bg)}
+@media (max-width:820px){
+  .herop{display:grid;grid-template-columns:40% minmax(0,1fr);column-gap:14px;align-content:start}
+  .herop .stage{grid-row:1 / span 6;align-self:start}
+  .herop>*:not(.stage){grid-column:2}
+  .herop .hero-name,.herop .lvl{margin-top:0}
+  .herop .stats{margin-top:6px;gap:5px}
+  .stat{grid-template-columns:34px 1fr 40px;font-size:12px}
+  h1{font-size:24px}
+  .panel{padding:14px}
+}
+.stage img.hero{display:block;width:100%;height:100%;object-fit:cover;animation:fadein .5s}
+@keyframes fadein{from{opacity:0}}
+.lvl{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px}
+.lvl .title{font-family:var(--f-display);font-size:20px}
+.bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--xp);border-radius:6px;transition:width .5s}
+.stats{display:grid;gap:8px;margin-top:14px}
+.stat{display:grid;grid-template-columns:52px 1fr 54px;align-items:center;gap:8px;font-size:13px}
+.stat .bar{height:8px}
+.stat .v{text-align:right;color:var(--muted);font-size:11px}
+/* day */
+.daynav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.daynav button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:4px 10px;cursor:pointer}
+.daynav button:disabled{opacity:.35;cursor:default}
+.task{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px 0;border-top:1px dashed var(--line)}
+.task:first-of-type{border-top:0}
+.ico{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-size:19px;background:var(--bg)}
+.task .name{font-weight:600}
+.task .meta{font-size:12px;color:var(--muted)}
+.tag{font-size:11px;padding:1px 7px;border-radius:5px;margin-left:6px;vertical-align:1px;font-weight:500}
+.tag.v{background:var(--gold-soft);color:var(--gold)}
+.vbtn{font:inherit;font-size:13px;font-weight:600;border:2px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;padding:8px 10px;cursor:pointer;white-space:nowrap}
+.vbtn.pend{background:var(--gold-soft);border-color:var(--gold);color:var(--gold)}
+.vok{font-size:13px;font-weight:600;color:var(--ok);white-space:nowrap}
+.tag.t{background:var(--xp-soft);color:var(--xp)} .tag.c{background:var(--ok-soft);color:var(--ok)}
+.check{width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:transparent;cursor:pointer;font-size:20px;color:var(--ok);display:grid;place-items:center}
+.check.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.timer{display:flex;align-items:center;gap:6px}
+.timer input{width:56px;font:inherit;font-family:var(--f-num);text-align:center;padding:6px;border:2px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)}
+.timer input.wide{width:84px}
+.timer input.met{border-color:var(--ok);background:var(--ok-soft)}
+.timer span{font-size:12px;color:var(--muted)}
+.combo{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--gold-soft);color:var(--gold);font-size:13px;font-weight:600}
+.combo.off{background:var(--bg);color:var(--muted);font-weight:400}
+button:focus-visible,input:focus-visible{outline:3px solid var(--xp);outline-offset:2px}
+/* weekly */
+.wk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:620px){.wk{grid-template-columns:minmax(0,1fr)}}
+.wcard{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px;align-content:start}
+.wcard .q{font-size:13px;color:var(--muted)}
+.wcard button{font:inherit;font-weight:600;border:0;border-radius:9px;padding:8px;cursor:pointer;background:var(--bg);color:var(--ink)}
+.wcard button.on{background:var(--ok);color:#fff}
+.wcard button.pend{background:var(--gold-soft);color:var(--gold)}
+.wcard .vnote{font-size:12px;color:var(--muted);background:var(--bg);border-radius:8px;padding:6px 8px}
+/* shop */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button{font:inherit;font-size:13px;border:1px solid var(--line);background:transparent;color:var(--ink);padding:5px 12px;border-radius:999px;cursor:pointer}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+@media (min-width:620px){.shop{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}}
+.item{border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:6px;text-align:center}
+.item .ph{position:relative;border-radius:8px;overflow:hidden;aspect-ratio:9/16;background:var(--bg)}
+.item .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.item.locked .ph img{filter:grayscale(1) brightness(.3) blur(6px);transform:scale(1.1)}
+.item .lk{position:absolute;inset:auto 0 10px;color:#fff;font-size:12px;font-weight:600;padding:0 4px}
+.item .d{font-size:11px;color:var(--muted)}
+.item .n{font-weight:600;font-size:14px}
+.item button{font:inherit;font-size:13px;font-weight:600;border:0;border-radius:8px;padding:7px;cursor:pointer;background:var(--gold);color:#fff}
+.item button.eq{background:var(--xp)} .item button.worn{background:var(--ok-soft);color:var(--ok)}
+.item button:disabled{background:var(--line);color:var(--muted);cursor:default}
+.item .lock{font-size:11px;color:var(--muted)}
+/* map */
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;align-items:start}
+.week{border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13px;min-width:0;overflow-wrap:anywhere}
+.week.now{border:2px solid var(--xp);box-shadow:0 0 0 4px var(--xp-soft)}
+.week.completed{border-color:var(--success)}
+.week>summary{list-style:none;display:grid;gap:8px;position:relative;padding-right:24px}
+.week>summary::-webkit-details-marker{display:none}
+.week>summary::after{content:"＋";position:absolute;right:0;top:0;color:var(--brand)}
+.week[open]>summary::after{content:"−"}
+.week-heading{font-size:16px;font-weight:600}
+.week-status{font-size:12px;color:var(--muted)}.week.completed .week-status{color:var(--success)}
+.week-deliver{font-size:13px;color:var(--muted)}
+.week-body{display:grid;gap:8px;padding-top:12px;margin-top:12px;border-top:1px solid var(--line)}
+.boss-badge{display:inline-block;font-size:12px;border-radius:6px;padding:2px 6px;background:var(--gold-soft);color:var(--gold-ink);margin-left:4px}
+.map-jump{font:inherit;min-height:44px;padding:8px 12px;margin-bottom:12px;border:1px solid var(--line);border-radius:10px;color:var(--brand);background:var(--surface)}
+#ov .ov-box{animation-duration:.2s}
+@media(prefers-reduced-motion:reduce){#ov .ov-box{animation:none}}
+.week h3{font-size:16px;display:flex;justify-content:space-between;gap:6px}
+.week h3 .num{font-size:12px;color:var(--muted)}
+.week .row{display:grid;grid-template-columns:22px 1fr;gap:4px}
+.week .boss{color:var(--warn);font-weight:600}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;z-index:20;max-width:calc(100% - 32px)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.note{font-size:12px;color:var(--muted)}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;font-size:13px}
+.rules div{background:var(--bg);border-radius:10px;padding:10px 12px}
+.rules b{display:block;margin-bottom:2px}
+.hero-name{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px;font-size:13px;color:var(--muted)}
+.hero-name b{font-family:var(--f-display);font-weight:400;font-size:17px;color:var(--ink)}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.card{border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--bg);display:grid}
+.card img{display:block;width:100%;aspect-ratio:9/16;object-fit:cover}
+.card .cap{padding:8px 10px;font-size:12px;display:grid;gap:2px}
+.card .cap b{font-size:13px}
+.card.locked img{filter:grayscale(1) brightness(.25) blur(6px)}
+.card.locked .cap{color:var(--muted)}
+.card.new{box-shadow:0 0 0 3px var(--gold)}
+.ov[hidden]{display:none}
+.ov{position:fixed;inset:0;background:rgba(10,14,20,.72);display:grid;place-items:center;z-index:30;padding:16px}
+.ov-box{background:var(--panel);border-radius:18px;max-width:340px;width:100%;overflow:hidden;text-align:center;animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
+.ov-box img{display:block;width:100%;aspect-ratio:9/16;max-height:62vh;object-fit:cover;object-position:top}
+.ov-box .t{font-family:var(--f-display);font-size:26px;color:var(--gold);margin-top:10px}
+.ov-box p{margin:4px 16px 0;color:var(--muted);font-size:13px}
+.ov-box button{margin:14px 16px 16px;width:calc(100% - 32px);font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px;background:var(--xp);color:#fff;cursor:pointer}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.spark{animation:spark 1.6s ease-in-out infinite}
+@keyframes spark{50%{opacity:.2}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.bob{animation:bob 2.6s ease-in-out infinite;transform-origin:center}
+@keyframes bob{50%{transform:translateY(-3px)}}
+</style>
+
+<style>
+.wk{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.wcard.opt{border-style:dashed}
+.xbar{background:var(--bg);border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:14px}
+.xbar.strong{background:var(--gold-soft);border:1px solid var(--gold)}
+.xrow{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.xbtn{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:9px;padding:7px 14px;cursor:pointer;margin-left:6px}
+.xrow .xbtn{margin-left:0}
+.xbtn.yes{background:var(--ok);border-color:var(--ok);color:#fff}
+.wcard.xcard{border-color:var(--xp)}
+details.steps{font-size:13px;background:var(--bg);border-radius:8px;padding:6px 10px}
+details.steps summary{cursor:pointer;font-weight:600;color:var(--xp)}
+details.steps ol{margin:6px 0 2px;padding-left:20px;display:grid;gap:4px}
+.wcard .who{font-size:11px;font-weight:600;color:var(--xp);background:var(--xp-soft);border-radius:6px;padding:1px 7px;justify-self:start}
+.wcard .row2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.wcard button.ghost{background:transparent;border:1px solid var(--line);font-weight:500;color:var(--muted)}
+.task .step{font-size:12px;color:var(--ink);background:var(--bg);border-radius:8px;padding:6px 8px;margin-top:6px}
+.week .del{font-weight:600;color:var(--ink)}
+.week .hol{font-size:12px;color:var(--warn)}
+.crit{display:grid;gap:8px;margin:0;padding-left:20px;font-size:14px}
+.real{display:grid;gap:10px}
+.rrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.rrow .rn{font-weight:600;font-size:14px}
+.rrow .rs{font-size:12px;color:var(--muted)}
+.rrow input[type=text]{width:100%;font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);margin-top:4px}
+.rrow .badge{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.badge.lock{background:var(--bg);color:var(--muted)}
+.badge.ready{background:var(--gold-soft);color:var(--gold);border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:600}
+.badge.got{background:var(--ok-soft);color:var(--ok)}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:15;display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel);border-top:1px solid var(--line);padding:6px max(8px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-right,0px))}
+.tabbar button{font:inherit;font-size:12px;border:0;background:transparent;color:var(--muted);display:grid;justify-items:center;gap:2px;padding:6px 0;min-height:48px;cursor:pointer;border-radius:10px}
+.tabbar button span{font-size:20px;line-height:1}
+.tabbar button.on{color:var(--brand);font-weight:700;background:var(--brand-soft)}
+@media (min-width:900px){.tabbar{left:50%;right:auto;transform:translateX(-50%);width:min(520px,100%);bottom:12px;border:1px solid var(--line);border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.08)}}
+.dprog{display:flex;align-items:center;gap:10px;margin:10px 0 2px}
+.dprog .bar{flex:1;height:8px}.dprog .bar>i{background:var(--brand)}
+.dprog .num{font-size:12px;color:var(--muted);white-space:nowrap}
+.linkbtn{font:inherit;font-size:12px;color:var(--muted);background:none;border:0;padding:10px 0 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.linkbtn:disabled{opacity:.4;cursor:default}
+.tools{display:flex;flex-wrap:wrap;gap:10px}
+.tbtn{font:inherit;font-size:14px;font-weight:600;border:1.5px solid var(--brand);color:var(--brand);background:var(--panel);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center}
+.task .short{font-size:13px;color:var(--muted)}
+.task details{margin-top:4px}
+.task details summary{font-size:12px;color:var(--brand);cursor:pointer;list-style:none;display:inline-block;padding:2px 0}
+.task details summary::-webkit-details-marker{display:none}
+.task details[open] summary{margin-bottom:4px}
+.task details .meta{font-size:12px}
+.task .tag{font-size:10px;padding:1px 6px}
+.vbtn{background:var(--brand);border-color:var(--brand);color:var(--brand-ink);min-height:44px}
+.vbtn.pend{background:var(--pend-soft);border-color:var(--pend);color:var(--pend)}
+.wcard button:not(.on):not(.pend):not(.ghost):not(.xbtn){background:var(--brand);color:var(--brand-ink)}
+.wcard button.pend{background:var(--pend-soft);color:var(--pend)}
+.vok{color:var(--ok)}
+.pgroup{margin-top:14px;display:grid;gap:10px}
+.ptitle{font-weight:700;color:var(--brand)}
+.wcard.pcard{border-color:var(--brand)}
+@media (max-width:820px){.todayp{order:-1}}
+@media (max-width:620px){#subline{display:none}h1{font-size:22px}}
+.toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+.vnote.ok{background:var(--ok-soft);color:var(--ok)}
+.vnote.bad{background:var(--gold-soft);color:var(--warn)}
+.task .vnote{margin-top:6px;font-size:12px;border-radius:8px;padding:6px 8px;background:var(--bg);color:var(--muted)}
+.task .vnote.ok{background:var(--ok-soft);color:var(--ok)} .task .vnote.bad{background:var(--gold-soft);color:var(--warn)}
+.tmpform{display:grid;gap:8px;margin-top:8px}
+.tmpform label{font-size:13px;font-weight:600;display:grid;gap:4px;min-width:0}
+.tmpform input,.tmpform textarea,.tmpform select,.fit0 input{width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink)}
+.tmpform textarea{min-height:60px;resize:vertical}
+.tmpform .row3{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.tmplist{display:grid;gap:8px;margin-top:8px}
+.tmpwarn{font-size:13px;font-weight:600;color:var(--danger);background:var(--danger-soft);border-radius:9px;padding:6px 10px;margin-top:6px}
+.tag.hi{background:var(--danger-soft);color:var(--danger)} .tag.mid{background:var(--brand-soft);color:var(--brand-strong)} .tag.lo{background:var(--bg);color:var(--muted)}
+.due{font-size:12px;color:var(--muted)} .due.soon{color:var(--gold-ink);font-weight:600} .due.over{color:var(--danger);font-weight:600}
+.fit0{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.fittbl{margin-top:10px;overflow-x:auto}.fittbl table{width:100%;border-collapse:collapse;font-size:12px}.fittbl th,.fittbl td{padding:4px 3px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}.fittbl th{color:var(--muted);font-weight:500}.fittbl td:first-child{text-align:left}.spark{width:64px;height:18px;color:var(--brand);vertical-align:middle}
+.fit0 label{font-size:12px;color:var(--muted);display:grid;gap:3px;min-width:0}
+.ov-box.fm{max-width:420px;text-align:left;padding:16px}
+.ov-box.fm .t{font-size:20px;margin:0 0 6px}
+.ov-box.fm p{margin:0 0 10px}
+.ov-box.fm label{display:block;font-size:13px;font-weight:600;margin-top:10px}
+.ov-box.fm input,.ov-box.fm textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);margin-top:4px}
+.ov-box.fm textarea{min-height:90px;resize:vertical}
+.ov-box.fm .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.ov-box.fm .row2 button{margin:0;width:100%}
+.ov-box.fm button.sec{background:var(--bg);color:var(--ink)}
+</style>
+
+<style>
+/* P0: daily workflow and accessible controls; reward/data rules stay unchanged. */
+*,*::before,*::after{box-sizing:border-box}
+h1,h2,h3{font-weight:600}h1{font-size:28px}h2{font-size:20px}
+.wrap{gap:16px}.panel{padding:16px;border-radius:16px}
+.top{align-items:center;gap:12px}.top>div:first-child{min-width:0;width:100%}.heading-row{display:flex;align-items:center;justify-content:space-between;gap:8px}.heading-row #refresh{min-height:44px;font-size:12px;color:var(--brand);flex-shrink:0}
+.wallet{width:100%;display:flex;align-items:center;gap:8px}
+.chip{font-size:13px;padding:6px 10px;min-height:32px}
+.chip.level{background:var(--xp-soft);color:var(--xp);font-variant-numeric:tabular-nums}
+.chip.gold,.combo{color:var(--gold-ink)}
+.growth-progress{flex:1 1 160px;min-width:120px;display:grid;gap:4px}
+.growth-progress .bar{height:6px}.growth-progress .note{font-size:12px}
+.wallet #refresh{margin-left:auto;color:var(--brand);font-size:12px}
+button,.tbtn{min-height:44px;min-width:44px;touch-action:manipulation}
+button{transition:background-color .15s,border-color .15s,transform .15s}
+button:not(:disabled):active{transform:translateY(1px)}
+button:disabled{cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible,.tbtn:focus-within{outline:3px solid var(--brand);outline-offset:3px}
+summary{cursor:pointer;min-width:44px;min-height:44px;align-content:center}
+.daynav{gap:8px}.daynav button{padding:8px;border-radius:10px}
+.dprog{padding:8px 0;margin:4px 0 8px}
+.task{grid-template-columns:32px minmax(0,1fr) auto;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.task .ico{width:32px;height:32px;font-size:18px;background:var(--surface-soft)}
+.task .name{font-size:15px;line-height:1.5}.task .short{font-size:13px;overflow-wrap:anywhere}
+.task .tag{font-size:11px}.task .note{color:var(--gold-ink)}
+.task-state{display:inline-block;font-size:12px;color:var(--muted);margin-top:4px}
+.task.is-complete .task-state{color:var(--success)}
+.task.is-complete .ico{background:var(--success-soft)}
+.task details summary{min-height:44px;padding:10px 0;font-size:12px}
+.timer{gap:4px}.timer input{min-height:44px}.timer input.wide{width:84px;max-width:100%}
+.check.on,.wcard button.on{background:var(--success-soft);border-color:var(--success);color:var(--success)}
+.vbtn,.wcard button:not(.on):not(.pend):not(.ghost):not(.xbtn){background:var(--brand-strong);border-color:var(--brand-strong);color:var(--brand-ink)}
+.vbtn.pend,.wcard button.pend{background:var(--gold-soft);border-color:var(--gold-ink);color:var(--gold-ink)}
+.wcard button.ghost,.xbtn{color:var(--brand);border-color:var(--line)}
+.xbtn.yes{background:var(--brand-strong);border-color:var(--brand-strong);color:var(--brand-ink)}
+.item button{background:var(--brand-strong)}.item button.eq{background:var(--brand-strong)}
+.item button.worn{background:var(--success-soft);color:var(--success)}
+.item button:disabled{background:var(--surface-soft);color:var(--muted)}
+.tag.v{color:var(--gold-ink)}.badge.ready{color:var(--gold-ink)}
+.combo{font-size:12px}.linkbtn{padding:10px 0;text-align:left}
+.growth-details{margin-top:8px;grid-column:1/-1!important}.growth-details summary{font-size:13px;color:var(--brand)}
+.help-details>summary{display:flex;align-items:center;gap:8px;list-style:none}
+.help-details>summary::-webkit-details-marker{display:none}
+.help-details>summary::after{content:"展开 +";margin-left:auto;white-space:nowrap;font-size:12px;color:var(--brand)}
+.help-details[open]>summary::after{content:"收起 −"}
+.help-details>summary h2{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;margin:0}
+.help-details>summary small{font-size:12px;color:var(--muted);font-weight:400}
+.help-details[open]>summary{margin-bottom:12px}
+.rules,.crit,.vnote,.rrow,.ov-box{overflow-wrap:anywhere}
+.rrow input[type=text]{min-height:44px}.rrow .badge.ready{min-width:44px;min-height:44px}
+.ov-box.fm{max-height:calc(100dvh - 32px);overflow:auto}
+.ov-box button{background:var(--brand-strong)}
+@media (max-width:820px){
+  .herop{grid-template-columns:28% minmax(0,1fr)}
+  .herop .stage{grid-row:1/span 2}.herop .hero-name{flex-wrap:wrap;gap:4px}
+  .herop .lvl{flex-wrap:wrap}.herop .lvl .title{font-size:18px}
+}
+@media (max-width:620px){
+  body{padding-top:16px}h1{font-size:23px}.panel{padding:14px}
+  .wrap{gap:14px}.wallet{gap:6px}.chip{padding:6px 8px;font-size:12px}
+  .growth-progress{order:1;flex:1 1 100%;min-width:0}
+  .wallet #refresh{padding:6px 8px}.top{gap:8px}
+  .task .ico{display:none}.task{grid-template-columns:minmax(0,1fr) auto}
+  .task .name .note{white-space:nowrap}
+  .daynav .note{flex-basis:100%}.dprog{margin-bottom:0}
+  .rrow{grid-template-columns:24px minmax(0,1fr)}.rrow>.badge{grid-column:2;justify-self:start}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<style id="collection-styles">
+/* P1: original assets, stable proportions, distinct viewing controls. */
+.shop,.gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:620px){.shop,.gallery{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:16px}}
+.image-shell{position:relative;display:block;aspect-ratio:9/16;width:100%;background:var(--surface-soft);overflow:hidden;border-radius:8px}
+.image-shell img{display:block;width:100%;height:100%;object-fit:contain;filter:none!important;transform:none!important}
+.image-fallback{position:absolute;inset:0;display:grid;place-content:center;gap:8px;text-align:center;padding:12px;color:var(--muted);font:400 12px/1.6 var(--f-body)}
+.image-placeholder{aspect-ratio:9/16;width:100%;display:grid;place-content:center;gap:12px;text-align:center;padding:12px;background:var(--surface-soft);color:var(--muted);font-size:12px;border-radius:8px}
+.image-placeholder>span:first-child{font-size:32px;color:var(--brand)}
+.image-view{position:relative;display:block;width:100%;padding:0;border:0;border-radius:8px;background:var(--surface-soft);color:var(--ink);cursor:zoom-in;overflow:hidden}
+.view-hint{position:absolute;right:6px;bottom:6px;padding:4px 6px;border-radius:6px;background:var(--surface);color:var(--ink);font-size:12px;pointer-events:none}
+.item .ph{overflow:visible}.item .ph .lk{background:var(--surface);color:var(--muted);padding:4px;bottom:8px}
+.item .ph .image-view{padding:0;background:var(--surface-soft)}
+.item .n{font-size:15px}.item .d,.item .lock{font-size:12px}
+.item.locked .ph img,.card.locked img{filter:none;transform:none}
+.card{align-content:start}.card .cap{min-height:80px;gap:4px}.card .cap span{color:var(--muted)}
+.stage{overflow:visible}.stage .image-view{height:100%}.stage img.hero{object-fit:contain}
+.image-viewer{width:min(480px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);overflow:auto}
+.image-viewer::backdrop{background:rgba(10,20,24,.76)}
+.image-viewer header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.image-viewer h2{font-size:18px}.image-viewer button{font:inherit;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--surface-soft);color:var(--ink)}
+#imageViewerArt{width:min(100%,calc(70vh * 9 / 16));margin:auto}
+#imageViewerArt .image-shell{max-height:70vh}#imageViewerRetry{display:block;margin:12px auto 0}
+#ov .ov-box{max-height:calc(100dvh - 32px);overflow:auto}#ovart{width:min(100%,calc(65vh * 9 / 16));margin:auto}#ovart img{max-height:none;object-fit:contain}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="heading-row"><h1>十二周冒险岛 <span style="font-size:.6em;color:var(--muted)">v1</span></h1><button class="chip exp" id="refresh" aria-label="刷新验收结果">🔄 刷新验收</button></div>
+      <div class="sub" id="subline">2026.11.09 – 2027.01.31 · 用 AI 编程助手、ChatGPT、Gemini、Grok Bot 和 GitHub 做出以前做不到的事<span id="planver"></span></div>
+    </div>
+    <div class="wallet">
+      <span class="chip level" id="lnum">LV 1</span>
+      <span class="chip gold">🪙 <span class="num" id="coins">0</span></span>
+      <span class="chip xp">✦ XP <span class="num" id="xp">0</span></span>
+      <span class="chip ok">🔥 连续 <span class="num" id="streak">0</span> 天</span>
+      <div class="growth-progress"><div class="bar" aria-hidden="true"><i id="lbar" style="width:0"></i></div><span class="note" id="lnext"></span></div>
+    </div>
+  </header>
+
+  <div class="grid2" data-tab="today">
+    <section class="panel herop">
+      <div class="stage" id="stage"></div>
+      <div class="hero-name"><b id="lookname">城市初见</b><span id="mood"></span></div>
+      <div class="lvl"><span class="title" id="ltitle">新手村民</span></div>
+      <details class="growth-details"><summary>六维成长详情</summary><div class="stats" id="stats"></div></details>
+    </section>
+
+    <section class="panel todayp">
+      <h2>今日任务 <small id="savestate">进度保存中…</small></h2>
+      <div class="daynav">
+        <button id="prev" aria-label="前一天">◀</button>
+        <strong id="dlabel"></strong>
+        <button id="next" aria-label="后一天">▶</button>
+        <span class="note" id="dweek"></span>
+      </div>
+      <div class="dprog"><div class="bar"><i id="dbar" style="width:0"></i></div><span class="num" id="dcount"></span></div>
+      <div id="tasks"></div>
+      <div class="combo" id="combo"></div>
+      <button class="linkbtn" id="leave">这天请假</button>
+    </section>
+  </div>
+
+  <section class="panel" data-tab="today" id="tmpPanel">
+    <h2>临时任务 <small>随时添加 · 不给金币，不算全勤</small></h2>
+    <div id="tmpWarn"></div>
+    <div class="tmplist" id="tmpList"></div>
+    <details id="tmpAdd" style="margin-top:10px"><summary>＋ 添加临时任务</summary>
+      <div class="tmpform">
+        <label>任务名称<input type="text" id="tName" maxlength="40" placeholder="比如：给同事回 PPT 修改意见"></label>
+        <label>说明（可不填）<textarea id="tDesc" maxlength="300" placeholder="做什么、做到什么程度"></textarea></label>
+        <div class="row3">
+          <label>类型<select id="tType"><option value="c">自己打卡</option><option value="t">计数或计时</option><option value="v">需要验收</option></select></label>
+          <label>紧急度<select id="tUrg"><option value="hi">紧急</option><option value="mid" selected>一般</option><option value="lo">不急</option></select></label>
+          <label>截止日期<input type="date" id="tDue"></label>
+        </div>
+        <div class="row3" id="tGoalRow" hidden>
+          <label>目标数<input type="number" id="tGoal" min="1" max="100000" inputmode="numeric" placeholder="30"></label>
+          <label>单位<input type="text" id="tUnit" maxlength="8" placeholder="分钟 / 个 / 页"></label>
+        </div>
+        <button class="xbtn yes" id="tAddBtn" style="margin-left:0">添加</button>
+      </div>
+    </details>
+  </section>
+
+  <section class="panel" data-tab="adventure">
+    <h2>本周任务 <small id="wklabel" tabindex="-1"></small></h2>
+    <div id="extraBox"></div>
+    <div class="wk" id="weekly"></div>
+    <div id="prodBox"></div>
+  </section>
+
+  <section class="panel" data-tab="collect">
+    <h2>衣橱 <small>每周开放一款，用金币购买；13–15 款达成条件自动解锁</small></h2>
+    <div class="shop" id="shop"></div>
+  </section>
+
+  <section class="panel" data-tab="collect">
+    <h2>收藏图鉴 <small id="galcount"></small></h2>
+    <div class="gallery" id="gallery"></div>
+  </section>
+
+  <section class="panel" data-tab="me">
+    <h2>数据与同步</h2>
+    <p class="note" style="margin:0 0 12px">打卡、金币、衣橱都只存在这台设备的浏览器里。换手机或清理浏览器之前，先点「备份」。验收结果存在网上，刷新就能拿到。</p>
+    <div class="tools">
+      <button class="tbtn" id="backupBtn">💾 备份到文件</button>
+      <label class="tbtn" for="restoreFile">📂 导入备份</label>
+      <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+      <button class="tbtn" id="exportBtn">⬇ 导出给 Grok</button>
+    </div>
+  </section>
+
+  <section class="panel" data-tab="me">
+    <h2>现实奖励 <small>奖励内容自己填，达成后点一下记为已兑现</small></h2>
+    <div class="real" id="real"></div>
+  </section>
+
+  <section class="panel" data-tab="adventure">
+    <h2>12 周冒险地图 <small>📦 要交出 · 🎬 内容 · 🗝️ AI 编程助手 · 🐙 GitHub · 🤖 AI 协作（第 1–2 周：🤖 ChatGPT · ✨ Gemini · ⚡ Grok）· 📦 产品 · 🗣️ 英语</small></h2>
+    <button type="button" class="map-jump" id="goCurrentWeek">前往本周任务 ↑</button>
+    <div class="map" id="map"></div>
+  </section>
+
+  <section class="panel" data-tab="me">
+    <details class="help-details"><summary><h2>12 周后你能做到什么 <small>终章逐条验收</small></h2></summary>
+
+    <div class="rules">
+      <div><b>🗝️ AI 编程助手</b>在本地仓库里指挥它读、改多个文件并审查每一步；写项目规则文件定规矩；装现成 Skill、写自己的 Skill；写自定义斜杠命令。</div>
+      <div><b>🐙 Git（GitHub Desktop）</b>用 GitHub Desktop 独立完成添加和克隆仓库、查看改动、提交、推送、拉取、看历史、撤回提交、新建切换合并分支；看得懂 AI 编程助手替你执行的 Git 操作。</div>
+      <div><b>🌐 GitHub</b>README 和 Markdown、.gitignore、Pages 网页上线、Issues + 标签 + 里程碑 + 看板、提交自动关闭 Issue、Pull Request、Fork、Release、个人主页作品集。</div>
+      <div><b>⚙️ 自动化</b>写 GitHub Actions 定时工作流，读懂运行日志并修好报错。</div>
+      <div><b>🧰 办公自动化</b>Excel 自动报表、从 Excel 一键生成 PPT。脚本由 AI 编程助手写，你会运行、核对结果、出错时用副本恢复；看懂 CSV、JSON 和 YAML。</div>
+      <div><b>🌍 网页基础</b>知道 HTML、CSS、JS 各管什么；会用本地服务器和浏览器开发者工具排错。</div>
+      <div><b>🤖 多模型分工</b>ChatGPT 讲解和写文档、Gemini 看图出图、Grok 查实时信息和挑刺，各交出能保存、能给别人看的成果。</div>
+      <div><b>🔗 工作流</b>把 AI 编程助手 + GitHub + 至少一个其他模型串成一条能重复跑的流程。</div>
+      <div><b>🤝 两方协作</b>由你拍板、助手协助推进，ChatGPT 与冴羽獠可协助验收；OpenAI 桌面版里的 ChatGPT 当教练、Codex 做独立审查；通过仓库 ai-12week-lab 共享进度、决定和交接。</div>
+    </div>
+    <h3 style="margin-top:16px;font-size:16px">到时候拿得出手的 6 件作品</h3>
+    <ol class="crit">
+      <li>Excel 自动报表：公式、格式、图表齐全（第 3 周），之后由 Actions 每周自动生成（第 9 周）</li>
+      <li>一键 PPT 汇报：双击从数据生成可编辑的 PPT（第 4 周）</li>
+      <li>产品化第一步：计划模板 + 新用户前置页面（规则版可行度评估）（第 5 周）</li>
+      <li>自己写的 Skill「脚本润色」，经 Pull Request 合并（第 8 周）</li>
+      <li>产品接入 AI 开局评估：评估目标是否可行、细化每周和每日任务，AI 出错时自动改用规则版（第 10 周）</li>
+      <li>GitHub 主页作品集 + <b>可售卖的产品 v1.0</b>（重点项目，必须完成）：在本网页基础上做出 AI 前置评估、两种目标模板、补打卡和回归模式、进度预警、激活码，3 个真实用户试用并在小红书上架（第 5 周前置页面 / 第 7 周大纲和定价 / 第 11 周收尾 / 第 12 周发布）</li>
+    </ol>
+    <p class="note" style="margin-top:10px">每件作品验收都问 5 个问题：解决了什么问题？从哪启动、准备什么输入？怎么判断结果对不对？出错怎么停下、保护原件、恢复？换一份数据还能照说明再做一次吗？</p>
+    <p class="note" style="margin-top:6px">视频是可选的过程记录，12 周建议 4–6 条，不是过关条件。</p>
+    </details>
+  </section>
+
+  <section class="panel" data-tab="me">
+    <details class="help-details"><summary><h2>规则说明</h2></summary>
+
+    <div class="rules">
+      <div><b>🧭 第一原则</b>把「学多少技术」让位于「你能否独立用起来」。凡是要敲命令的步骤都由 AI 编程助手执行，你看懂并批准；你要会的是启动工具、准备输入、判断结果、出错时停下并恢复。</div>
+      <div><b>📦 放哪个仓库</b>作品、脚本、网页放 xiaoxuanzi-channel（公开）；计划、进度、交接放 ai-12week-lab（私有）。任务里没特别说明的「仓库」都指 xiaoxuanzi-channel。真实健康数据、工作资料不进任何仓库，练习用模拟数据。</div>
+      <div><b>📋 每日 6 项</b>晨练（100 个简易波比 + 一组自重力量，两项都做完；去健身房的日子可用健身房训练代替）、12000 步、控制饮食、ChatGPT 英语、今日主任务、睡前拉伸 20 分钟（第 3 周 11/23 起；之前的日子按当时的 5 项结算）。</div>
+      <div><b>🦵 酸痛日</b>可以用不少于 1 小时的健步走代替力量；步数仍要满 12000，波比能做还是做。</div>
+      <div><b>🗝️ 今日主任务</b>原「主技术块」。每天从内容、产品、技术里安排一件：第 3、4 周按计划里的每日安排，第 5 周起每周日复盘时由助手协助排出下一周。提交当天成果，验收通过后才发 50 金币，未验收不算全勤。</div>
+      <div><b>🗣️ 英语</b>每周至少 5 天。这周已经练满 5 天后，其余日子不练英语也不影响全勤。</div>
+      <div><b>🎯 全勤连击</b>当天应做项全部完成 +15；连续 7 天全勤再 +60。</div>
+      <div><b>👑 周任务</b>第 3 周起：🎬 内容关 +100（必做）、AI 编程助手关 +100、🐙 GitHub 关 +100（必做，最高优先级，和内容关同权重）、AI 协作关 +75、游泳 ≥2500 米 + 健身房 ≥2 次 +40、周复盘 +30。第 4、8、12 周是 Boss 周，AI 编程助手关和 GitHub 关奖励翻倍，两关都过才算打败 Boss。</div>
+      <div><b>🤖 AI 协作关</b>第 3 周起，原来 ChatGPT、Gemini、Grok 三个交付合并成一关：每周一家 AI 做主角（卡片上写着），其余 AI 做小任务，合起来交一次验收。第 1–2 周的三个交付按原样保留。</div>
+      <div><b>🔍 验收</b>所有验收类任务（今日主任务、内容关、AI 编程助手关、GitHub 关、AI 协作关、产品关）验收通过后才发金币：按任务里写的「验收证明」发给 ChatGPT 或冴羽獠，确认后才发金币。</div>
+      <div><b>🎯 产品任务优先</b>产品相关任务按顺序做：P1 小红书调研（E33，第 3 周粗查、第 4 周补完）→ P2 第 5 周产品化第一步 → P3 第 7 周大纲、定价、合规 → P4 第 10 周接入 AI → P5 第 11 周收尾 → P6 第 12 周上架。每完成一项，页面会问要不要把下一项提前到本周；提前后原来那一周留作缓冲。产品任务全部做完之前，拓展任务暂停发放。每周的 AI 编程助手关、GitHub 关照常做。</div>
+      <div><b>🧩 任务都是具体的</b>每个任务都写了具体步骤、交付物和验收证明。照着步骤做，每一步都对应一个要学会的实际操作。</div>
+      <div><b>🎬 视频必做</b>主题是「没有计算机背景的普通打工人用 AI 做事」。首条 11/30–12/06 发布，之后每周至少 1 条：先 B站，再剪抖音短版。内容关每周必做。</div>
+      <div><b>🎄 节日周</b>第 7、8 周跨圣诞和元旦，任务可以做短，但视频不断更，截止仍是当周最后一天。</div>
+      <div><b>🧱 卡关怎么办</b>一个问题卡了 60 分钟就停手，把报错截图发给 ChatGPT 或冴羽獠，不硬耗。BOSS 卡住可以顺延一周，但视频不能停；进度落后时先放拓展任务，内容关、GitHub 关和每日今日主任务不放。</div>
+      <div><b>📌 临时任务</b>在「今天」页最下面随时添加：填名称和说明、类型（自己打卡 / 计数或计时 / 需要验收）、紧急度和截止日期，快到期（2 天内）和过期会提醒。临时任务不给金币，也不算全勤；需要验收的照常点「提交验收」。</div>
+      <div><b>💪 每周身体数据</b>第 3 周起，周复盘里选填 6 项：腰围（cm）、体重（kg）、体脂率（%）、单组最大双杠臂屈伸、引体向上、俯卧撑个数；第 3 周这次就是起点测试。页面显示起点、上次、本周、比起点的变化和趋势线。只存在这台手机（会进备份文件），不提交给验收，不进任何仓库，也不进给 Grok 的导出文件。</div>
+      <div><b>🔙 补打卡</b>只能补记前两天，再往前就锁定。</div>
+      <div><b>🖱️ 铁律：GitHub 操作优先用 GitHub Desktop</b>所有涉及 GitHub 的操作（建仓库、克隆、提交、推送、拉取、分支、发 Pull Request）一律先给 GitHub Desktop 的点按钮做法；Desktop 做不到的（如 Pages、Issues、Actions、Release、仓库设置）才用网页，不要求你敲 Git 命令。AI 编程助手自己会运行 Git 命令，你只需看懂并批准。这条适用于以后每一个 12 周计划。</div>
+    </div>
+    </details>
+  </section>
+</div>
+<nav class="tabbar" aria-label="主导航">
+  <button data-tabbtn="today"><span>📅</span>今日</button>
+  <button data-tabbtn="adventure"><span>🗺️</span>冒险</button>
+  <button data-tabbtn="collect"><span>👗</span>收藏</button>
+  <button data-tabbtn="me"><span>⚙️</span>我的</button>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+<div class="ov" id="form" hidden><div class="ov-box fm" role="dialog" aria-modal="true" aria-labelledby="fT"><div class="t" id="fT"></div><p class="note" id="fP"></p>
+<label for="fUrl">成果网址（GitHub 文件、提交或仓库链接）</label><input id="fUrl" type="url" maxlength="500" placeholder="https://github.com/...">
+<label for="fNote">说明（截图发给 ChatGPT 或冴羽獠，这里写一句发了什么）</label><textarea id="fNote" maxlength="1000" placeholder="比如：History 截图已发给助手，能看到 2 次提交"></textarea>
+<p class="note" style="margin-top:8px">提交后会自动复制一段「验收申请」，发给 ChatGPT 或冴羽獠来验收。</p>
+<div class="row2"><button class="sec" id="fCancel">取消</button><button id="fSend">提交并复制</button></div></div></div>
+<div class="ov" id="copyOv" hidden><div class="ov-box fm" role="dialog" aria-modal="true"><div class="t">复制验收申请</div><p class="note">自动复制没成功，请长按下面的文字全选复制，发给 ChatGPT 或冴羽獠。</p><textarea id="cpText" readonly></textarea><div class="row2"><span></span><button id="cpClose">好了</button></div></div></div>
+<div class="ov" id="ov" hidden><div class="ov-box" role="dialog" aria-modal="true" aria-labelledby="ovt"><div id="ovart"></div><div class="t" id="ovt"></div><p id="ovp"></p><button id="ovclose">收下奖励</button></div></div>
+
+<dialog id="imageViewer" class="image-viewer" aria-labelledby="imageViewerTitle">
+  <header><h2 id="imageViewerTitle"></h2><button type="button" id="imageViewerClose" aria-label="关闭大图">关闭 ×</button></header>
+  <div id="imageViewerArt"></div>
+  <button type="button" id="imageViewerRetry" hidden>重新加载图片</button>
+</dialog>
+
+
+
+<script>
+const START = "2026-11-09"; // 第1周周一
+const REV = "2026-11-11";   // 修订生效日：之前的日子按旧规则结算，保证历史金币不变
+const OLD_DAILY = [
+  {id:"fit",  ico:"💪", name:"晨练（旧规则）", kind:"t", goal:45, unit:"分钟", coin:20, stat:"体力", meta:"计时 · 满 45 分钟"},
+  {id:"steps",ico:"👟", name:"12000 步", kind:"t", goal:12000, unit:"步", coin:15, stat:"体力", meta:"计数 · 满 12000 步"},
+  {id:"diet", ico:"🥗", name:"控制饮食", kind:"c", coin:10, stat:"体力", meta:"打卡"},
+  {id:"eng",  ico:"🗣️", name:"ChatGPT 英语", kind:"c", coin:20, stat:"语言", meta:"打卡"},
+  {id:"edit", ico:"🎬", name:"剪映（旧规则）", kind:"t", goal:30, unit:"分钟", coin:20, stat:"创作", meta:"计时 · 满 30 分钟"},
+  {id:"ai",   ico:"🧠", name:"用其他 AI 做一件事", kind:"c", coin:10, stat:"智识", meta:"打卡"},
+  {id:"cc",   ico:"🗝️", name:"AI 编程助手 / GitHub 练习", kind:"v", coin:35, stat:"技术", meta:"验收 · 确认后发金币"}
+];
+const REV2 = "2026-11-23";  // 计划 v3.1 生效日（第 3 周起）：每日 6 项；之前的日子按 5 项结算
+const DAILY_V2 = [
+  {id:"fit",  ico:"💪", name:"晨练：波比 + 力量", kind:"c", coin:20, stat:"体力", meta:"打卡 · 100 个简易波比 + 一组自重力量（俯卧撑 15、深蹲 20、平板支撑 45 秒、弓步每条腿 10），两项都做完；酸痛日可用 ≥1 小时健步走代替力量"},
+  {id:"steps",ico:"👟", name:"12000 步", kind:"t", goal:12000, unit:"步", coin:15, stat:"体力", meta:"计数 · 以手机或手环为准，满 12000 才算"},
+  {id:"diet", ico:"🥗", name:"控制饮食", kind:"c", coin:10, stat:"体力", meta:"打卡 · 按自己的饮食计划执行并记下"},
+  {id:"eng",  ico:"🗣️", name:"ChatGPT 英语", kind:"c", coin:20, stat:"语言", meta:"打卡 · 固定流程：让 ChatGPT 扮演本周场景里的对方，英文对话 10 轮 → 让它列出你的 3 个错误 → 你把这 3 句改对后重说一遍；每周至少 5 天"},
+  {id:"cc",   ico:"🗝️", name:"今日主任务", kind:"v", coin:50, stat:"技术", meta:"验收 · 按下面「今天的任务」做，把证明发给 ChatGPT 或冴羽獠"}
+];
+const DAILY = [
+  {id:"fit",  ico:"💪", name:"晨练：波比 + 力量", kind:"c", coin:20, stat:"体力", meta:"打卡 · 100 个简易波比 + 一组自重力量（俯卧撑 15、深蹲 20、平板支撑 45 秒、弓步每条腿 10），两项都做完；酸痛日可用 ≥1 小时健步走代替力量；去健身房的日子可用健身房训练代替"},
+  DAILY_V2[1], DAILY_V2[2], DAILY_V2[3],
+  {id:"cc",   ico:"🗝️", name:"今日主任务", kind:"v", coin:50, stat:"技术", meta:"验收 · 每天从内容、产品、技术里安排一件，按下面「今天的任务」做，把证明发给 ChatGPT 或冴羽獠"},
+  {id:"str",  ico:"🧘", name:"睡前拉伸 20 分钟", kind:"c", coin:10, stat:"体力", meta:"打卡 · 睡前拉伸满 20 分钟"}
+];
+// 修订前就有的旧任务记录（如剪映分钟、其他 AI 打卡）：已记下的照旧计金币，但不再算全勤
+const LEGACY_EXTRA = [
+  {id:"edit", kind:"t", goal:30, coin:20, stat:"创作"},
+  {id:"ai",   kind:"c", coin:10, stat:"智识"}
+];
+// 第 1–2 周的周任务（已结算，不改）
+const WEEKLY_OLD = [
+  {id:"quest", ico:"🗝️", name:"周 AI 编程助手关", coin:100, stat:"技术", who:"claude", boss:true},
+  {id:"git",   ico:"🐙", name:"周 GitHub 关",      coin:80,  stat:"技术", who:"claude", boss:true},
+  {id:"m_gpt", ico:"🤖", name:"ChatGPT 交付",     coin:25,  stat:"智识", who:"claude"},
+  {id:"m_gem", ico:"✨", name:"Gemini 交付",      coin:25,  stat:"智识", who:"claude"},
+  {id:"m_grok",ico:"⚡", name:"Grok 交付",        coin:25,  stat:"智识", who:"claude"},
+  {id:"pub",   ico:"🎬", name:"发一条视频（可选）", coin:80,  stat:"创作", opt:true},
+  {id:"review",ico:"📝", name:"周复盘六行",       coin:30,  stat:"意志"}
+];
+// 第 3 周起（计划 v3.1）：内容关必做；三个 AI 关合并成 AI 协作关；GitHub 关和内容关同权重
+const WEEKLY_NEW = [
+  {id:"content",ico:"🎬", name:"内容关",          coin:100, stat:"创作", who:"claude"},
+  {id:"quest", ico:"🗝️", name:"AI 编程助手关",  coin:100, stat:"技术", who:"claude", boss:true},
+  {id:"git",   ico:"🐙", name:"GitHub 关",       coin:100, stat:"技术", who:"claude", boss:true},
+  {id:"m_ai",  ico:"🤖", name:"AI 协作关",        coin:75,  stat:"智识", who:"claude"},
+  {id:"prod",  ico:"📦", name:"产品关",          coin:100, stat:"智识", who:"claude"},  // 只在 plan.json 的 PROD 有内容的那一周出现
+  {id:"swim",  ico:"🏊", name:"游泳 ≥2500 米 + 健身房 ≥2 次", coin:40, stat:"体力"},
+  {id:"review",ico:"📝", name:"周复盘六行",       coin:30,  stat:"意志"}
+];
+const WEEKLY = [...WEEKLY_OLD, ...WEEKLY_NEW.filter(t=>!WEEKLY_OLD.some(o=>o.id===t.id))]; // 所有出现过的周任务（导出用）
+const weeklyFor = w => w<=2 ? WEEKLY_OLD : WEEKLY_NEW.filter(t=>t.id!=="prod"||PROD_W[w-1]);
+const STATS = ["体力","语言","创作","技术","智识","意志"];
+const LEVELS = [0,150,400,750,1200,1750,2400,3200,4100,5100,6300,7600,9000];
+const TITLES = ["新手村民","见习冒险者","晨练学徒","剪辑新秀","双语旅人","AI 学者","工具匠人","频道开拓者","Skill 炼金师","一人公司船长","自律骑士","十二周传奇","冒险岛之王"];
+let WEEKS=[],CC=[],GIT=[],GPT=[],GEM=[],GROK=[],CONTENT=[],AI=[],PROD_W=[],DAYS=[],EXTRA=[],PLAN_VERSION="";
+const srcOf = id => ({quest:CC,git:GIT,m_gpt:GPT,m_gem:GEM,m_grok:GROK,content:CONTENT,m_ai:AI,prod:PROD_W})[id];
+const EXTRA_COIN = 60;
+const LOOKS = [
+  {id:"l1",  name:"海岛启程",   desc:"轻盈休闲 · 海岛清晨", price:0, wk:1},
+  {id:"l2",  name:"书房初探",   desc:"温柔针织 · 暖色书房", price:500, wk:2, paidCap:300}, // 改价前已开放、按 300 买过，花费按 300 封顶
+  {id:"l3",  name:"表格魔法",   desc:"干练衬衫 · 悬浮图表", price:650, wk:3},
+  {id:"l4",  name:"汇报女王",   desc:"西装气场 · Boss 周", price:1400, wk:4},
+  {id:"l5",  name:"屋顶上线",   desc:"都市摇滚 · 屋顶夜景", price:1050, wk:5},
+  {id:"l6",  name:"符文法师",   desc:"神秘幻想 · 符文卡片", price:1250, wk:6},
+  {id:"l7",  name:"圣诞看板",   desc:"节庆丝绒 · 看板墙", price:1350, wk:7},
+  {id:"l8",  name:"跨年烟火",   desc:"晚宴盛装 · Boss 周", price:1950, wk:8},
+  {id:"l9",  name:"齿轮工坊",   desc:"机能工业 · 机器人", price:1500, wk:9},
+  {id:"l10", name:"群岛之桥",   desc:"复古飞行 · 海桥", price:1600, wk:10},
+  {id:"l11", name:"作品展台",   desc:"画廊都会 · 个人展台", price:1750, wk:11},
+  {id:"l12", name:"山顶日出",   desc:"冒险终章 · Boss 周", price:3200, wk:12},
+  {id:"l13", name:"晨练达人",   desc:"晨练累计 30 天自动解锁", auto:x=>x.fitDays>=30, cond:"晨练 "},
+  {id:"l14", name:"英语旅人",   desc:"英语累计 30 天自动解锁", auto:x=>x.engDays>=30, cond:"英语 "},
+  {id:"l15", name:"拓展探险家", desc:"完成 5 个拓展任务自动解锁", auto:x=>x.extrasDone>=5, cond:"拓展 "},
+  {id:"l16", name:"午夜特工",   desc:"隐藏款 · 集齐 8/8 图鉴解锁", hidden:true}
+];
+const LEGACY = {cap:120,phones:300,wizard:900,crown:2200,track:200,hoodie:450,cape:1200,staff:1100,robot:800,dragon:1600,stars:1000,
+  shades:150,earrings:200,beret:400,fedora:900,trench:300,leather:500,suit:900,tech:1200,gown:1500,coffee:100,mic:250,camera:600,laptop:900,cat:350,dog:800,drone:1500,city:400,neon:700,sunset:1000,car:2000};
+const CARDS = [
+  {id:"c1", name:"第一次全勤", hint:"任意一天应做项全部完成", ok:x=>x.maxRun>=1},
+  {id:"c2", name:"首条视频", hint:"完成一次「发一条视频」", ok:x=>x.pubs>=1},
+  {id:"c3", name:"七日连击", hint:"连续 7 天全勤", ok:x=>x.maxRun>=7},
+  {id:"c4", name:"第一个 Boss", hint:"通过第 4 周 Boss（两关都过）", ok:x=>x.bossW.includes(4)},
+  {id:"c5", name:"晋升 LV5", hint:"等级达到 5", ok:x=>x.lv>=5},
+  {id:"c6", name:"二十一天", hint:"连续 21 天全勤", ok:x=>x.maxRun>=21},
+  {id:"c7", name:"晋升 LV10", hint:"等级达到 10", ok:x=>x.lv>=10},
+  {id:"c8", name:"十二周通关", hint:"通过第 12 周 Boss（两关都过）", ok:x=>x.bossW.includes(12)}
+];
+const REAL = [
+  {id:"lv3",  name:"升到 LV3",  hint:"小奖励", ok:x=>x.lv>=3},
+  {id:"lv6",  name:"升到 LV6",  hint:"小奖励", ok:x=>x.lv>=6},
+  {id:"lv9",  name:"升到 LV9",  hint:"小奖励", ok:x=>x.lv>=9},
+  {id:"lv12", name:"升到 LV12", hint:"小奖励", ok:x=>x.lv>=12},
+  {id:"b4",   name:"打败第 4 周 Boss", hint:"中等奖励", ok:x=>x.bossW.includes(4)},
+  {id:"b8",   name:"打败第 8 周 Boss", hint:"中等奖励", ok:x=>x.bossW.includes(8)},
+  {id:"fin",  name:"第 12 周验收通过", hint:"大奖励，事先记下", ok:x=>x.bossW.includes(12)}
+];
+
+function todayStr(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function addDays(s,n){const [y,m,d]=s.split("-").map(Number);const t=new Date(y,m-1,d+n);return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")}
+function diffDays(a,b){const p=s=>{const[y,m,d]=s.split("-").map(Number);return Date.UTC(y,m-1,d)};return Math.round((p(b)-p(a))/864e5)}
+function weekOf(s){return Math.floor(diffDays(START,s)/7)+1}
+function fmtDate(s){const[y,m,d]=s.split("-").map(Number);const w="日一二三四五六"[new Date(y,m-1,d).getDay()];return `${m}月${d}日 周${w}`}
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+const rulesFor = day => day<REV?OLD_DAILY:day<REV2?DAILY_V2:DAILY;
+function dayTask(day){const w=weekOf(day);if(w<1||w>12)return null;const[y,m,d]=day.split("-").map(Number);return DAYS[w-1][(new Date(y,m-1,d).getDay()+6)%7]}
+function taskBox(T,coin){return `<div class="q"><b>${esc(T.t)}</b></div><details class="steps"><summary>具体步骤（${T.s.length} 步）</summary><ol>${T.s.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></details><div class="vnote">📦 交付：${esc(T.d)}<br>📎 验收证明：${esc(T.p)}</div>`}
+function done(t,e,day){if(t.kind==="v")return !!VD[day];if(!e)return false;const v=e[t.id];return t.kind==="t"?(Number(v)||0)>=t.goal:!!v}
+function engDaysInWeek(day,exclude){const w=weekOf(day);let n=0;for(const[d,e]of Object.entries(S.log)){if(d!==exclude&&weekOf(d)===w&&e&&e.eng)n++}return n}
+function required(t,day){if(day>=REV&&t.id==="eng"&&!(S.log[day]||{}).eng&&engDaysInWeek(day,day)>=5)return false;return true}
+function isLeave(day){return !!(S.log[day]&&S.log[day].leave)}
+function dayFull(day){const e=S.log[day];if(isLeave(day))return false;return rulesFor(day).filter(t=>required(t,day)).every(t=>done(t,e,day))}
+const extraOf = id => EXTRA.find(x=>x.id===id);
+const assignedIds = () => Object.values(S.extra).flat();
+function nextExtra(w){const used=new Set(assignedIds());return EXTRA.find(x=>!used.has(x.id)&&!x.later&&x.min<=w)}
+function coreDone(w){return !!(V[w]&&VG[w])}
+function weeklyOK(t,w){const e=S.weekly[w]||{};if(t.who==="claude")return !!claudeOK(t.id,w);return !!e[t.id]}
+
+/* ---------- 数据 ----------
+   打卡、衣橱、提交记录：只存在这台设备的浏览器里（localStorage）
+   plan.json      计划，放在仓库里
+   verified.json  验收清单，放在仓库里，验收通过后更新；只有任务编号和一句结论
+   键：d_<日期>（今日主任务）、w<周>_<任务>（周任务）、x_<编号>（拓展）、t_<编号>（临时任务） */
+const KEY="quest-island-v1";
+let LOG={}, WK={}, EX={}, SUB={}, PRO={}, VER={}, PR={}, TMP={}, FIT={}, PRODUCT=[];
+let S={log:{},weekly:{},owned:[],look:"l1",spent:0,real:{},extra:{},extraNo:{}};
+let V={}, VG={}, VD={}, VM={}, VE={}, VT={};
+const claudeOK=(id,w)=>id==="quest"?V[w]:id==="git"?VG[w]:(VM[w]&&VM[w][id]);
+let canWrite=true, planReady=false, viewDate=todayStr(), storageOK=true;
+
+function loadLocal(){
+  try{const raw=localStorage.getItem(KEY);if(raw){const d=JSON.parse(raw);LOG=d.log||{};WK=d.wk||{};EX=d.ex||{};SUB=d.sub||{};PRO=d.pro||{};PR=d.pr||{};TMP=d.tmp||{};FIT=d.fit||{}}}
+  catch(e){storageOK=false}
+}
+/* 修正金币花费：价格只涨不降，所以花掉的金币不应该超过「已拥有造型的现价之和」。
+   超出的部分就是多扣的（连点重复购买，或购买记录被另一个打开的窗口覆盖后又买了一次），退回去。 */
+function repairDup(){
+  const uniq=[...new Set(Array.isArray(PRO.owned)?PRO.owned:[])];
+  const sum=uniq.reduce((a,id)=>{const L=LOOKS.find(x=>x.id===id);return a+(L?(L.paidCap??L.price)||0:0)},0);
+  const spent=Number(PRO.spent)||0, refund=Math.max(0,spent-sum);
+  if(!refund&&uniq.length===(PRO.owned||[]).length) return 0;
+  PRO=Object.assign({},PRO,{owned:uniq,spent:spent-refund});
+  return refund;
+}
+function saveLocal(){
+  try{localStorage.setItem(KEY,JSON.stringify({v:1,log:LOG,wk:WK,ex:EX,sub:SUB,pro:PRO,pr:PR,tmp:TMP,fit:FIT,savedAt:Date.now()}));setSave("已保存在本机 ✓")}
+  catch(e){storageOK=false;setSave("这台设备存不了数据，请导出备份");toast("这次没存上，请先导出备份")}
+}
+function setSave(txt){document.getElementById("savestate").textContent=txt}
+
+/* 验收结果 = 仓库里的 verified.json（以它为准）；本机只记「已提交、等验收」 */
+function subOf(key){const v=VER[key];if(v&&(v.status==="pass"||v.status==="fail")){const mine=SUB[key];if(v.status==="fail"&&mine&&mine.at>(v.at||0))return mine;return v}return SUB[key]}
+function derive(){
+  S={log:LOG, weekly:{}, owned:Array.isArray(PRO.owned)?PRO.owned:[], look:PRO.look||"l1", spent:Number(PRO.spent)||0,
+     real:(PRO.real&&typeof PRO.real==="object")?PRO.real:{}, extra:{}, extraNo:{}};
+  for(const [w,e] of Object.entries(WK)){S.weekly[w]={pub:!!e.pub,review:!!e.review,swim:!!e.swim};if(e.no)S.extraNo[w]=true}
+  for(const [id,x] of Object.entries(EX).sort((a,b)=>(a[1].at||0)-(b[1].at||0))) (S.extra[x.week]||(S.extra[x.week]=[])).push(id);
+  V={};VG={};VD={};VM={};VE={};VT={};
+  for(const [key,s] of Object.entries(VER)){if(!s||s.status!=="pass")continue;const r=s.reply||"已验收";
+    let m;
+    if(m=key.match(/^d_(\d{4}-\d{2}-\d{2})$/))VD[m[1]]=r;
+    else if(m=key.match(/^x_(E\d+)$/))VE[m[1]]=r;
+    else if(m=key.match(/^t_(\w+)$/))VT[m[1]]=r;
+    else if(m=key.match(/^w(\d+)_(\w+)$/)){const w=+m[1],id=m[2];if(id==="quest")V[w]=r;else if(id==="git")VG[w]=r;else (VM[w]||(VM[w]={}))[id]=r}}
+}
+
+function subNote(s){
+  if(!s) return "";
+  if(s.status==="pass") return `<div class="vnote ok">🔍 已验收：${esc(s.reply||"已通过")}</div>`;
+  if(s.status==="fail") return `<div class="vnote bad">↩︎ 未通过：${esc(s.reply||"")}</div>`;
+  return `<div class="vnote">⏳ 已提交，等待验收${s.url?`<br>🔗 ${esc(s.url)}`:""}${s.note?`<br>📝 ${esc(s.note)}`:""}</div>`;
+}
+function subBlock(key,ok,kind,ref,w,title,proof){
+  const s=subOf(key);
+  if(ok) return subNote(s)+`<button class="on" disabled>已验收 ✓</button>`;
+  if(s&&s.status==="pending") return subNote(s)+`<div class="row2"><button class="pend" data-copy="${key}">📋 复制验收申请</button><button class="ghost" data-wd="${key}">撤回</button></div>`;
+  return subNote(s)+`<button data-open="${key}|${kind}|${ref}|${w}">${s&&s.status==="fail"?"重新提交":"提交验收"}</button>`;
+}
+function proofFor(kind,ref,w){
+  if(kind==="day"){const D=dayTask(ref);return D?{t:"今日主任务："+D.t,p:D.p||""}:{t:"今日主任务",p:""}}
+  if(kind==="tmp"){const T=TMP[ref];return {t:"临时任务："+(T?T.name:ref),p:T&&T.desc?T.desc:""}}
+  if(kind==="extra"){const T=extraOf(ref);return {t:"拓展 "+ref+"："+(T?T.t:""),p:T?T.p:""}}
+  const SRC=srcOf(ref);const T=SRC&&SRC[w-1];
+  return {t:(WEEKLY.find(x=>x.id===ref)||{}).name+"："+(T?T.t:""),p:T?T.p:""};
+}
+function requestText(key){
+  const s=SUB[key];if(!s)return "";const P=proofFor(s.kind,s.ref,s.week);
+  const when=s.kind==="day"?s.ref+" ":s.kind==="tmp"?"":"第 "+s.week+" 周 ";
+  return `【验收申请】${when}${P.t}\n编号：${key}${s.url?"\n网址："+s.url:""}${s.note?"\n说明："+s.note:""}`;
+}
+async function copyRequest(key){
+  const t=requestText(key);
+  try{await navigator.clipboard.writeText(t);toast("已复制，发给 ChatGPT 或冴羽獠来验收")}
+  catch(e){document.getElementById("cpText").value=t;document.getElementById("copyOv").hidden=false;document.getElementById("cpText").select()}
+}
+
+/* ---------- 提交验收弹窗 ---------- */
+let formKey=null;
+function openForm(spec){
+  const [key,kind,ref,w]=spec.split("|");formKey={key,kind,ref,week:Number(w)};
+  const P=proofFor(kind,ref,Number(w));
+  document.getElementById("fT").textContent=P.t;
+  document.getElementById("fP").textContent=P.p?"📎 需要的验收证明："+P.p:"";
+  const old=SUB[key]||{};
+  document.getElementById("fUrl").value=old.url||"";
+  document.getElementById("fNote").value=old.note||"";
+  document.getElementById("form").hidden=false;document.getElementById("fUrl").focus();
+}
+function closeForm(){document.getElementById("form").hidden=true;formKey=null}
+document.getElementById("fCancel").addEventListener("click",closeForm);
+document.getElementById("fSend").addEventListener("click",()=>{
+  if(!formKey)return;const url=document.getElementById("fUrl").value.trim().slice(0,500),note=document.getElementById("fNote").value.trim().slice(0,1000);
+  if(!url&&!note){toast("填一个网址，或写一句说明");return}
+  const f=formKey;SUB[f.key]={kind:f.kind,ref:f.ref,week:f.week,url,note,at:Date.now(),status:"pending"};
+  saveLocal();derive();render();closeForm();copyRequest(f.key);
+});
+document.getElementById("cpClose").addEventListener("click",()=>{document.getElementById("copyOv").hidden=true});
+
+function compute(){
+  let coins=0, stats=Object.fromEntries(STATS.map(k=>[k,0]));
+  const add=(c,k)=>{coins+=c;stats[k]+=c};
+  for(const day of new Set([...Object.keys(S.log),...Object.keys(VD)])){const e=S.log[day];
+    for(const t of rulesFor(day)) if(done(t,e,day)) add(t.coin,t.stat);
+    if(day>=REV) for(const t of LEGACY_EXTRA) if(done(t,e,day)) add(t.coin,t.stat);
+    if(dayFull(day)) add(15,"意志");
+  }
+  const bossW=[];
+  for(let wk=1;wk<=12;wk++){
+    const B=WEEKS[wk-1].boss;
+    for(const t of weeklyFor(wk)) if(weeklyOK(t,wk)) add(t.boss&&B?t.coin*2:t.coin,t.stat);
+    if(B&&V[wk]&&VG[wk]) bossW.push(wk);
+    for(const id of (S.extra[wk]||[])) if(VE[id]) add(EXTRA_COIN,"技术");
+  }
+  const days=Object.keys(S.log).filter(dayFull).sort(); let run=0, prev=null, maxRun=0;
+  const bridged=(a,b)=>{for(let x=addDays(a,1);x<b;x=addDays(x,1))if(!isLeave(x))return false;return true};
+  for(const d of days){run=(prev&&bridged(prev,d))?run+1:1;prev=d;maxRun=Math.max(maxRun,run);if(run%7===0)add(60,"意志")}
+  let streak=0, d=todayStr(); if(!dayFull(d)&&!isLeave(d)) d=addDays(d,-1);
+  while(dayFull(d)||(isLeave(d)&&d>START)){if(dayFull(d))streak++;d=addDays(d,-1)}
+  const xp=coins;
+  let lv=0; while(lv+1<LEVELS.length&&xp>=LEVELS[lv+1]) lv++;
+  const pubs=Object.values(S.weekly).filter(e=>e&&e.pub).length+Object.keys(VM).filter(w=>+w>=4&&VM[w].content).length; // 第 4 周起内容关 = 发布视频
+  const lastFull=dayFull(todayStr())||dayFull(addDays(todayStr(),-1));
+  const mood=streak>=7?"star":streak>=1?"smile":(Object.keys(S.log).length&&!lastFull?"sad":"calm");
+  const cnt=id=>Object.keys(S.log).filter(d=>{const t=rulesFor(d).find(r=>r.id===id);return t&&done(t,S.log[d],d)}).length;
+  const out={xp, coins:coins-S.spent, stats, lv:lv+1, streak, maxRun, pubs, bossW, boss:bossW.length, mood, fitDays:cnt("fit"), engDays:cnt("eng"), extrasDone:Object.keys(VE).length};
+  out.cards=CARDS.filter(k=>k.ok(out)).map(k=>k.id);
+  out.autos=LOOKS.filter(i=>i.auto&&i.auto(out)).map(i=>i.id);
+  return out;
+}
+
+const IMG=id=>id[0]==="c"?`img/card-${id.slice(1)}.jpg`:`img/look-${id.slice(1).padStart(2,"0")}.jpg`;
+function imgTag(id,cls,alt){return `<span class="image-shell"><img src="${IMG(id)}" data-image-id="${id}" width="540" height="960" alt="${esc(alt||"")}" class="${cls||""}" loading="lazy" decoding="async"><span class="image-fallback" hidden>图片暂未加载<br>联网后点击图片重试</span></span>`}
+/* Image viewing is presentation-only: no purchases, rewards or storage writes. */
+function imageOwned(id,c){
+  const look=LOOKS.find(x=>x.id===id);
+  return look?look.price===0||S.owned.includes(id)||c.autos.includes(id)||(look.hidden&&c.cards.length===CARDS.length):c.cards.includes(id);
+}
+function imageViewable(id){return id!=="l16"&&imageOwned(id,compute())}
+function imagePreview(id,name,context){return `<button type="button" class="image-view" data-view="${id}" data-view-context="${context}" aria-label="查看${esc(name)}完整大图">${imgTag(id,"",name)}<span class="view-hint" aria-hidden="true">查看大图 ↗</span></button>`}
+function imagePlaceholder(label){return `<div class="image-placeholder"><span aria-hidden="true">◇</span><span>${esc(label)}</span></div>`}
+const imageViewer=document.getElementById("imageViewer");
+let imageReturn=null;
+function closeImageViewer(){if(imageViewer.open)imageViewer.close()}
+imageViewer.addEventListener("close",()=>{
+  document.getElementById("imageViewerArt").replaceChildren();
+  let target=imageReturn&&imageReturn.element;
+  if(!target?.isConnected&&imageReturn)target=document.querySelector(`[data-view="${imageReturn.id}"][data-view-context="${imageReturn.context}"]`);
+  if(!target?.isConnected)target=document.querySelector('.tabbar button.on');
+  target?.focus({preventScroll:true});imageReturn=null;
+});
+imageViewer.addEventListener("keydown",ev=>{
+  if(ev.key!=="Tab")return;
+  const buttons=[...imageViewer.querySelectorAll('button')].filter(b=>!b.disabled&&b.getClientRects().length);
+  const first=buttons[0],last=buttons[buttons.length-1];
+  if(ev.shiftKey&&document.activeElement===first){ev.preventDefault();last.focus()}
+  else if(!ev.shiftKey&&document.activeElement===last){ev.preventDefault();first.focus()}
+});
+imageViewer.addEventListener("click",ev=>{if(ev.target===imageViewer){const r=imageViewer.getBoundingClientRect();if(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom)closeImageViewer()}});
+document.getElementById("imageViewerClose").addEventListener("click",closeImageViewer);
+function retryImage(container){const img=container.querySelector("img[data-image-id]");if(img)img.src=IMG(img.dataset.imageId)+"?retry="+Date.now()}
+document.getElementById("imageViewerRetry").addEventListener("click",()=>retryImage(document.getElementById("imageViewerArt")));
+document.addEventListener("click",ev=>{
+  const button=ev.target.closest("button[data-view]");if(!button||!planReady||!imageViewable(button.dataset.view))return;
+  if(button.querySelector('.image-shell.has-error')){retryImage(button);return}
+  const id=button.dataset.view,item=LOOKS.find(x=>x.id===id)||CARDS.find(x=>x.id===id);
+  imageReturn={element:button,id,context:button.dataset.viewContext};
+  document.getElementById("imageViewerTitle").textContent=item.name;
+  document.getElementById("imageViewerArt").innerHTML=imgTag(id,"",item.name);
+  document.getElementById("imageViewerRetry").hidden=true;
+  imageViewer.showModal();document.getElementById("imageViewerClose").focus();
+});
+for(const event of ["load","error"])document.addEventListener(event,ev=>{
+  const img=ev.target;if(!(img instanceof HTMLImageElement)||!img.dataset.imageId)return;
+  const shell=img.closest('.image-shell'),failed=event==="error";if(!shell)return;
+  shell.classList.toggle('has-error',failed);img.hidden=failed;shell.querySelector('.image-fallback').hidden=!failed;
+  const button=img.closest('[data-view]');if(button)button.setAttribute('aria-label',failed?"图片加载失败，点击重试":"查看"+img.alt+"完整大图");
+  if(imageViewer.contains(img))document.getElementById("imageViewerRetry").hidden=!failed;
+},true);
+/* ---------- 产品任务优先 ----------
+   产品任务按顺序做；做完一项就问要不要把下一项提前到本周；提前后原来那一周留作缓冲。
+   产品任务全部完成之前，不发拓展任务，已领但没验收的拓展任务先收起。 */
+const prodDone=p=>p.kind==="extra"?!!VE[p.ref]:p.keys.every(k=>claudeOK(k,p.week));
+const prodNext=()=>PRODUCT.find(p=>!prodDone(p));
+const prodRefs=()=>new Set(PRODUCT.filter(p=>p.kind==="extra").map(p=>p.ref));
+function ensureP1(){const now=Math.min(Math.max(weekOf(todayStr()),1),12);
+  for(const p of PRODUCT) if(p.kind==="extra"&&!EX[p.ref]&&now>=p.home){EX[p.ref]={week:now,at:Date.now(),product:true};return true}
+  return false}
+function prodCards(w){
+  return PRODUCT.filter(p=>p.kind!=="extra"&&PR[p.id]===w&&p.week!==w).map(p=>
+    `<div class="pgroup"><div class="ptitle">🎯 提前的产品任务 · 原第 ${p.week} 周：${esc(p.t)}</div><div class="wk">`+
+    p.keys.map(k=>{const t=WEEKLY.find(x=>x.id===k),T=srcOf(k)[p.week-1],v=claudeOK(k,p.week);if(!T)return "";
+      return `<div class="wcard pcard"><div><span style="font-size:20px">${t.ico}</span> <b>${t.name}</b> <span class="note">+${t.coin} 🪙</span></div>${taskBox(T,t.coin)}${subBlock("w"+p.week+"_"+k,!!v,"week",k,p.week,T.t,T.p)}</div>`}).join("")+`</div></div>`).join("");
+}
+function prodBanner(w){
+  const now=Math.min(Math.max(weekOf(todayStr()),1),12); if(w!==now) return "";
+  const out=[];
+  for(const p of PRODUCT) if(p.kind!=="extra"&&p.week===w&&PR[p.id]&&PR[p.id]<w) out.push(`<div class="xbar">🛟 本周的产品任务「${esc(p.t)}」已在第 ${PR[p.id]} 周提前做了，空出的时间留作缓冲：补落后的任务，或者好好休息。</div>`);
+  const n=prodNext();
+  if(!n) return out.join("")+extraBanner(w);
+  const idx=PRODUCT.indexOf(n), prev=idx>0?PRODUCT[idx-1]:null;
+  const nw=n.kind==="extra"?(EX[n.ref]?.week||n.home):(PR[n.id]||n.week);
+  if(nw<=w) out.push(`<div class="xbar">🎯 产品任务优先：本周在做「${esc(n.t)}」。做完后会问你要不要把下一项提前。拓展任务暂停发放。</div>`);
+  else if(prev&&!(WK[w]&&WK[w].pno)) out.push(`<div class="xbar strong">🎉 产品任务「${esc(prev.t)}」已完成！要把下一项提前到本周吗？<br><span class="note">下一项：第 ${n.week} 周「${esc(n.t)}」。提前后，第 ${n.week} 周空出来的时间留作缓冲。</span><span class="xrow"><button class="xbtn yes" data-pfwd="${n.id}">是，提前到本周</button><button class="xbtn" data-pno="${w}">暂不</button></span></div>`);
+  else out.push(`<div class="xbar">🎯 下一项产品任务在第 ${n.week} 周：「${esc(n.t)}」。${WK[w]&&WK[w].pno?`<button class="xbtn" data-pfwd="${n.id}">还是提前到本周</button>`:""}</div>`);
+  return out.join("");
+}
+function extraCards(w){
+  const hold=!!prodNext(), refs=prodRefs();
+  const hidden=(S.extra[w]||[]).filter(id=>hold&&!VE[id]&&!refs.has(id));
+  return (hidden.length?`<div class="wcard opt"><div class="q">已领的拓展任务 ${hidden.join("、")} 先收起，产品任务全部做完后再继续。</div></div>`:"")+(S.extra[w]||[]).filter(id=>!hidden.includes(id)).map(id=>{const T=extraOf(id);if(!T)return "";const v=VE[id];
+    const mv=!v&&w<12?`<button class="ghost" data-mv="${id}" ${canWrite?"":"disabled"}>顺延到第 ${w+1} 周</button>`:"";
+    return `<div class="wcard xcard"><div><span style="font-size:20px">🚀</span> <b>拓展 ${id} · ${esc(T.area)}</b> <span class="note">+${EXTRA_COIN} 🪙</span></div>${taskBox(T,EXTRA_COIN)}${subBlock("x_"+id,!!v,"extra",id,w,T.t,T.p)}${mv}</div>`}).join("");
+}
+function extraBanner(w){
+  if(w!==Math.min(Math.max(weekOf(todayStr()),1),12)) return "";
+  if(!coreDone(w)) return "";
+  const mine=S.extra[w]||[];
+  if(mine.some(id=>!VE[id])) return `<div class="xbar">🚀 本周已领 ${mine.length} 个拓展任务，验收通过后可以再领下一个。</div>`;
+  const n=nextExtra(w);
+  if(!n) return `<div class="xbar">🚀 本周核心关卡已完成！拓展任务池里暂时没有适合这周的任务了，告诉 ChatGPT 或冴羽獠帮你生成新的。</div>`;
+  if(S.extraNo[w]) return `<div class="xbar">本周核心关卡已完成。<button class="xbtn" data-xadd="${n.id}">还是加一个拓展任务</button></div>`;
+  return `<div class="xbar strong">🎉 本周核心关卡已完成${mine.length?`，拓展任务也做完了 ${mine.length} 个`:""}！要再加一个本周任务吗？<br><span class="note">下一个：${n.id}「${esc(n.t)}」· ${esc(n.area)} · +${EXTRA_COIN} 🪙</span><span class="xrow"><button class="xbtn yes" data-xadd="${n.id}">是，加一个</button><button class="xbtn" data-xno="${w}">暂不</button></span></div>`;
+}
+
+/* ---------- 每周身体数据（周复盘的一部分，选填；只存这台设备，不进验收清单、导出文件和任何仓库） ----------
+   FIT[周] = {waist 腰围cm, weight 体重kg, fat 体脂率%, dip 双杠臂屈伸, pull 引体向上, push 俯卧撑}；第 3 周即起点测试 */
+const FIT_FROM=3;
+const FIT_ITEMS=[["waist","腰围","cm",1,40,200],["weight","体重","kg",1,30,250],["fat","体脂率","%",1,3,70],["dip","双杠臂屈伸","个",0,0,999],["pull","引体向上","个",0,0,999],["push","俯卧撑","个",0,0,999]];
+const fitFmt=(v,dec)=>v==null?"—":dec?(+v).toFixed(1):String(v);
+function fitSpark(vals){
+  const pts=vals.map((v,i)=>[i,v]).filter(p=>p[1]!=null);if(pts.length<2)return "";
+  const ys=pts.map(p=>p[1]),lo=Math.min(...ys),hi=Math.max(...ys),n=vals.length-1||1;
+  const X=i=>2+i/n*76,Y=v=>hi===lo?11:20-(v-lo)/(hi-lo)*18;
+  return `<svg class="spark" viewBox="0 0 80 22" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.6" points="${pts.map(p=>X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)).join(" ")}"/></svg>`;
+}
+function fitTable(w){
+  const weeks=[];for(let k=FIT_FROM;k<=w;k++)weeks.push(k);
+  const rows=FIT_ITEMS.map(([k,n,u,dec])=>{
+    const vals=weeks.map(x=>FIT[x]&&FIT[x][k]!=null?FIT[x][k]:null);
+    const base=vals.find(v=>v!=null), prevs=vals.slice(0,-1).filter(v=>v!=null), prev=prevs.length?prevs[prevs.length-1]:null, cur=vals[vals.length-1];
+    const d=(cur!=null&&base!=null&&w>FIT_FROM)?cur-base:null;
+    return `<tr><td>${n}</td><td>${fitFmt(base,dec)}</td><td>${fitFmt(prev,dec)}</td><td><b>${fitFmt(cur,dec)}</b></td><td>${d==null?"":(d>0?"+":"")+(dec?d.toFixed(1):d)}</td><td>${fitSpark(vals)}</td></tr>`}).join("");
+  const any=weeks.some(x=>FIT[x]&&Object.keys(FIT[x]).length);
+  return any?`<table><thead><tr><th></th><th>起点</th><th>上次</th><th>本周</th><th>比起点</th><th>趋势</th></tr></thead><tbody>${rows}</tbody></table>`:"";
+}
+function fitCard(w){
+  if(w<FIT_FROM)return "";const f=FIT[w]||{};
+  return `<div class="wcard"><div><span style="font-size:20px">💪</span> <b>周复盘 · 本周身体数据${w===FIT_FROM?"（起点测试）":""}</b> <span class="note">选填 · 只存在这台手机</span></div>
+<div class="q">建议每周日早上起床、上完厕所、早饭前量腰围、体重、体脂率；三项力量在状态好、还没训练时测单组最大个数。没测就空着，不影响复盘算完成。这些数字不会提交给验收，也不进任何仓库和导出文件。</div>
+<div class="fit0">${FIT_ITEMS.map(([k,n,u,dec,mn,mx])=>`<label>${n}（${u}）<input type="number" id="fit0-${w}-${k}" min="${mn}" max="${mx}" step="${dec?"0.1":"1"}" inputmode="${dec?"decimal":"numeric"}" value="${f[k]??""}" ${canWrite?"":"disabled"}></label>`).join("")}</div>
+<div class="fittbl" id="fittbl">${fitTable(w)}</div></div>`;
+}
+/* ---------- 临时任务：不给金币、不算全勤；需要验收的走提交验收，编号 t_<id> ---------- */
+const URG={hi:"紧急",mid:"一般",lo:"不急"};
+const tmpDone=(id,T)=>T.type==="v"?!!VT[id]:T.type==="t"?(Number(T.val)||0)>=(Number(T.goal)||1):!!T.done;
+function dueInfo(T,isDone){
+  if(!T.due)return {txt:"没有截止日期",cls:"",lvl:0};
+  const n=diffDays(todayStr(),T.due);
+  if(isDone)return {txt:"截止 "+T.due.slice(5).replace("-","/"),cls:"",lvl:0};
+  if(n<0)return {txt:`已过期 ${-n} 天`,cls:"over",lvl:2};
+  if(n===0)return {txt:"今天到期",cls:"soon",lvl:1};
+  if(n<=2)return {txt:`还剩 ${n} 天`,cls:"soon",lvl:1};
+  return {txt:`还剩 ${n} 天（${T.due.slice(5).replace("-","/")}）`,cls:"",lvl:0};
+}
+function renderTmp(){
+  const ids=Object.keys(TMP), rank={hi:0,mid:1,lo:2};
+  const open=ids.filter(id=>!tmpDone(id,TMP[id])).sort((a,b)=>(TMP[a].due||"9999").localeCompare(TMP[b].due||"9999")||rank[TMP[a].urg]-rank[TMP[b].urg]);
+  const fin=ids.filter(id=>tmpDone(id,TMP[id])).sort((a,b)=>(TMP[b].at||0)-(TMP[a].at||0));
+  const card=id=>{const T=TMP[id],ok=tmpDone(id,T),di=dueInfo(T,ok),dis=canWrite?"":"disabled";
+    let ctl;
+    if(T.type==="v")ctl=subBlock("t_"+id,ok,"tmp",id,0,T.name,T.desc||"");
+    else if(T.type==="t")ctl=`<div class="timer"><input id="tmpv-${id}" type="number" min="0" max="100000" inputmode="numeric" value="${T.val||""}" placeholder="0" aria-label="${esc(T.name)}" class="wide ${ok?"met":""}" ${dis}><span>/ ${esc(T.goal)} ${esc(T.unit||"")}</span></div>`;
+    else ctl=`<button data-tc="${id}" class="${ok?"on":""}" ${dis}>${ok?"已完成 ✓":"完成"}</button>`;
+    return `<div class="wcard"><div><b>${esc(T.name)}</b><span class="tag ${T.urg}">${URG[T.urg]||"一般"}</span><span class="tag ${T.type}">${{c:"打卡",t:"计数",v:"验收"}[T.type]}</span></div><div class="due ${di.cls}">⏰ ${di.txt}</div>${T.desc?`<div class="q">${esc(T.desc)}</div>`:""}${ctl}<button class="ghost" data-tdel="${id}" ${dis}>删除</button></div>`};
+  const lv=open.map(id=>dueInfo(TMP[id],false).lvl), over=lv.filter(x=>x===2).length, soon=lv.filter(x=>x===1).length;
+  document.getElementById("tmpWarn").innerHTML=over||soon?`<div class="tmpwarn">${over?`⚠️ ${over} 个已过期`:""}${over&&soon?"，":""}${soon?`⏰ ${soon} 个快到期（2 天内）`:""}</div>`:"";
+  document.getElementById("tmpList").innerHTML=(open.length?open.map(card).join(""):`<div class="note">暂时没有临时任务。</div>`)+(fin.length?`<details><summary>已完成 ${fin.length} 个</summary><div class="tmplist">${fin.map(card).join("")}</div></details>`:"");
+}
+document.getElementById("tType").addEventListener("change",ev=>{document.getElementById("tGoalRow").hidden=ev.target.value!=="t"});
+
+function render(){
+  const c=compute();
+  renderTmp();
+  document.getElementById("coins").textContent=c.coins;
+  document.getElementById("xp").textContent=c.xp;
+  document.getElementById("streak").textContent=c.streak;
+  const L=LOOKS.find(x=>x.id===S.look)||LOOKS[0];
+  document.getElementById("stage").innerHTML=imageViewable(L.id)?imagePreview(L.id,L.name,"hero"):imageOwned(L.id,c)?imgTag(L.id,"hero","当前造型："+L.name):imagePlaceholder("造型尚未解锁");
+  document.getElementById("lookname").textContent=L.name;
+  document.getElementById("mood").textContent={star:"✨ 状态爆棚",smile:"🙂 状态不错",calm:"等待第一次打卡",sad:"😟 昨天没全勤…"}[c.mood];
+  document.getElementById("galcount").textContent=`已收集 ${c.cards.length} / ${CARDS.length}，集齐 8/8 解锁特典「午夜特工」`;
+  document.getElementById("gallery").innerHTML=CARDS.map(k=>{const on=c.cards.includes(k.id);
+    return `<div class="card ${on?"":"locked"}">${on?imagePreview(k.id,k.name,"gallery"):imagePlaceholder("达成条件后解锁")}<div class="cap"><b>${on?k.name:"？？？"}</b><span>${k.hint}</span></div></div>`}).join("");
+  const lvIdx=c.lv-1, cur=LEVELS[lvIdx], nxt=LEVELS[lvIdx+1];
+  document.getElementById("ltitle").textContent=TITLES[lvIdx];
+  document.getElementById("lnum").textContent="LV "+c.lv;
+  document.getElementById("lbar").style.width=nxt?Math.round((c.xp-cur)/(nxt-cur)*100)+"%":"100%";
+  document.getElementById("lnext").textContent=nxt?`再获得 ${nxt-c.xp} XP 升到「${TITLES[lvIdx+1]}」`:"已满级，传奇达成";
+  const mx=Math.max(400,...Object.values(c.stats));
+  document.getElementById("stats").innerHTML=STATS.map(k=>`<div class="stat"><span>${k}</span><div class="bar"><i style="width:${Math.round(c.stats[k]/mx*100)}%;background:${{"体力":"var(--ok)","语言":"var(--xp)","创作":"var(--warn)","技术":"#2B7A8C","智识":"#3E8ED0","意志":"var(--gold)"}[k]}"></i></div><span class="v num">${c.stats[k]}</span></div>`).join("");
+
+  // day
+  const today=todayStr(), wk=weekOf(viewDate), locked=diffDays(viewDate,today)>2||diffDays(today,viewDate)>0;
+  const W=WEEKS[Math.min(Math.max(wk,1),12)-1];
+  document.getElementById("dlabel").textContent=(viewDate===today?"今天 · ":"")+fmtDate(viewDate);
+  document.getElementById("dweek").textContent=wk>=1&&wk<=12?`第 ${wk} 周 · ${W.t}`:(wk<1?"冒险尚未开始":"12 周已完成");
+  document.getElementById("prev").disabled=diffDays(viewDate,today)>=2||viewDate<=START;
+  document.getElementById("next").disabled=viewDate>=today;
+  const e=S.log[viewDate]||{};
+  const old=viewDate<REV;
+  const engN=engDaysInWeek(viewDate,null);
+  document.getElementById("tasks").innerHTML=(old?`<div class="note" style="padding:8px 0">这一天在修订前，按旧规则的 7 项结算，仍可在补打卡期限内补记。</div>`:viewDate<REV2?`<div class="note" style="padding:8px 0">这一天在计划 v3.1 之前，按当时的 5 项结算。</div>`:"")+rulesFor(viewDate).map(t=>{
+    const ok=done(t,e,viewDate);
+    const dis=(locked||!canWrite)?"disabled":"";
+    const sd=subOf("d_"+viewDate);
+    const ctl=t.kind==="v"
+      ?(ok?`<span class="vok">已验收 ✓</span>`:sd&&sd.status==="pending"?`<button class="vbtn pend" data-copy="d_${viewDate}">📋 复制申请</button>`:`<button class="vbtn" data-open="d_${viewDate}|day|${viewDate}|${weekOf(viewDate)}" ${dis}>${sd&&sd.status==="fail"?"重新提交":"提交验收"}</button>`)
+      :t.kind==="t"
+      ?`<div class="timer"><input id="in-${t.id}" type="number" min="0" max="100000" inputmode="numeric" value="${e[t.id]||""}" placeholder="0" aria-label="${t.name}" class="wide ${ok?"met":""}" ${dis}><span>${t.unit}</span></div>`
+      :`<button class="check ${ok?"on":""}" data-c="${t.id}" aria-pressed="${ok}" aria-label="${t.name}" ${dis}>✓</button>`;
+    let extra="";
+    if(t.id==="cc"){const D=old?null:dayTask(viewDate);extra=(D?`<details class="ccd"><summary>今天的步骤和验收证明 ›</summary><div class="step">${esc(D.s)}${D.p?`<br>📎 验收证明：${esc(D.p)}`:""}</div></details>`:"")+subNote(subOf("d_"+viewDate));}
+    if(t.id==="eng"&&!old) extra=`<div class="meta">本周已练 ${engN} / 5 天${!e.eng&&engDaysInWeek(viewDate,viewDate)>=5?"，今天不练也不影响全勤":""}</div>`;
+    const full=t.meta.replace(/^(打卡|计数|验收) · /,"");
+    const short=t.id==="cc"&&!old&&dayTask(viewDate)?"今天："+dayTask(viewDate).t:(full.split(/[；，,（(]/)[0]);
+    return `<div class="task ${ok?"is-complete":""}"><div class="ico">${t.ico}</div><div style="min-width:0"><div class="name">${t.name}<span class="tag ${t.kind}">${{t:"计数",c:"打卡",v:"验收"}[t.kind]}</span> <span class="note">+${t.coin} 🪙</span> ${t.kind!=="v"?`<span class="task-state">${ok?(t.kind==="t"?"已达标":"已完成"):t.kind==="t"&&Number(e[t.id])>0?"进行中":"待完成"}</span>`:""}</div><div class="short">${esc(short)}</div>${extra}<details><summary>详情 ›</summary><div class="meta">${esc(full)}</div></details></div>${ctl}</div>`;
+  }).join("");
+  const req=rulesFor(viewDate).filter(t=>required(t,viewDate));
+  const n=req.filter(t=>done(t,S.log[viewDate],viewDate)).length;
+  const cb=document.getElementById("combo");
+  const lv=isLeave(viewDate);
+  document.getElementById("dbar").style.width=(req.length?Math.round(n/req.length*100):0)+"%";
+  document.getElementById("dcount").textContent=`${n} / ${req.length} 已完成`;
+  cb.className="combo"+(n===req.length&&!lv?"":" off");
+  cb.textContent=lv?"🛌 这天请假：不算全勤，也不打断连击":n===req.length?"🎯 全勤达成！额外 +15 金币":`应做 ${req.length} 项，已完成 ${n} 项；今日主任务验收后才算全勤`;
+  const lb=document.getElementById("leave");lb.textContent=lv?"取消请假":"这天请假";lb.disabled=locked||!canWrite;
+
+  // weekly
+  const w=Math.min(Math.max(wk,1),12), we=S.weekly[w]||{};
+  document.getElementById("wklabel").textContent=`第 ${w} 周 · ${W.t}（${W.d}）${W.boss?" · ⚔️ Boss 周，两关奖励翻倍，两关都过才算打败 Boss":""}${W.hol?" · 🎄 "+W.hol:""}`;
+  const desc={pub:W.v, swim:"本周游泳累计 ≥2500 米，并且去健身房 ≥2 次，两项都做到再点完成", review:"六行：做得好的 / 卡住的 / 下周改什么 / 如何更改 / 本周实际花了多少小时 / 三个模型谁做得好、谁出过错"+(W.boss?"。Boss 周加一问：这件作品值不值得做成一期视频或小产品":"")+(W.rq?"。本周复盘还要单独讨论："+W.rq.map((x,i)=>(i+1)+"）"+x).join(" "):"")};
+  document.getElementById("weekly").innerHTML=weeklyFor(w).map(t=>{
+    const coin=t.boss&&W.boss?t.coin*2:t.coin;
+    const head=`<div><span style="font-size:20px">${t.ico}</span> <b>${t.name}${t.id==="m_ai"&&W.lead?" · 主角 "+esc(W.lead):""}</b> <span class="note">+${coin} 🪙</span>${t.id==="content"||t.id==="git"?` <span class="tag v">必做</span>`:""}</div>`;
+    if(srcOf(t.id)){
+      const T=srcOf(t.id)[w-1], v=claudeOK(t.id,w);if(!T)return "";
+      return `<div class="wcard">${head}${taskBox(T,coin)}${subBlock("w"+w+"_"+t.id,!!v,"week",t.id,w,T.t,T.p)}</div>`;
+    }
+    const on=!!we[t.id];
+    return `<div class="wcard ${t.opt?"opt":""}">${head}<div class="q">${esc(desc[t.id])}</div><button data-w="${t.id}" class="${on?"on":""}" ${canWrite?"":"disabled"}>${on?"已完成 ✓":"完成"}</button></div>`;
+  }).join("")+fitCard(w)+extraCards(w);
+  document.getElementById("prodBox").innerHTML=prodCards(w);
+  document.getElementById("extraBox").innerHTML=PRODUCT.length?prodBanner(w):extraBanner(w);
+
+  // shop
+  const all=c.cards.length===CARDS.length;
+  const wkNow=Math.min(Math.max(weekOf(todayStr()),1),12);
+  document.getElementById("shop").innerHTML=LOOKS.map(i=>{
+    const auto=!!(i.auto&&c.autos.includes(i.id)), own=i.price===0||S.owned.includes(i.id)||auto||(i.hidden&&all), worn=L.id===i.id;
+    const open=i.wk?wkNow>=i.wk:false;
+    let btn, lock="";
+    if(worn) btn=`<button class="worn" disabled>当前造型</button>`;
+    else if(own) btn=`<button class="eq" data-eq="${i.id}" ${canWrite?"":"disabled"}>换上</button>`;
+    else if(i.hidden){btn=`<button disabled>集齐图鉴解锁</button>`;lock="隐藏款"}
+    else if(i.auto){const have=i.id==="l13"?c.fitDays:i.id==="l14"?c.engDays:c.extrasDone, need=i.id==="l15"?5:30;btn=`<button disabled>${i.cond}${have} / ${need}</button>`;lock="达成条件解锁"}
+    else if(!open){btn=`<button disabled>🪙 ${i.price}</button>`;lock=`第 ${i.wk} 周开放`}
+    else btn=`<button data-buy="${i.id}" ${c.coins>=i.price&&canWrite?"":"disabled"}>🪙 ${i.price}</button>`;
+    const show=own||(!i.hidden&&open);
+    return `<div class="item ${show?"":"locked"}"><div class="ph">${show?(own&&!i.hidden?imagePreview(i.id,i.name,"wardrobe"):imgTag(i.id,"",i.name)):imagePlaceholder(i.hidden?"隐藏造型":"解锁后可查看")}${lock?`<span class="lk">🔒 ${lock}</span>`:""}</div><div class="n">${own||!i.hidden?i.name:"？？？"}</div><div class="d">${i.desc}</div>${btn}</div>`;
+  }).join("");
+
+  // real rewards
+  document.getElementById("real").innerHTML=REAL.map(r=>{
+    const st=S.real[r.id]||{}, ok=r.ok(c);
+    const badge=st.done?`<span class="badge got">已兑现 ✓</span>`:ok?`<button class="badge ready" data-real="${r.id}">已达成，点我记兑现</button>`:`<span class="badge lock">未达成</span>`;
+    return `<div class="rrow"><span style="font-size:20px">${r.id==="fin"?"🏆":r.id.startsWith("b")?"⚔️":"🎁"}</span><div style="min-width:0"><div class="rn">${r.name}</div><div class="rs">${r.hint}</div><input type="text" id="rt-${r.id}" maxlength="60" placeholder="填写奖励，比如：一顿好饭" value="${esc(st.text||"")}" ${canWrite?"":"disabled"}></div>${badge}</div>`;
+  }).join("");
+
+  // map
+  const curW=weekOf(today);
+  document.getElementById("goCurrentWeek").disabled=curW<1||curW>12;
+  document.getElementById("map").innerHTML=WEEKS.map((x,i)=>{
+    const n=i+1, req=weeklyFor(n).filter(t=>!t.opt), cnt=req.filter(t=>weeklyOK(t,n)).length;
+    const complete=cnt===req.length;
+    const status=complete?`已完成 · ${cnt}/${req.length}`:n<curW?`已结束 · 完成 ${cnt}/${req.length}`:n===curW?`当前周 · 完成 ${cnt}/${req.length}`:`后续周 · 完成 ${cnt}/${req.length}`;
+    return `<details class="week ${n===curW?"now":""} ${n<curW?"past":""} ${complete?"completed":""}" data-map-week="${n}" ${n===curW?"open":""}><summary>
+    <span class="week-heading">第${n}周 · ${esc(x.t)}${x.boss?`<span class="boss-badge">${c.bossW.includes(n)?"Boss 已通关":"Boss 双关"}</span>`:""}</span>
+    <span class="week-status">${status}</span><span class="note">${esc(x.d)}</span>
+    <span class="week-deliver">📦 ${esc(x.del)}</span></summary><div class="week-body">
+    ${x.hol?`<div class="hol">🎄 ${esc(x.hol)}</div>`:""}
+    ${CONTENT[i]?`<div class="row"><span>🎬</span><span>${esc(CONTENT[i].t)}</span></div>`:""}
+    <div class="row"><span>🗝️</span><span class="${x.boss?"boss":""}">${esc(CC[i].t)}</span></div>
+    <div class="row"><span>🐙</span><span class="${x.boss?"boss":""}">${esc(GIT[i].t)}</span></div>
+    ${AI[i]?`<div class="row"><span>🤖</span><span>${esc(AI[i].t)}</span></div>`:[[GPT,"🤖"],[GEM,"✨"],[GROK,"⚡"]].map(([A,ic])=>A[i]?`<div class="row"><span>${ic}</span><span>${esc(A[i].t)}</span></div>`:"").join("")}
+    ${PROD_W[i]?`<div class="row"><span>📦</span><span>${esc(PROD_W[i].t)}</span></div>`:""}
+    ${CONTENT[i]?"":`<div class="row"><span>🎬</span><span>${esc(x.v)}</span></div>`}
+    <div class="row"><span>🗣️</span><span>${esc(x.e)}</span></div>
+    ${(S.extra[n]||[]).map(id=>`<div class="row"><span>🚀</span><span>拓展 ${id}：${esc(extraOf(id)?.t||"")}${VE[id]?" ✓":""}</span></div>`).join("")}
+    <details class="steps"><summary>每日今日主任务（周一到周日）</summary><ol>${DAYS[i].map(D=>`<li>${esc(D.t)}</li>`).join("")}</ol></details></div></details>`;
+  }).join("");
+}
+
+/* ---------- 交互 ---------- */
+function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600)}
+function overlay(look,title,text){document.getElementById("ovart").innerHTML=imgTag(look);document.getElementById("ovt").textContent=title;document.getElementById("ovp").textContent=text;document.getElementById("ov").hidden=false;document.getElementById("ovclose").focus()}
+function celebrate(before,msg){let after=compute();
+  if(after.cards.length===CARDS.length&&!S.owned.includes("l16")){PRO.owned=S.owned.concat("l16");saveLocal();derive();after=compute()}
+  render();
+  const newCard=CARDS.find(k=>after.cards.includes(k.id)&&!before.cards.includes(k.id));
+  const newAuto=LOOKS.find(i=>after.autos.includes(i.id)&&!before.autos.includes(i.id));
+  const newBoss=after.bossW.find(w=>!before.bossW.includes(w));
+  if(newCard) overlay(newCard.id,"解锁图鉴！",`「${newCard.name}」已收入图鉴`+(after.cards.length===CARDS.length?"，特典「午夜特工」已解锁":""));
+  else if(newAuto) overlay(newAuto.id,"解锁新造型！",`「${newAuto.name}」已放进衣橱，去换上吧`);
+  else if(newBoss) overlay(S.look||"l1",`第 ${newBoss} 周 Boss 通关！`,"AI 编程助手关与 GitHub 关均已验收，奖励按原规则结算");
+  else if(after.lv>before.lv){overlay(S.look||"l1",`LV ${after.lv} 升级！`,`新称号「${TITLES[after.lv-1]}」`+(after.lv%3===0?"。记得兑现现实奖励！":""))}
+  else if(msg) toast(msg)}
+/* 先改本机数据，存好，再刷新画面 */
+function mutate(fn,msg){if(!planReady)return;const before=compute();fn();saveLocal();derive();celebrate(before,msg)}
+const syncPro=()=>{PRO={owned:S.owned.slice(),look:S.look,spent:S.spent,real:JSON.parse(JSON.stringify(S.real))}};
+document.getElementById("ovclose").addEventListener("click",()=>{document.getElementById("ov").hidden=true});
+const curWeek=()=>Math.min(Math.max(weekOf(viewDate),1),12);
+const dayEntry=d=>LOG[d]||(LOG[d]={});
+document.addEventListener("click",ev=>{
+  const b=ev.target.closest("button"); if(!b||b.disabled) return;
+  if(b.id==="goCurrentWeek"){viewDate=todayStr();render();const label=document.getElementById("wklabel");label.scrollIntoView({block:"start"});label.focus({preventScroll:true});return}
+  if(b.id==="prev"){viewDate=addDays(viewDate,-1);render();return}
+  if(b.id==="next"){viewDate=addDays(viewDate,1);render();return}
+  if(b.id==="refresh"){fetchVerified(true);return}
+  if(b.id==="leave"){const d=viewDate,was=!!LOG[d]?.leave;mutate(()=>{const e=dayEntry(d);if(e.leave)delete e.leave;else e.leave=true},was?"已取消请假":"已记为请假，好好休息");return}
+  if(b.dataset.open){openForm(b.dataset.open);return}
+  if(b.dataset.copy){copyRequest(b.dataset.copy);return}
+  if(b.dataset.wd){const key=b.dataset.wd;mutate(()=>{delete SUB[key]},"已撤回提交");return}
+  if(b.dataset.c){const id=b.dataset.c,d=viewDate,was=!!LOG[d]?.[id];
+    mutate(()=>{const e=dayEntry(d);e[id]=!e[id]},was?null:"+"+rulesFor(d).find(t=>t.id===id).coin+" 🪙");return}
+  if(b.dataset.w){const id=b.dataset.w,w=curWeek(),had=!!WK[w]?.[id];
+    mutate(()=>{const e=WK[w]||(WK[w]={});if(e[id])delete e[id];else e[id]=true},had?"已取消":"周任务已完成");return}
+  if(b.dataset.xadd){const id=b.dataset.xadd,w=Math.min(Math.max(weekOf(todayStr()),1),12);if(EX[id])return;
+    mutate(()=>{EX[id]={week:w,at:Date.now()};if(WK[w]?.no)delete WK[w].no},`已加入拓展任务 ${id}，在本周任务里查看`);return}
+  if(b.dataset.pfwd){const p=PRODUCT.find(x=>x.id===b.dataset.pfwd),w=Math.min(Math.max(weekOf(todayStr()),1),12);if(!p||p.kind==="extra")return;
+    mutate(()=>{PR[p.id]=w;if(WK[w]?.pno)delete WK[w].pno},`已把「${p.t}」提前到第 ${w} 周，卡片在本周任务最下面`);return}
+  if(b.dataset.pno){const w=+b.dataset.pno;mutate(()=>{(WK[w]||(WK[w]={})).pno=true},null);return}
+  if(b.dataset.xno){const w=+b.dataset.xno;mutate(()=>{(WK[w]||(WK[w]={})).no=true},null);return}
+  if(b.dataset.mv){const id=b.dataset.mv,x=EX[id];if(!x||VE[id]||x.week>=12)return;const to=x.week+1;
+    mutate(()=>{EX[id]={week:to,at:x.at||Date.now(),movedFrom:x.week}},`${id} 已顺延到第 ${to} 周`);return}
+  if(b.id==="tAddBtn"){const g=id=>document.getElementById(id);const name=g("tName").value.trim().slice(0,40);if(!name){toast("先填任务名称");return}
+    const type=g("tType").value, goal=Math.max(1,Math.min(100000,parseInt(g("tGoal").value,10)||0));
+    if(type==="t"&&!parseInt(g("tGoal").value,10)){toast("计数或计时类要填目标数");return}
+    const id=Date.now().toString(36);
+    mutate(()=>{TMP[id]={name,desc:g("tDesc").value.trim().slice(0,300),type,urg:g("tUrg").value,due:g("tDue").value||"",at:Date.now(),...(type==="t"?{goal,unit:g("tUnit").value.trim().slice(0,8),val:0}:{})}},"已添加临时任务");
+    for(const k of ["tName","tDesc","tGoal","tUnit","tDue"])g(k).value="";g("tmpAdd").open=false;return}
+  if(b.dataset.tc){const id=b.dataset.tc;if(!TMP[id])return;mutate(()=>{TMP[id].done=!TMP[id].done},TMP[id].done?null:"临时任务完成 ✓");return}
+  if(b.dataset.tdel){const id=b.dataset.tdel;if(!TMP[id]||!window.confirm(`删除临时任务「${TMP[id].name}」？`))return;mutate(()=>{delete TMP[id];delete SUB["t_"+id]},"已删除");return}
+  if(b.dataset.real){const r=b.dataset.real;mutate(()=>{const o=S.real[r]||(S.real[r]={});o.done=true;syncPro()},"已记为兑现，好好享受！");return}
+  if(b.dataset.buy){const it=LOOKS.find(i=>i.id===b.dataset.buy);if(!it||S.owned.includes(it.id)||compute().coins<it.price)return;
+    mutate(()=>{S.spent+=it.price;S.owned.push(it.id);S.look=it.id;syncPro()},`解锁新造型「${it.name}」`);return}
+  if(b.dataset.eq){const it=LOOKS.find(i=>i.id===b.dataset.eq);mutate(()=>{S.look=it.id;syncPro()},`换上「${it.name}」`);return}
+});
+document.addEventListener("change",ev=>{
+  const id=ev.target.id||"";
+  const r=id.match(/^rt-(\w+)$/);
+  if(r){const o=S.real[r[1]]||(S.real[r[1]]={});o.text=ev.target.value.slice(0,60);syncPro();saveLocal();toast("奖励已记下");return}
+  const f0=id.match(/^fit0-(\d+)-(\w+)$/);
+  if(f0){const it=FIT_ITEMS.find(x=>x[0]===f0[2]);if(!it)return;const[,,,dec,mn,mx]=it;const raw=ev.target.value.trim();
+    let v=raw===""?null:(dec?parseFloat(raw):parseInt(raw,10));
+    if(v!=null&&!isFinite(v)){toast("请填数字");return}
+    if(v!=null){v=Math.max(mn,Math.min(mx,v));if(dec)v=Math.round(v*10)/10;ev.target.value=v}
+    const o=FIT[f0[1]]||(FIT[f0[1]]={});if(v===null)delete o[f0[2]];else o[f0[2]]=v;if(!Object.keys(o).length)delete FIT[f0[1]];
+    saveLocal();const tb=document.getElementById("fittbl");if(tb)tb.innerHTML=fitTable(+f0[1]);toast("已记在本机");return}
+  const tv=id.match(/^tmpv-(\w+)$/);
+  if(tv&&TMP[tv[1]]){const T=TMP[tv[1]];const v=Math.max(0,Math.min(100000,parseInt(ev.target.value,10)||0)),was=v>=0&&(Number(T.val)||0)>=T.goal;mutate(()=>{T.val=v},!was&&v>=T.goal?"临时任务达标 ✓":null);return}
+  const m=id.match(/^in-(\w+)$/); if(!m||!planReady) return;
+  const d=viewDate,t=rulesFor(d).find(x=>x.id===m[1]); const v=Math.max(0,Math.min(100000,parseInt(ev.target.value,10)||0));
+  const was=done(t,LOG[d],d);
+  mutate(()=>{dayEntry(d)[t.id]=v},(!was&&v>=t.goal)?`达标！+${t.coin} 🪙`:(v<t.goal?`还差 ${t.goal-v} ${t.unit}达标`:null));
+});
+
+/* ---------- 导出给 Grok 版（格式 quest12-checkins/v1，和原冒险岛一样） ---------- */
+function buildExport(){
+  const c=compute(), days={};
+  const allDays=[...new Set([...Object.keys(S.log),...Object.keys(VD)])].sort();
+  for(const d of allDays){const e=S.log[d]||{}, rules=rulesFor(d);
+    const tasks={};
+    for(const t of rules){tasks[t.id]=t.kind==="v"?{submitted:!!subOf("d_"+d),verified:VD[d]||null,done:!!VD[d]}:{value:e[t.id]??null,done:done(t,e,d)}}
+    if(d>=REV) for(const t of LEGACY_EXTRA) if(e[t.id]!=null) tasks[t.id]={value:e[t.id],done:done(t,e,d),legacy:true};
+    days[d]={week:weekOf(d),rules:d<REV?"old":"new",tasks,fullAttendance:dayFull(d),leave:isLeave(d)}}
+  const weeks={};
+  for(let w=1;w<=12;w++){const e=S.weekly[w]||{}, o={};
+    for(const t of weeklyFor(w)){o[t.id]=t.who==="claude"?{submitted:!!subOf("w"+w+"_"+t.id),verified:claudeOK(t.id,w)||null,done:!!claudeOK(t.id,w)}:{done:!!e[t.id]}}
+    o.extra=(S.extra[w]||[]).map(id=>({id,title:extraOf(id)?.t||"",submitted:!!subOf("x_"+id),verified:VE[id]||null,done:!!VE[id]}));
+    o.bossDefeated=!!(WEEKS[w-1].boss&&V[w]&&VG[w]);
+    if(Object.values(o).some(v=>v&&(v.done||v.submitted||(Array.isArray(v)&&v.length))))weeks[w]=o}
+  return {schema:"quest12-checkins/v1",exportedAt:new Date().toISOString(),timezone:"Asia/Shanghai",
+    plan:{start:START,end:"2027-01-31",revisionDate:REV,version:PLAN_VERSION,
+      rules:{revision2Date:REV2,daily:DAILY.map(t=>({id:t.id,name:t.name,kind:{t:"count",c:"check",v:"verify"}[t.kind],goal:t.goal||null,coin:t.coin,stat:t.stat,how:t.meta})),
+        weekly:WEEKLY.map(t=>({id:t.id,name:t.name,coin:t.coin,bossCoin:t.boss?t.coin*2:t.coin,stat:t.stat,verify:t.who==="claude",optional:!!t.opt})),
+        fullAttendanceBonus:15,streak7Bonus:60,extraCoin:EXTRA_COIN,levels:LEVELS,titles:TITLES,bossWeeks:[4,8,12]},
+      weeks:WEEKS.map((w,i)=>({week:i+1,title:w.t,dates:w.d,boss:!!w.boss,holiday:w.hol||null,deliver:w.del,video:w.v,english:w.e,
+        cc:CC[i],git:GIT[i],gpt:GPT[i],gem:GEM[i],grok:GROK[i],content:CONTENT[i]||null,ai:AI[i]||null,product:PROD_W[i]||null,lead:w.lead||null,days:DAYS[i].map((d,j)=>({weekday:j+1,task:d.t,how:d.s,proof:d.p||null}))})),
+      extraPool:EXTRA, skills:null, works:null, changelog:null},
+    totals:{coins:c.coins,xp:c.xp,spent:S.spent,level:c.lv,title:TITLES[c.lv-1],streak:c.streak,maxStreak:c.maxRun,stats:c.stats,cards:c.cards,bossWeeks:c.bossW},
+    wardrobe:{owned:S.owned,current:S.look},days,weeks};
+}
+function download(name,obj){
+  const blob=new Blob([JSON.stringify(obj,null,2)],{type:"application/json"});const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+}
+document.getElementById("exportBtn").addEventListener("click",()=>{if(!planReady)return;download("quest12-checkins.json",buildExport());toast("已导出 quest12-checkins.json，发给 Grok 版导入")});
+document.getElementById("backupBtn").addEventListener("click",()=>{download("冒险岛备份-"+todayStr()+".json",{schema:"quest-island-backup/v1",exportedAt:new Date().toISOString(),log:LOG,wk:WK,ex:EX,sub:SUB,pro:PRO,pr:PR,tmp:TMP,fit:FIT});toast("已导出备份文件，换手机时导入它")});
+document.getElementById("restoreFile").addEventListener("change",ev=>{
+  const f=ev.target.files[0];ev.target.value="";if(!f)return;
+  f.text().then(t=>{let d;try{d=JSON.parse(t)}catch(e){toast("文件读不出来，不是备份文件");return}
+    if(!d||d.schema!=="quest-island-backup/v1"){toast("这不是冒险岛备份文件");return}
+    const n=Object.keys(LOG).length;
+    if(n&&!confirmRestore(n))return;
+    LOG=d.log||{};WK=d.wk||{};EX=d.ex||{};SUB=d.sub||{};PRO=d.pro||{};PR=d.pr||{};TMP=d.tmp||{};FIT=d.fit||{};repairDup();ensureP1();saveLocal();derive();render();toast("备份已导入，金币 "+compute().coins);
+  });
+});
+function confirmRestore(n){return window.confirm(`这台设备上已经有 ${n} 天的打卡，导入备份会整体替换它们。确定吗？`)}
+
+/* ---------- 读取计划和验收清单 ---------- */
+function loading(msg){document.getElementById("tasks").innerHTML=`<div class="note" style="padding:12px 0">${esc(msg)}</div>`}
+async function getJSON(url){const r=await fetch(url+"?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error(r.status);const d=await r.json();if(r.headers.get("x-quest-stale"))Object.defineProperty(d,"__stale",{value:true});return d}
+async function fetchPlan(){
+  try{const P=await getJSON("plan.json");({WEEKS,CC,GIT,GPT,GEM,GROK,DAYS,EXTRA}=P);CONTENT=P.CONTENT||[];AI=P.AI||[];PROD_W=P.PROD||[];PRODUCT=P.PRODUCT||[];PLAN_VERSION=P.version||"";planReady=WEEKS.length===12;
+    document.getElementById("planver").textContent=PLAN_VERSION?" · 计划 "+PLAN_VERSION:"";}
+  catch(e){planReady=false;loading("计划读不出来。联网后刷新一次就会存进手机，之后断网也能打开。")}
+}
+let lastPass=null;
+async function fetchVerified(manual){
+  try{const d=await getJSON("verified.json");const before=planReady?compute():null;VER=d.items||{};derive();
+    if(planReady){const after=compute();
+      if(lastPass!==null&&before&&after.coins>before.coins)celebrate(before,`已验收，+${after.coins-before.coins} 🪙`);
+      else{render();if(d.__stale)toast("连不上冒险岛网站，显示的是上次存下的验收清单（"+(d.updatedAt||"").slice(5,16).replace("T"," ")+"）。换个网络再点「刷新验收」");else if(manual)toast(d.updatedAt?"验收清单已更新到 "+d.updatedAt.slice(5,16).replace("T"," "):"已刷新")}}
+    lastPass=after_();}
+  catch(e){if(manual)toast("没连上网，验收结果先用上次的")}
+}
+const after_=()=>planReady?compute().coins:0;
+/* ---------- 底部导航 ---------- */
+const TABKEY="quest-island-tab";
+function showTab(t){
+  for(const el of document.querySelectorAll("[data-tab]")) el.hidden=el.dataset.tab!==t;
+  for(const b of document.querySelectorAll("[data-tabbtn]")){const on=b.dataset.tabbtn===t;b.classList.toggle("on",on);b.setAttribute("aria-current",on?"page":"false")}
+  try{localStorage.setItem(TABKEY,t)}catch(e){}
+}
+document.querySelector(".tabbar").addEventListener("click",ev=>{const b=ev.target.closest("[data-tabbtn]");if(!b)return;showTab(b.dataset.tabbtn);window.scrollTo(0,0)});
+(()=>{let t="today";try{t=localStorage.getItem(TABKEY)||"today"}catch(e){}if(!document.querySelector(`[data-tab="${t}"]`))t="today";showTab(t)})();
+(async()=>{
+  loadLocal();
+  const refunded=repairDup(); if(refunded){saveLocal();setTimeout(()=>toast(`发现重复购买，已退还 ${refunded} 金币`),1500)}
+  if(!storageOK) toast("这个浏览器不让存数据（可能是无痕模式），打卡会丢");
+  loading("读取计划中…");
+  await fetchPlan();
+  await fetchVerified(false);
+  if(planReady&&ensureP1())saveLocal();
+  derive();if(planReady)render();
+  setSave(storageOK?"数据存在本机":"未能存在本机");
+  /* 同一部手机上可能同时开着桌面 App 和浏览器标签：回到页面时先重新读一次本机数据，免得旧窗口把新数据盖掉 */
+  const reload=()=>{loadLocal();if(repairDup())saveLocal();derive();if(planReady)render()};
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){reload();fetchVerified(false)}});
+  window.addEventListener("storage",ev=>{if(ev.key===KEY)reload()});
+  if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+})();
+
+</script>
+</body>
+</html>
