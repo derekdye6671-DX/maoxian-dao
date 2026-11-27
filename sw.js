@@ -1,6 +1,6 @@
-// 冒险岛预览版离线缓存：只管理 maoxian-dao-preview- 命名空间，不得删除旧站 quest-island 的缓存
+// 冒险岛正式版离线缓存：只管理 maoxian-dao- 命名空间（含历史上的 maoxian-dao-preview- 缓存），不得删除旧站 quest-island 的缓存
 importScripts("js/cache-policy.js");
-const CACHE = "maoxian-dao-preview-v2.1.3-20261128";
+const CACHE = "maoxian-dao-official-v2.1.3-20261128";
 const SHELL = ["./", "index.html", "js/island-engine.js", "js/cache-policy.js", "manifest.webmanifest", "icons/icon-192-v2.png", "icons/icon-512-v2.png", "icons/apple-touch-icon-v2.png", "plan.json", "verified.json"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 冒险岛预览重建版自检。只用脱敏夹具，不读取真实备份。
+// 冒险岛正式版自检。只用脱敏夹具，不读取真实备份。
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -202,7 +202,7 @@ console.log("7. plan.json 仍是 12 周，来自 36 周总计划但不扩展玩�
   ok("第 2 周学习任务仍是 Claude Code 上手", plan.WEEKS[1].t === "Claude Code 上手");
 }
 
-console.log("8. 预览把 11/27 标注为 claude灾难日，并把之后的计划后移一天");
+console.log("8. 本站把 11/27 标注为 claude灾难日，并把之后的计划后移一天");
 {
   Engine.setPlan(plan);
   ok("11/27 是暂停日", Engine.isPlanPause("2026-11-27") === true);
@@ -230,10 +230,14 @@ console.log("8. 预览把 11/27 标注为 claude灾难日，并把之后的计�
 
 console.log("9. 新旧本机存档键隔离，不自动读写旧站键");
 {
+  ok("正式版版本标记", Engine.APP_VERSION === "official-v2.1.3-20261128");
   ok("进度键是独立的", Engine.STORAGE_KEY === "maoxian-dao-preview-v1");
   ok("导航键是独立的", Engine.TAB_KEY === "maoxian-dao-preview-tab");
   ok("撤销快照键是独立的", Engine.SNAPSHOT_KEY === "maoxian-dao-preview-rollback-v1");
   ok("验收缓存键是独立的", Engine.VERIFIED_CACHE_KEY === "maoxian-dao-preview-verified-v1");
+  ok("正式版为兼容预览站进度而保持原存档键名", Engine.STORAGE_KEY === "maoxian-dao-preview-v1" && Engine.TAB_KEY === "maoxian-dao-preview-tab" && Engine.SNAPSHOT_KEY === "maoxian-dao-preview-rollback-v1" && Engine.VERIFIED_CACHE_KEY === "maoxian-dao-preview-verified-v1");
+  eq("旧站键名单完整且不会被当作本站键", Engine.OLD_SITE_KEYS, ["quest-island-v1", "quest-island-tab", "quest-island-rollback-v1"]);
+  ok("本站键不在旧站键名单里", !Engine.OLD_SITE_KEYS.includes(Engine.STORAGE_KEY) && !Engine.OLD_SITE_KEYS.includes(Engine.TAB_KEY) && !Engine.OLD_SITE_KEYS.includes(Engine.SNAPSHOT_KEY) && !Engine.OLD_SITE_KEYS.includes(Engine.VERIFIED_CACHE_KEY));
   const storage = memoryStorage();
   const oldProgress = JSON.stringify({secret:"old-site-should-stay"});
   storage.setItem("quest-island-v1", oldProgress);
@@ -253,11 +257,13 @@ console.log("9. 新旧本机存档键隔离，不自动读写旧站键");
   ok("导入后旧站进度键仍一字未改", storage.getItem("quest-island-v1") === oldProgress);
   ok("导入快照写在新键", !!storage.getItem("maoxian-dao-preview-rollback-v1"));
   ok("导入未写入旧站回滚键", storage.getItem("quest-island-rollback-v1") === JSON.stringify({keep:true}));
+  ok("正式版读写后旧站三键均未被改写", storage.getItem("quest-island-v1") === oldProgress && storage.getItem("quest-island-tab") === "today" && storage.getItem("quest-island-rollback-v1") === JSON.stringify({keep:true}));
 }
 
-console.log("10. 新版激活只清理 preview 前缀缓存，不删除旧站缓存");
+console.log("10. 正式版激活只清理 maoxian-dao- 前缀缓存，不删除旧站缓存");
 {
-  const current = "maoxian-dao-preview-v2.1.3-20261128";
+  eq("清理前缀是 maoxian-dao-", CachePolicy.CACHE_PREFIX, "maoxian-dao-");
+  const current = "maoxian-dao-official-v2.1.3-20261128";
   const keys = [
     "quest-island",
     "quest-island-v1",
@@ -268,17 +274,21 @@ console.log("10. 新版激活只清理 preview 前缀缓存，不删除旧站缓
     "maoxian-dao-preview-v2.1.1-20261128",
     "maoxian-dao-preview-v2.1.2-20261128",
     "maoxian-dao-preview-v2.1.3-20261128",
+    "maoxian-dao-official-old",
+    "maoxian-dao-official-v2.1.3-20261128",
     "other-app-cache"
   ];
   const del = CachePolicy.cachesToDelete(keys, current);
   ok("会清理更早的预览缓存", del.includes("maoxian-dao-preview-rebuild-20261127"));
   ok("会清理 V2.1 预览缓存", del.includes("maoxian-dao-preview-v2.1-20261127"));
   ok("会清理 V2.1.1 预览缓存", del.includes("maoxian-dao-preview-v2.1.1-20261128"));
-  ok("会清理上一版预览缓存", del.includes("maoxian-dao-preview-v2.1.2-20261128"));
-  ok("不会清理当前新版缓存", !del.includes(current));
+  ok("会清理 V2.1.2 预览缓存", del.includes("maoxian-dao-preview-v2.1.2-20261128"));
+  ok("会清理上一版预览 V2.1.3 缓存", del.includes("maoxian-dao-preview-v2.1.3-20261128"));
+  ok("会清理更早的正式版缓存", del.includes("maoxian-dao-official-old"));
+  ok("不会清理当前正式版缓存", !del.includes(current));
   ok("不会删除名为 quest-island 的缓存", !del.includes("quest-island") && !del.includes("quest-island-v1") && !del.includes("quest-island-pwa-20261126"));
-  ok("不会删除无 preview 前缀的其他缓存", !del.includes("maoxian-dao") && !del.includes("other-app-cache"));
-  eq("实际只会删 4 个旧预览缓存", del.sort(), ["maoxian-dao-preview-rebuild-20261127", "maoxian-dao-preview-v2.1-20261127", "maoxian-dao-preview-v2.1.1-20261128", "maoxian-dao-preview-v2.1.2-20261128"].sort());
+  ok("不会删除未带 maoxian-dao- 前缀的其他缓存", !del.includes("maoxian-dao") && !del.includes("other-app-cache"));
+  eq("实际只会删旧的 maoxian-dao- 缓存", del.sort(), ["maoxian-dao-official-old", "maoxian-dao-preview-rebuild-20261127", "maoxian-dao-preview-v2.1-20261127", "maoxian-dao-preview-v2.1.1-20261128", "maoxian-dao-preview-v2.1.2-20261128", "maoxian-dao-preview-v2.1.3-20261128"].sort());
 }
 
 console.log("11. 快照保存失败必须中止导入，原存档不变");

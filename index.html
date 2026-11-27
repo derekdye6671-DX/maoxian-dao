@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>冒险岛</title>
-<meta name="description" content="十二周冒险岛预览重建版：每日打卡、任务验收、金币和等级。正式版仍在旧站。">
-<meta name="app-version" content="preview-v2.1.3-20261128">
+<meta name="description" content="十二周冒险岛正式版：每日打卡、任务验收、金币和等级。旧版仍保留在另一地址。">
+<meta name="app-version" content="official-v2.1.3-20261128">
 <meta name="theme-color" content="#F3F7F3">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192-v2.png">
@@ -404,11 +404,11 @@ summary{cursor:pointer;min-width:44px;min-height:44px;align-content:center}
 </style>
 
 <div class="wrap">
-  <div class="preview-banner" role="status">这是预览重建版 V2.1.3，用来验证新架构和数据迁移，还不是正式版。正式打卡仍请先以旧站为准。新旧网页虽然同域，但本机存档已隔离；离线缓存目前是新版保护旧版的单向隔离。要把旧进度带过来，请在旧站点「备份到文件」，再在这里手动选择该文件导入。日常打卡只存在这台手机里，不需要任何 AI 在线。本预览仍是 12 周玩法；36 周总计划是这份 12 周计划的来源文档，没有做成 36 周游戏关卡。</div>
+  <div class="preview-banner" role="status">这里是以后每天打卡的正式版。旧版仍在 https://derekdye6671-dx.github.io/quest-island/ ，供继续改造，不要再当作每日打卡主站。新旧网页虽然同域，但本机存档已隔离。若要接上旧站进度，请在旧站「备份到文件」，再在这里手动导入。日常打卡只存在这台手机里，不需要任何 AI 在线。本站仍是 12 周玩法；36 周总计划是这份 12 周计划的来源文档，没有做成 36 周游戏关卡。</div>
   <div class="verified-banner" id="verifiedBanner" hidden role="status"></div>
   <header class="top">
     <div>
-      <div class="heading-row"><h1>十二周冒险岛 <span class="preview-tag">预览 V2.1.3</span></h1><button class="chip exp" id="refresh" aria-label="刷新验收结果">🔄 刷新验收</button></div>
+      <div class="heading-row"><h1>十二周冒险岛 <span class="preview-tag">正式版 V2.1.3</span></h1><button class="chip exp" id="refresh" aria-label="刷新验收结果">🔄 刷新验收</button></div>
       <div class="sub" id="subline">2026.11.09 – 2027.02.01 · 用 Claude Code、ChatGPT、Gemini、Grok Bot 和 GitHub 做出以前做不到的事<span id="planver"></span></div>
     </div>
     <div class="wallet">
@@ -484,7 +484,7 @@ summary{cursor:pointer;min-width:44px;min-height:44px;align-content:center}
 
   <section class="panel" data-tab="me">
     <h2>数据与同步</h2>
-    <p class="note" style="margin:0 0 12px">这是预览版。打卡、衣橱、已花金币只存在这台设备的浏览器里（独立键 maoxian-dao-preview-v1），导入时也不会上传到任何服务器，更不会去读或改旧站的本地存档。换手机或清理浏览器之前，先点「备份」。要把旧站进度同步过来，只能由你自己选择备份文件后导入。正式验收结果存在网上，点「刷新验收」就能拿到；如果网上的清单格式有问题但本机有上次有效记录，会继续用缓存并标明来源；若首次使用且没有任何有效缓存，会显示验收数据不可用，不会把空清单算成正式结果，也不会把不完整的金币、经验或等级显示成最终数值。断网时如果只读到 Service Worker 里的过期验收清单，不会把它当成网上最新记录，也不会用它覆盖本机更新的有效缓存。验收数据不可用时，暂时不能「导出给 Grok」，但「备份到文件」仍可用。导入前会先完整检查文件，并必须先成功保存撤销快照，失败则中止、原存档不动。导入后可以用「撤销这次导入」回到导入前的状态。</p>
+    <p class="note" style="margin:0 0 12px">这里是每日打卡的正式版。打卡、衣橱、已花金币只存在这台设备的浏览器里（独立键 maoxian-dao-preview-v1，为接上预览站已有进度而保持这一键名），导入时也不会上传到任何服务器，更不会去读或改旧站的本地存档。换手机或清理浏览器之前，先点「备份」。要把旧站进度同步过来，只能由你自己选择备份文件后导入。正式验收结果存在网上，点「刷新验收」就能拿到；如果网上的清单格式有问题但本机有上次有效记录，会继续用缓存并标明来源；若首次使用且没有任何有效缓存，会显示验收数据不可用，不会把空清单算成正式结果，也不会把不完整的金币、经验或等级显示成最终数值。断网时如果只读到 Service Worker 里的过期验收清单，不会把它当成网上最新记录，也不会用它覆盖本机更新的有效缓存。验收数据不可用时，暂时不能「导出给 Grok」，但「备份到文件」仍可用。导入前会先完整检查文件，并必须先成功保存撤销快照，失败则中止、原存档不动。导入后可以用「撤销这次导入」回到导入前的状态。</p>
     <div class="tools">
       <button class="tbtn" id="backupBtn">💾 备份到文件</button>
       <label class="tbtn" for="restoreFile">📂 导入备份</label>
@@ -622,7 +622,7 @@ function weeklyOK(t,w){const e=S.weekly[w]||{};if(t.who==="claude")return !!clau
 
 /* ---------- 数据 ----------
    打卡、衣橱、提交记录：只存在这台设备的浏览器里（localStorage）
-   使用独立键 maoxian-dao-preview-*，不得读取或改写旧站 quest-island-*。
+   使用独立键 maoxian-dao-preview-*（为兼容预览站已有进度而保持原名），不得读取或改写旧站 quest-island-*。
    旧站数据只能由用户主动选择备份文件后导入。
    plan.json      计划，放在仓库里
    verified.json  验收清单，放在仓库里，验收通过后更新；只有任务编号和一句结论

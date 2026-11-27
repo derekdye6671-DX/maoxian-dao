@@ -1,13 +1,14 @@
-/* 冒险岛预览重建版核心逻辑。
+/* 冒险岛正式版核心逻辑。
    浏览器和 Node 都能直接加载，不需要打包。
    负责：计划与本机状态分离、正式验收解析、统一奖励计算、备份校验与迁移、导入快照。 */
 (function (root) {
   "use strict";
 
   const E = {};
-  E.APP_VERSION = "preview-v2.1.3-20261128";
+  E.APP_VERSION = "official-v2.1.3-20261128";
   E.STATE_VERSION = 2;
-  /* 新版使用独立键，不得读取或改写旧站 quest-island-* 的 localStorage。
+  /* 本机存档键沿用预览站已使用的 maoxian-dao-preview-*，以免已在预览站测过的进度丢失。
+     不得读取或改写旧站 quest-island-* 的 localStorage。
      旧站进度只能由用户主动选择备份文件后导入。 */
   E.STORAGE_KEY = "maoxian-dao-preview-v1";
   E.TAB_KEY = "maoxian-dao-preview-tab";
