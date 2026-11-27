@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>冒险岛</title>
 <meta name="description" content="十二周冒险岛预览重建版：每日打卡、任务验收、金币和等级。正式版仍在旧站。">
-<meta name="app-version" content="preview-v2.1-20261127">
+<meta name="app-version" content="preview-v2.1.1-20261128">
 <meta name="theme-color" content="#F3F7F3">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192-v2.png">
@@ -387,7 +387,12 @@ summary{cursor:pointer;min-width:44px;min-height:44px;align-content:center}
 .preview-banner,.import-banner{margin:0 0 12px;padding:12px 14px;border-radius:12px;font-size:13px;line-height:1.55}
 .preview-banner{background:var(--gold-soft);color:var(--gold-ink);border:1px solid var(--gold)}
 .import-banner{background:var(--brand-soft);color:var(--ink);border:1px solid var(--brand)}
-.import-banner[hidden],#undoImportBtn[hidden]{display:none!important}
+.import-banner[hidden],#undoImportBtn[hidden],.verified-banner[hidden]{display:none!important}
+.verified-banner{margin:0 0 12px;padding:12px 14px;border-radius:12px;font-size:13px;line-height:1.55}
+.verified-banner.cache{background:var(--gold-soft);color:var(--gold-ink);border:1px solid var(--gold)}
+.verified-banner.unavailable{background:var(--danger-soft);color:var(--danger);border:1px solid var(--danger)}
+.wallet.rewards-unavailable .chip{opacity:.9}
+.wallet.rewards-unavailable #lnum,.wallet.rewards-unavailable .num{font-style:italic}
 .preview-tag{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:var(--gold-soft);color:var(--gold-ink);font-size:12px;font-weight:700;vertical-align:middle}
 .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
 .tools .tbtn,#undoImportBtn{flex:1 1 140px;justify-content:center;text-align:center}
@@ -396,10 +401,11 @@ summary{cursor:pointer;min-width:44px;min-height:44px;align-content:center}
 </style>
 
 <div class="wrap">
-  <div class="preview-banner" role="status">这是预览重建版 V2.1，用来验证新架构和数据迁移，还不是正式版。正式打卡仍请先以旧站为准。新旧网页虽然同域，但本机存档和离线缓存都已隔离，不会读取或改写旧站的本地记录。要把旧进度带过来，请在旧站点「备份到文件」，再在这里手动选择该文件导入。日常打卡只存在这台手机里，不需要任何 AI 在线。本预览仍是 12 周玩法；36 周总计划是这份 12 周计划的来源文档，没有做成 36 周游戏关卡。</div>
+  <div class="preview-banner" role="status">这是预览重建版 V2.1.1，用来验证新架构和数据迁移，还不是正式版。正式打卡仍请先以旧站为准。新旧网页虽然同域，但本机存档已隔离；离线缓存目前是新版保护旧版的单向隔离。要把旧进度带过来，请在旧站点「备份到文件」，再在这里手动选择该文件导入。日常打卡只存在这台手机里，不需要任何 AI 在线。本预览仍是 12 周玩法；36 周总计划是这份 12 周计划的来源文档，没有做成 36 周游戏关卡。</div>
+  <div class="verified-banner" id="verifiedBanner" hidden role="status"></div>
   <header class="top">
     <div>
-      <div class="heading-row"><h1>十二周冒险岛 <span class="preview-tag">预览 V2.1</span></h1><button class="chip exp" id="refresh" aria-label="刷新验收结果">🔄 刷新验收</button></div>
+      <div class="heading-row"><h1>十二周冒险岛 <span class="preview-tag">预览 V2.1.1</span></h1><button class="chip exp" id="refresh" aria-label="刷新验收结果">🔄 刷新验收</button></div>
       <div class="sub" id="subline">2026.11.09 – 2027.02.01 · 用 Claude Code、ChatGPT、Gemini、Grok Bot 和 GitHub 做出以前做不到的事<span id="planver"></span></div>
     </div>
     <div class="wallet">
@@ -475,7 +481,7 @@ summary{cursor:pointer;min-width:44px;min-height:44px;align-content:center}
 
   <section class="panel" data-tab="me">
     <h2>数据与同步</h2>
-    <p class="note" style="margin:0 0 12px">这是预览版。打卡、衣橱、已花金币只存在这台设备的浏览器里（独立键 maoxian-dao-preview-v1），导入时也不会上传到任何服务器，更不会去读或改旧站的本地存档。换手机或清理浏览器之前，先点「备份」。要把旧站进度同步过来，只能由你自己选择备份文件后导入。正式验收结果存在网上，点「刷新验收」就能拿到；如果网上的清单格式有问题，会继续用上次有效记录，奖励不会因此清零。导入前会先完整检查文件，并必须先成功保存撤销快照，失败则中止、原存档不动。导入后可以用「撤销这次导入」回到导入前的状态。</p>
+    <p class="note" style="margin:0 0 12px">这是预览版。打卡、衣橱、已花金币只存在这台设备的浏览器里（独立键 maoxian-dao-preview-v1），导入时也不会上传到任何服务器，更不会去读或改旧站的本地存档。换手机或清理浏览器之前，先点「备份」。要把旧站进度同步过来，只能由你自己选择备份文件后导入。正式验收结果存在网上，点「刷新验收」就能拿到；如果网上的清单格式有问题但本机有上次有效记录，会继续用缓存并标明来源；若首次使用且没有任何有效缓存，会显示验收数据不可用，不会把空清单算成正式结果，也不会把不完整的金币、经验或等级显示成最终数值。导入前会先完整检查文件，并必须先成功保存撤销快照，失败则中止、原存档不动。导入后可以用「撤销这次导入」回到导入前的状态。</p>
     <div class="tools">
       <button class="tbtn" id="backupBtn">💾 备份到文件</button>
       <label class="tbtn" for="restoreFile">📂 导入备份</label>
@@ -603,7 +609,7 @@ function done(t,e,day){if(t.kind==="v")return !!VD[day];if(!e)return false;const
 function engDaysInWeek(day,exclude){const w=weekOf(day);let n=0;for(const[d,e]of Object.entries(S.log)){if(d!==exclude&&weekOf(d)===w&&e&&e.eng)n++}return n}
 function required(t,day){return E.required(t,day,S.log)}
 function isLeave(day){return !!(S.log[day]&&S.log[day].leave)}
-function dayFull(day){const e=S.log[day];if(isLeave(day))return false;return rulesFor(day).filter(t=>required(t,day)).every(t=>done(t,e,day))}
+function dayFull(day){return E.dayFull(day,S.log,{V,VG,VD,VM,VE,VT})}
 const extraOf = id => EXTRA.find(x=>x.id===id);
 const assignedIds = () => Object.values(S.extra).flat();
 function nextExtra(w){const used=new Set(assignedIds());return EXTRA.find(x=>!used.has(x.id)&&!x.later&&x.min<=w)}
@@ -624,6 +630,14 @@ let V={}, VG={}, VD={}, VM={}, VE={}, VT={};
 const verifiedOK=(id,w)=>E.verifiedOK(id,w,{V,VG,VD,VM,VE,VT});
 const claudeOK=verifiedOK; // 旧函数名保留为别名，避免漏改
 let canWrite=true, planReady=false, viewDate=todayStr(), storageOK=true;
+let verifiedState={ status:"unavailable", available:false, trusted:false, items:null, parsed:null, sourceLabel:"验收数据不可用", message:"尚未读取验收清单", remoteErrors:[] };
+function rewardsReady(){ return !!(verifiedState && verifiedState.available && verifiedState.trusted); }
+function applyVerifiedState(state){
+  verifiedState=state||{ status:"unavailable", available:false, trusted:false, items:null, parsed:null, sourceLabel:"验收数据不可用", message:"验收数据不可用", remoteErrors:[] };
+  if(verifiedState.available && verifiedState.items) VER=verifiedState.items;
+  else VER={};
+  derive();
+}
 
 function currentLocal(){return E.packLocal({log:LOG,wk:WK,ex:EX,sub:SUB,pro:PRO,pr:PR,tmp:TMP,fit:FIT})}
 function applyState(s){const n=E.normalizeLocal(s);LOG=n.log;WK=n.wk;EX=n.ex;SUB=n.sub;PRO=n.pro;PR=n.pr;TMP=n.tmp;FIT=n.fit}
@@ -859,26 +873,59 @@ function renderTmp(){
 }
 document.getElementById("tType").addEventListener("change",ev=>{document.getElementById("tGoalRow").hidden=ev.target.value!=="t"});
 
+function setVerifiedBanner(){
+  const el=document.getElementById("verifiedBanner");
+  if(!el)return;
+  if(!verifiedState || verifiedState.status===E.VERIFIED_STATUS.REMOTE){
+    el.hidden=true;el.innerHTML="";el.className="verified-banner";return;
+  }
+  el.hidden=false;
+  if(verifiedState.status===E.VERIFIED_STATUS.CACHE){
+    el.className="verified-banner cache";
+    el.textContent=verifiedState.sourceLabel||"验收结果来自本机上次有效缓存（网上清单暂时不可用）";
+  }else{
+    el.className="verified-banner unavailable";
+    el.textContent=(verifiedState.sourceLabel||"验收数据不可用")+"。"+(verifiedState.message||"金币、经验和等级暂不作为最终结果显示。");
+  }
+}
 function render(){
-  const c=compute();
+  const ready=rewardsReady();
+  const c=ready?compute():null;
+  const view=E.rewardDisplay(verifiedState,c);
+  const wallet=document.querySelector(".wallet");
+  if(wallet) wallet.classList.toggle("rewards-unavailable", !view.trusted);
+  setVerifiedBanner();
   renderTmp();
-  document.getElementById("coins").textContent=c.coins;
-  document.getElementById("xp").textContent=c.xp;
-  document.getElementById("streak").textContent=c.streak;
+  document.getElementById("coins").textContent=view.coinsText;
+  document.getElementById("xp").textContent=view.xpText;
+  document.getElementById("streak").textContent=view.streakText;
   const L=LOOKS.find(x=>x.id===S.look)||LOOKS[0];
-  document.getElementById("stage").innerHTML=imageViewable(L.id)?imagePreview(L.id,L.name,"hero"):imageOwned(L.id,c)?imgTag(L.id,"hero","当前造型："+L.name):imagePlaceholder("造型尚未解锁");
-  document.getElementById("lookname").textContent=L.name;
-  document.getElementById("mood").textContent={star:"✨ 状态爆棚",smile:"🙂 状态不错",calm:"等待第一次打卡",sad:"😟 昨天没全勤…"}[c.mood];
-  document.getElementById("galcount").textContent=`已收集 ${c.cards.length} / ${CARDS.length}，集齐 8/8 解锁特典「午夜特工」`;
-  document.getElementById("gallery").innerHTML=CARDS.map(k=>{const on=c.cards.includes(k.id);
-    return `<div class="card ${on?"":"locked"}">${on?imagePreview(k.id,k.name,"gallery"):imagePlaceholder("达成条件后解锁")}<div class="cap"><b>${on?k.name:"？？？"}</b><span>${k.hint}</span></div></div>`}).join("");
-  const lvIdx=c.lv-1, cur=LEVELS[lvIdx], nxt=LEVELS[lvIdx+1];
-  document.getElementById("ltitle").textContent=TITLES[lvIdx];
-  document.getElementById("lnum").textContent="LV "+c.lv;
-  document.getElementById("lbar").style.width=nxt?Math.round((c.xp-cur)/(nxt-cur)*100)+"%":"100%";
-  document.getElementById("lnext").textContent=nxt?`再获得 ${nxt-c.xp} XP 升到「${TITLES[lvIdx+1]}」`:"已满级，传奇达成";
-  const mx=Math.max(400,...Object.values(c.stats));
-  document.getElementById("stats").innerHTML=STATS.map(k=>`<div class="stat"><span>${k}</span><div class="bar"><i style="width:${Math.round(c.stats[k]/mx*100)}%;background:${{"体力":"var(--ok)","语言":"var(--xp)","创作":"var(--warn)","技术":"#2B7A8C","智识":"#3E8ED0","意志":"var(--gold)"}[k]}"></i></div><span class="v num">${c.stats[k]}</span></div>`).join("");
+  if(!view.trusted){
+    document.getElementById("stage").innerHTML=(S.owned.includes(L.id)||L.price===0)?imgTag(L.id,"hero","当前造型："+L.name):imagePlaceholder("造型尚未解锁");
+    document.getElementById("lookname").textContent=L.name;
+    document.getElementById("mood").textContent="验收数据不可用";
+    document.getElementById("galcount").textContent="验收数据不可用，图鉴进度暂不作为最终结果";
+    document.getElementById("gallery").innerHTML=`<div class="note">验收数据不可用，图鉴暂不显示为已解锁或未解锁的最终结果。</div>`;
+    document.getElementById("ltitle").textContent=view.titleText;
+    document.getElementById("lnum").textContent=view.levelText;
+    document.getElementById("lbar").style.width="0";
+    document.getElementById("lnext").textContent="验收数据不可用，金币、经验和等级暂不显示为最终结果";
+    document.getElementById("stats").innerHTML=`<div class="note">验收数据不可用，六维成长暂不显示为最终数值。</div>`;
+  }else{
+    document.getElementById("stage").innerHTML=imageViewable(L.id)?imagePreview(L.id,L.name,"hero"):imageOwned(L.id,c)?imgTag(L.id,"hero","当前造型："+L.name):imagePlaceholder("造型尚未解锁");
+    document.getElementById("lookname").textContent=L.name;
+    document.getElementById("mood").textContent={star:"✨ 状态爆棚",smile:"🙂 状态不错",calm:"等待第一次打卡",sad:"😟 昨天没全勤…"}[c.mood];
+    document.getElementById("galcount").textContent=`已收集 ${c.cards.length} / ${CARDS.length}，集齐 8/8 解锁特典「午夜特工」`;
+    document.getElementById("gallery").innerHTML=CARDS.map(k=>{const on=c.cards.includes(k.id);
+      return `<div class="card ${on?"":"locked"}">${on?imagePreview(k.id,k.name,"gallery"):imagePlaceholder("达成条件后解锁")}<div class="cap"><b>${on?k.name:"？？？"}</b><span>${k.hint}</span></div></div>`}).join("");
+    const lvIdx=c.lv-1, cur=LEVELS[lvIdx], nxt=LEVELS[lvIdx+1];
+    document.getElementById("ltitle").textContent=TITLES[lvIdx];
+    document.getElementById("lnum").textContent="LV "+c.lv;
+    document.getElementById("lbar").style.width=nxt?Math.round((c.xp-cur)/(nxt-cur)*100)+"%":"100%";
+    document.getElementById("lnext").textContent=nxt?`再获得 ${nxt-c.xp} XP 升到「${TITLES[lvIdx+1]}」`:"已满级，传奇达成";
+    const mx=Math.max(400,...Object.values(c.stats));
+    document.getElementById("stats").innerHTML=STATS.map(k=>`<div class="stat"><span>${k}</span><div class="bar"><i style="width:${Math.round(c.stats[k]/mx*100)}%;background:${{"体力":"var(--ok)","语言":"var(--xp)","创作":"var(--warn)","技术":"#2B7A8C","智识":"#3E8ED0","意志":"var(--gold)"}[k]}"></i></div><span class="v num">${c.stats[k]}</span></div>`).join("");
+  }
 
   // day
   const today=todayStr(), wk=weekOf(viewDate), locked=diffDays(viewDate,today)>2||diffDays(today,viewDate)>0;
@@ -890,7 +937,7 @@ function render(){
   const e=S.log[viewDate]||{};
   const old=viewDate<REV;
   const engN=engDaysInWeek(viewDate,null);
-  const pauseNote=E.isPlanPause(viewDate)?`<div class="pause-banner">这一天标注为「${esc(E.pauseLabel(viewDate))}」。原定当天及之后的主任务已整体后移一天，已经打卡和验收过的记录都保留。</div>`:"";
+  const pauseNote=E.isPlanPause(viewDate)?`<div class="pause-banner">这一天标注为「${esc(E.pauseLabel(viewDate))}」，是中性缓冲日：不计入普通全勤，不发放 15 金币全勤奖励，不算任务失败，也不打断连续全勤。如果自愿完成日常习惯，仍按单项奖励计算，但不能获得全勤奖励。原定当天及之后的主任务已整体后移一天，已经打卡和验收过的记录都保留。</div>`:"";
   document.getElementById("tasks").innerHTML=pauseNote+(old?`<div class="note" style="padding:8px 0">这一天在修订前，按旧规则的 7 项结算，仍可在补打卡期限内补记。</div>`:viewDate<REV2?`<div class="note" style="padding:8px 0">这一天在计划 v3.1 之前，按当时的 5 项结算。</div>`:"")+rulesFor(viewDate).filter(t=>!(t.id==="cc"&&E.isPlanPause(viewDate))).map(t=>{
     const ok=done(t,e,viewDate);
     const dis=(locked||!canWrite)?"disabled":"";
@@ -913,9 +960,10 @@ function render(){
   const lv=isLeave(viewDate);
   document.getElementById("dbar").style.width=(req.length?Math.round(n/req.length*100):0)+"%";
   document.getElementById("dcount").textContent=`${n} / ${req.length} 已完成`;
-  cb.className="combo"+(n===req.length&&!lv?"":" off");
+  const paused=E.isPlanPause(viewDate);
+  cb.className="combo"+(n===req.length&&!lv&&!paused?"":" off");
   const needCC=req.some(t=>t.id==="cc");
-  cb.textContent=lv?"🛌 这天请假：不算全勤，也不打断连击":n===req.length?"🎯 全勤达成！额外 +15 金币":`应做 ${req.length} 项，已完成 ${n} 项${needCC?"；今日主任务验收后才算全勤":""}`;
+  cb.textContent=paused?"⏸ 暂停日：不计入全勤，也不发放 15 金币全勤奖励；不算任务失败，不打断连续全勤。自愿完成的日常习惯仍按单项计奖。":lv?"🛌 这天请假：不算全勤，也不打断连击":n===req.length?"🎯 全勤达成！额外 +15 金币":`应做 ${req.length} 项，已完成 ${n} 项${needCC?"；今日主任务验收后才算全勤":""}`;
   const lb=document.getElementById("leave");lb.textContent=lv?"取消请假":"这天请假";lb.disabled=locked||!canWrite;
 
   // weekly
@@ -937,14 +985,15 @@ function render(){
   document.getElementById("extraBox").innerHTML=PRODUCT.length?prodBanner(w):extraBanner(w);
 
   // shop
-  const all=c.cards.length===CARDS.length;
+  const all=!!(c&&c.cards.length===CARDS.length);
   const wkNow=Math.min(Math.max(weekOf(todayStr()),1),12);
   document.getElementById("shop").innerHTML=LOOKS.map(i=>{
-    const auto=!!(i.auto&&c.autos.includes(i.id)), own=i.price===0||S.owned.includes(i.id)||auto||(i.hidden&&all), worn=L.id===i.id;
+    const auto=!!(c&&i.auto&&c.autos.includes(i.id)), own=i.price===0||S.owned.includes(i.id)||auto||(i.hidden&&all), worn=L.id===i.id;
     const open=i.wk?wkNow>=i.wk:false;
     let btn, lock="";
     if(worn) btn=`<button class="worn" disabled>当前造型</button>`;
     else if(own) btn=`<button class="eq" data-eq="${i.id}" ${canWrite?"":"disabled"}>换上</button>`;
+    else if(!c){btn=`<button disabled>验收数据不可用</button>`;lock="金币暂不可结算"}
     else if(i.hidden){btn=`<button disabled>集齐图鉴解锁</button>`;lock="隐藏款"}
     else if(i.auto){const have=i.id==="l13"?c.fitDays:i.id==="l14"?c.engDays:c.extrasDone, need=i.id==="l15"?5:30;btn=`<button disabled>${i.cond}${have} / ${need}</button>`;lock="达成条件解锁"}
     else if(!open){btn=`<button disabled>🪙 ${i.price}</button>`;lock=`第 ${i.wk} 周开放`}
@@ -955,8 +1004,8 @@ function render(){
 
   // real rewards
   document.getElementById("real").innerHTML=REAL.map(r=>{
-    const st=S.real[r.id]||{}, ok=r.ok(c);
-    const badge=st.done?`<span class="badge got">已兑现 ✓</span>`:ok?`<button class="badge ready" data-real="${r.id}">已达成，点我记兑现</button>`:`<span class="badge lock">未达成</span>`;
+    const st=S.real[r.id]||{}, ok=!!(c&&r.ok(c));
+    const badge=st.done?`<span class="badge got">已兑现 ✓</span>`:!c?`<span class="badge lock">验收数据不可用</span>`:ok?`<button class="badge ready" data-real="${r.id}">已达成，点我记兑现</button>`:`<span class="badge lock">未达成</span>`;
     return `<div class="rrow"><span style="font-size:20px">${r.id==="fin"?"🏆":r.id.startsWith("b")?"⚔️":"🎁"}</span><div style="min-width:0"><div class="rn">${r.name}</div><div class="rs">${r.hint}</div><input type="text" id="rt-${r.id}" maxlength="60" placeholder="填写奖励，比如：一顿好饭" value="${esc(st.text||"")}" ${canWrite?"":"disabled"}></div>${badge}</div>`;
   }).join("");
 
@@ -968,7 +1017,7 @@ function render(){
     const complete=cnt===req.length;
     const status=complete?`已完成 · ${cnt}/${req.length}`:n<curW?`已结束 · 完成 ${cnt}/${req.length}`:n===curW?`当前周 · 完成 ${cnt}/${req.length}`:`后续周 · 完成 ${cnt}/${req.length}`;
     return `<details class="week ${n===curW?"now":""} ${n<curW?"past":""} ${complete?"completed":""}" data-map-week="${n}" ${n===curW?"open":""}><summary>
-    <span class="week-heading">第${n}周 · ${esc(x.t)}${x.boss?`<span class="boss-badge">${c.bossW.includes(n)?"Boss 已通关":"Boss 双关"}</span>`:""}</span>
+    <span class="week-heading">第${n}周 · ${esc(x.t)}${x.boss?`<span class="boss-badge">${!c?"验收数据不可用":c.bossW.includes(n)?"Boss 已通关":"Boss 双关"}</span>`:""}</span>
     <span class="week-status">${status}</span><span class="note">${esc(x.d)}</span>
     <span class="week-deliver">📦 ${esc(x.del)}</span></summary><div class="week-body">
     ${x.hol?`<div class="hol">🎄 ${esc(x.hol)}</div>`:""}
@@ -987,7 +1036,9 @@ function render(){
 /* ---------- 交互 ---------- */
 function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600)}
 function overlay(look,title,text){document.getElementById("ovart").innerHTML=imgTag(look);document.getElementById("ovt").textContent=title;document.getElementById("ovp").textContent=text;document.getElementById("ov").hidden=false;document.getElementById("ovclose").focus()}
-function celebrate(before,msg){let after=compute();
+function celebrate(before,msg){
+  if(!rewardsReady()){render();if(msg) toast(msg+"（验收数据不可用，金币暂不作为最终结果）");return;}
+  let after=compute();
   if(after.cards.length===CARDS.length&&!S.owned.includes("l16")){PRO.owned=S.owned.concat("l16");saveLocal();derive();after=compute()}
   render();
   const newCard=CARDS.find(k=>after.cards.includes(k.id)&&!before.cards.includes(k.id));
@@ -999,7 +1050,7 @@ function celebrate(before,msg){let after=compute();
   else if(after.lv>before.lv){overlay(S.look||"l1",`LV ${after.lv} 升级！`,`新称号「${TITLES[after.lv-1]}」`+(after.lv%3===0?"。记得兑现现实奖励！":""))}
   else if(msg) toast(msg)}
 /* 先改本机数据，存好，再刷新画面 */
-function mutate(fn,msg){if(!planReady)return;const before=compute();fn();saveLocal();derive();celebrate(before,msg)}
+function mutate(fn,msg){if(!planReady)return;const before=rewardsReady()?compute():{cards:[],autos:[],bossW:[],lv:1};fn();saveLocal();derive();celebrate(before,msg)}
 const syncPro=()=>{PRO={owned:S.owned.slice(),look:S.look,spent:S.spent,real:JSON.parse(JSON.stringify(S.real))}};
 document.getElementById("ovclose").addEventListener("click",()=>{document.getElementById("ov").hidden=true});
 const curWeek=()=>Math.min(Math.max(weekOf(viewDate),1),12);
@@ -1035,7 +1086,7 @@ document.addEventListener("click",ev=>{
   if(b.dataset.tc){const id=b.dataset.tc;if(!TMP[id])return;mutate(()=>{TMP[id].done=!TMP[id].done},TMP[id].done?null:"临时任务完成 ✓");return}
   if(b.dataset.tdel){const id=b.dataset.tdel;if(!TMP[id]||!window.confirm(`删除临时任务「${TMP[id].name}」？`))return;mutate(()=>{delete TMP[id];delete SUB["t_"+id]},"已删除");return}
   if(b.dataset.real){const r=b.dataset.real;mutate(()=>{const o=S.real[r]||(S.real[r]={});o.done=true;syncPro()},"已记为兑现，好好享受！");return}
-  if(b.dataset.buy){const it=LOOKS.find(i=>i.id===b.dataset.buy);if(!it||S.owned.includes(it.id)||compute().coins<it.price)return;
+  if(b.dataset.buy){if(!rewardsReady()){toast("验收数据不可用，暂时不能用金币购买");return;}const it=LOOKS.find(i=>i.id===b.dataset.buy);if(!it||S.owned.includes(it.id)||compute().coins<it.price)return;
     mutate(()=>{S.spent+=it.price;S.owned.push(it.id);S.look=it.id;syncPro()},`解锁新造型「${it.name}」`);return}
   if(b.dataset.eq){const it=LOOKS.find(i=>i.id===b.dataset.eq);mutate(()=>{S.look=it.id;syncPro()},`换上「${it.name}」`);return}
 });
@@ -1060,13 +1111,14 @@ document.addEventListener("change",ev=>{
 
 /* ---------- 导出给 Grok 版（格式 quest12-checkins/v1，和原冒险岛一样） ---------- */
 function buildExport(){
-  const c=compute(), days={};
+  const ready=rewardsReady();
+  const c=ready?compute():null, days={};
   const allDays=[...new Set([...Object.keys(S.log),...Object.keys(VD)])].sort();
   for(const d of allDays){const e=S.log[d]||{}, rules=rulesFor(d);
     const tasks={};
     for(const t of rules){tasks[t.id]=t.kind==="v"?{submitted:!!subOf("d_"+d),verified:VD[d]||null,done:!!VD[d]}:{value:e[t.id]??null,done:done(t,e,d)}}
     if(d>=REV) for(const t of LEGACY_EXTRA) if(e[t.id]!=null) tasks[t.id]={value:e[t.id],done:done(t,e,d),legacy:true};
-    days[d]={week:weekOf(d),rules:d<REV?"old":"new",tasks,fullAttendance:dayFull(d),leave:isLeave(d)}}
+    days[d]={week:weekOf(d),rules:d<REV?"old":"new",tasks,fullAttendance:dayFull(d),leave:isLeave(d),attendance:E.dayAttendance(d,S.log,{V,VG,VD,VM,VE,VT})}}
   const weeks={};
   for(let w=1;w<=12;w++){const e=S.weekly[w]||{}, o={};
     for(const t of weeklyFor(w)){o[t.id]=t.who==="claude"?{submitted:!!subOf("w"+w+"_"+t.id),verified:claudeOK(t.id,w)||null,done:!!claudeOK(t.id,w)}:{done:!!e[t.id]}}
@@ -1081,7 +1133,8 @@ function buildExport(){
       weeks:WEEKS.map((w,i)=>({week:i+1,title:w.t,dates:w.d,boss:!!w.boss,holiday:w.hol||null,deliver:w.del,video:w.v,english:w.e,
         cc:CC[i],git:GIT[i],gpt:GPT[i],gem:GEM[i],grok:GROK[i],content:CONTENT[i]||null,ai:AI[i]||null,product:PROD_W[i]||null,lead:w.lead||null,days:DAYS[i].map((d,j)=>({weekday:j+1,task:d.t,how:d.s,proof:d.p||null}))})),
       extraPool:EXTRA, skills:null, works:null, changelog:null},
-    totals:{coins:c.coins,xp:c.xp,spent:S.spent,level:c.lv,title:TITLES[c.lv-1],streak:c.streak,maxStreak:c.maxRun,stats:c.stats,cards:c.cards,bossWeeks:c.bossW},
+    verifiedAvailability:{status:verifiedState.status,available:!!(verifiedState.available),trusted:!!(verifiedState.trusted),sourceLabel:verifiedState.sourceLabel||""},
+    totals:c?{coins:c.coins,xp:c.xp,spent:S.spent,level:c.lv,title:TITLES[c.lv-1],streak:c.streak,maxStreak:c.maxRun,stats:c.stats,cards:c.cards,bossWeeks:c.bossW,trusted:true}:{coins:null,xp:null,spent:S.spent,level:null,title:null,streak:null,maxStreak:null,stats:null,cards:null,bossWeeks:null,trusted:false,unavailableReason:"验收数据不可用"},
     wardrobe:{owned:S.owned,current:S.look},days,weeks};
 }
 function download(name,obj){
@@ -1121,8 +1174,8 @@ document.getElementById("restoreFile").addEventListener("change",ev=>{
     const imported=E.applyImport(localStorage, JSON.parse(text), currentLocal());
     if(!imported.ok){const msg=imported.errors.join("；")||"导入失败";toast(msg);setImportBanner("导入失败："+esc(msg)+"。", !!E.loadSnapshot(localStorage));return;}
     applyState(imported.state);repairDup();ensureP1();saveLocal();derive();if(planReady)render();
-    const coin=compute().coins;
-    const note=["已导入「"+imported.label+"」。","金币已按打卡记录和网上正式验收重新计算：现在是 "+coin+"。"];
+    const coin=rewardsReady()?String(compute().coins):"暂不可用（验收数据不可用）";
+    const note=["已导入「"+imported.label+"」。",rewardsReady()?"金币已按打卡记录和网上正式验收重新计算：现在是 "+coin+"。":"本机进度已导入，但验收数据不可用，金币暂不显示为最终数值。"];
     if(imported.incompatibilities&&imported.incompatibilities.length){note.push("这份文件没法带来的内容：");imported.incompatibilities.forEach(x=>note.push("· "+x));}
     if(imported.snapshotSaved) note.push("如果这不是你要的结果，点下面「撤销这次导入」。");
     else note.push("这次导入后没能保存撤销快照，请先再备份一次当前进度。");
@@ -1150,36 +1203,47 @@ async function fetchPlan(){
   catch(e){planReady=false;loading("计划读不出来。联网后刷新一次就会存进手机，之后断网也能打开。")}
 }
 let lastPass=null;
-function adoptVerified(parsed){
-  if(!parsed||!parsed.ok||!parsed.items) return false;
-  VER=parsed.items;derive();
-  return true;
+function currentVerifiedMemory(){
+  return (VER && Object.keys(VER).length) ? { ok:true, items:VER, updatedAt:(verifiedState&&verifiedState.parsed&&verifiedState.parsed.updatedAt)||"" } : null;
 }
-function keepLastVerified(manual, msg){
-  if(!VER||!Object.keys(VER).length){
-    const cached=E.loadVerifiedCache(localStorage);
-    if(cached) adoptVerified(cached);
-  }
-  if(manual) toast(msg);
+function lastGoodVerified(){
+  return E.loadVerifiedCache(localStorage) || currentVerifiedMemory();
 }
 async function fetchVerified(manual){
+  const cached=E.loadVerifiedCache(localStorage);
+  const memory=currentVerifiedMemory();
   try{
     const d=await getJSON("verified.json");
-    const parsed=E.parseVerified(d);
-    const before=planReady?compute():null;
-    if(!parsed.ok){
-      keepLastVerified(manual, "网上的验收清单格式有问题，仍用上次有效的记录，奖励不会因此清零");
-      return;
+    const before=planReady&&rewardsReady()?compute():null;
+    const state=E.resolveVerifiedLoad({ remoteDoc:d, cached, memory });
+    if(state.status===E.VERIFIED_STATUS.REMOTE){
+      E.saveVerifiedCache(localStorage, {schema:d.schema, updatedAt:d.updatedAt||"", note:d.note||"", items:state.items});
     }
-    E.saveVerifiedCache(localStorage, {schema:d.schema, updatedAt:d.updatedAt||"", note:d.note||"", items:parsed.items});
-    adoptVerified(parsed);
-    if(planReady){const after=compute();
-      if(lastPass!==null&&before&&after.coins>before.coins)celebrate(before,`已验收，+${after.coins-before.coins} 🪙`);
-      else{render();if(d.__stale)toast("连不上冒险岛网站，显示的是上次存下的验收清单（"+(d.updatedAt||"").slice(5,16).replace("T"," ")+"）。换个网络再点「刷新验收」");else if(manual)toast(d.updatedAt?"验收清单已更新到 "+d.updatedAt.slice(5,16).replace("T"," "):"已刷新")}}
-    lastPass=after_();}
-  catch(e){keepLastVerified(manual, "没连上网，验收结果先用上次的")}
+    applyVerifiedState(state);
+    if(planReady){
+      if(state.available){
+        const after=compute();
+        if(lastPass!==null&&before&&after.coins>before.coins)celebrate(before,`已验收，+${after.coins-before.coins} 🪙`);
+        else{
+          render();
+          if(d.__stale && state.status===E.VERIFIED_STATUS.REMOTE) toast("连不上冒险岛网站，显示的是上次存下的验收清单（"+(d.updatedAt||"").slice(5,16).replace("T"," ")+"）。换个网络再点「刷新验收」");
+          else if(manual && state.status===E.VERIFIED_STATUS.REMOTE) toast(d.updatedAt?"验收清单已更新到 "+d.updatedAt.slice(5,16).replace("T"," "):"已刷新");
+          else if(manual && state.status===E.VERIFIED_STATUS.CACHE) toast(state.message||state.sourceLabel);
+        }
+      }else{
+        render();
+        if(manual) toast(state.sourceLabel);
+      }
+    }else if(manual) toast(state.status===E.VERIFIED_STATUS.REMOTE?"已刷新":(state.message||state.sourceLabel));
+    lastPass=rewardsReady()?compute().coins:null;
+  }catch(e){
+    const state=E.resolveVerifiedLoad({ networkError:true, error:"没连上网，验收清单暂时读不到", cached, memory });
+    applyVerifiedState(state);
+    if(planReady) render();
+    if(manual) toast(state.status===E.VERIFIED_STATUS.CACHE?(state.message||state.sourceLabel):state.sourceLabel);
+    lastPass=rewardsReady()?compute().coins:null;
+  }
 }
-const after_=()=>planReady?compute().coins:0;
 /* ---------- 底部导航 ---------- */
 const TABKEY=E.TAB_KEY;
 function showTab(t){
@@ -1197,7 +1261,7 @@ document.querySelector(".tabbar").addEventListener("click",ev=>{const b=ev.targe
   loading("读取计划中…");
   await fetchPlan();
   const cachedVerified=E.loadVerifiedCache(localStorage);
-  if(cachedVerified) adoptVerified(cachedVerified);
+  if(cachedVerified) applyVerifiedState(E.resolveVerifiedLoad({ networkError:true, error:"尚未读取网上清单", cached:cachedVerified }));
   await fetchVerified(false);
   if(planReady&&ensureP1())saveLocal();
   derive();if(planReady)render();

@@ -5,7 +5,7 @@
   "use strict";
 
   const E = {};
-  E.APP_VERSION = "preview-v2.1-20261127";
+  E.APP_VERSION = "preview-v2.1.1-20261128";
   E.STATE_VERSION = 2;
   /* 新版使用独立键，不得读取或改写旧站 quest-island-* 的 localStorage。
      旧站进度只能由用户主动选择备份文件后导入。 */
@@ -374,10 +374,24 @@
 
   E.isLeave = function isLeave(day, log){ return !!((log||{})[day] && (log||{})[day].leave); };
 
+  /* 暂停日可桥接连续全勤，但不是自动请假，也不算普通全勤。 */
+  E.isStreakBridge = function isStreakBridge(day, log){
+    return E.isPlanPause(day) || E.isLeave(day, log);
+  };
+
   E.dayFull = function dayFull(day, log, maps){
+    if(E.isPlanPause(day)) return false;
     const e = (log||{})[day];
     if(E.isLeave(day, log)) return false;
     return E.rulesFor(day).filter(t=>E.required(t, day, log)).every(t=>E.done(t, e, day, maps));
+  };
+
+  /* pause=中性缓冲日；leave=请假；full=普通全勤；incomplete=普通日未全勤。暂停日即使自愿做完日常习惯也不是 full。 */
+  E.dayAttendance = function dayAttendance(day, log, maps){
+    if(E.isPlanPause(day)) return "pause";
+    if(E.isLeave(day, log)) return "leave";
+    if(E.dayFull(day, log, maps)) return "full";
+    return "incomplete";
   };
 
   E.weeklyOK = function weeklyOK(t, w, S, maps){
@@ -427,11 +441,11 @@
     }
     const days = Object.keys(log).filter(day=>E.dayFull(day, log, maps)).sort();
     let run=0, prev=null, maxRun=0;
-    const bridged=(a,b)=>{ for(let x=E.addDays(a,1); x<b; x=E.addDays(x,1)) if(!E.isLeave(x, log)) return false; return true; };
+    const bridged=(a,b)=>{ for(let x=E.addDays(a,1); x<b; x=E.addDays(x,1)) if(!E.isStreakBridge(x, log)) return false; return true; };
     for(const d of days){ run=(prev&&bridged(prev,d))?run+1:1; prev=d; maxRun=Math.max(maxRun,run); if(run%7===0) add(60,"意志"); }
     let streak=0, d=today;
-    if(!E.dayFull(d, log, maps) && !E.isLeave(d, log)) d=E.addDays(d,-1);
-    while(E.dayFull(d, log, maps) || (E.isLeave(d, log) && d>E.START)){ if(E.dayFull(d, log, maps)) streak++; d=E.addDays(d,-1); }
+    if(!E.dayFull(d, log, maps) && !E.isStreakBridge(d, log)) d=E.addDays(d,-1);
+    while(E.dayFull(d, log, maps) || (E.isStreakBridge(d, log) && d>E.START)){ if(E.dayFull(d, log, maps)) streak++; d=E.addDays(d,-1); }
     const xp=coins;
     let lv=0; while(lv+1<E.LEVELS.length && xp>=E.LEVELS[lv+1]) lv++;
     const pubs = Object.values(S.weekly).filter(e=>e&&e.pub).length + Object.keys(maps.VM).filter(w=>+w>=4 && maps.VM[w].content).length;
@@ -782,6 +796,106 @@
       const parsed = E.parseVerified(s.doc);
       return parsed.ok ? parsed : null;
     } catch(e){ return null; }
+  };
+
+  E.VERIFIED_STATUS = { REMOTE:"remote", CACHE:"cache", UNAVAILABLE:"unavailable" };
+
+  function validVerified(parsed){
+    return !!(parsed && parsed.ok && isObj(parsed.items) && Object.keys(parsed.items).length);
+  }
+
+  /* 根据远端结果和本机上次有效缓存，决定验收数据是否可用。空对象不能当成正式验收。 */
+  E.resolveVerifiedLoad = function resolveVerifiedLoad(input){
+    input = input || {};
+    const cached = validVerified(input.cached) ? input.cached : null;
+    const memory = validVerified(input.memory) ? input.memory : null;
+    const lastGood = cached || memory;
+    let remoteParsed = null;
+    if(!input.networkError && input.remoteDoc != null){
+      remoteParsed = E.parseVerified(input.remoteDoc);
+    }
+    if(validVerified(remoteParsed)){
+      return {
+        status: E.VERIFIED_STATUS.REMOTE,
+        available: true,
+        trusted: true,
+        items: remoteParsed.items,
+        parsed: remoteParsed,
+        sourceLabel: "验收清单来自网上最新记录",
+        message: "",
+        remoteErrors: []
+      };
+    }
+    const remoteErrors = (remoteParsed && !remoteParsed.ok && remoteParsed.errors)
+      ? remoteParsed.errors.slice()
+      : [input.error || (input.networkError ? "网上的验收清单暂时读不到" : "网上的验收清单格式有问题")];
+    if(lastGood){
+      const when = lastGood.updatedAt || "";
+      const fromCache = !!cached;
+      return {
+        status: E.VERIFIED_STATUS.CACHE,
+        available: true,
+        trusted: true,
+        items: lastGood.items,
+        parsed: lastGood,
+        sourceLabel: when
+          ? "验收结果来自本机上次有效缓存（网上清单暂时不可用；缓存清单更新于 "+when+"）"
+          : "验收结果来自本机上次有效缓存（网上清单暂时不可用）",
+        message: input.networkError
+          ? "没连上网，验收结果先用上次有效记录"
+          : "网上的验收清单格式有问题，仍用上次有效的记录，奖励不会因此清零",
+        remoteErrors: remoteErrors,
+        fromCache: fromCache
+      };
+    }
+    return {
+      status: E.VERIFIED_STATUS.UNAVAILABLE,
+      available: false,
+      trusted: false,
+      items: null,
+      parsed: null,
+      sourceLabel: "验收数据不可用",
+      message: "验收数据不可用。网上清单读不到，本机也没有上次有效记录。金币、经验和等级暂不作为最终结果显示，等成功加载有效验收清单后再恢复计算。",
+      remoteErrors: remoteErrors
+    };
+  };
+
+  /* 把验收可用状态转成页面展示。不可用时不得把 0 币或初始等级显示成可信最终值。 */
+  E.rewardDisplay = function rewardDisplay(verifiedState, computed){
+    const state = verifiedState || {};
+    if(!state.available || !state.trusted){
+      return {
+        trusted: false,
+        coins: null,
+        xp: null,
+        level: null,
+        title: null,
+        streak: null,
+        coinsText: "不可用",
+        xpText: "不可用",
+        levelText: "等级不可用",
+        titleText: "验收数据不可用",
+        streakText: "不可用",
+        sourceLabel: state.sourceLabel || "验收数据不可用",
+        message: state.message || "验收数据不可用"
+      };
+    }
+    const c = computed || {};
+    return {
+      trusted: true,
+      coins: c.coins,
+      xp: c.xp,
+      level: c.lv,
+      title: c.title,
+      streak: c.streak,
+      coinsText: String(c.coins),
+      xpText: String(c.xp),
+      levelText: "LV "+c.lv,
+      titleText: c.title || "",
+      streakText: String(c.streak),
+      sourceLabel: state.sourceLabel || "",
+      message: state.message || ""
+    };
   };
 
   /* 导入：先完整校验，必须先成功保存完整快照，再整体替换。快照失败则立即中止，原存档不变。 */

@@ -257,7 +257,7 @@ console.log("9. 新旧本机存档键隔离，不自动读写旧站键");
 
 console.log("10. 新版激活只清理 preview 前缀缓存，不删除旧站缓存");
 {
-  const current = "maoxian-dao-preview-v2.1-20261127";
+  const current = "maoxian-dao-preview-v2.1.1-20261128";
   const keys = [
     "quest-island",
     "quest-island-v1",
@@ -265,14 +265,16 @@ console.log("10. 新版激活只清理 preview 前缀缓存，不删除旧站缓
     "maoxian-dao",
     "maoxian-dao-preview-rebuild-20261127",
     "maoxian-dao-preview-v2.1-20261127",
+    "maoxian-dao-preview-v2.1.1-20261128",
     "other-app-cache"
   ];
   const del = CachePolicy.cachesToDelete(keys, current);
-  ok("会清理新版自己的旧缓存", del.includes("maoxian-dao-preview-rebuild-20261127"));
+  ok("会清理更早的预览缓存", del.includes("maoxian-dao-preview-rebuild-20261127"));
+  ok("会清理上一版预览缓存", del.includes("maoxian-dao-preview-v2.1-20261127"));
   ok("不会清理当前新版缓存", !del.includes(current));
   ok("不会删除名为 quest-island 的缓存", !del.includes("quest-island") && !del.includes("quest-island-v1") && !del.includes("quest-island-pwa-20261126"));
   ok("不会删除无 preview 前缀的其他缓存", !del.includes("maoxian-dao") && !del.includes("other-app-cache"));
-  eq("实际只会删 1 个旧预览缓存", del.length, 1);
+  eq("实际只会删 2 个旧预览缓存", del.sort(), ["maoxian-dao-preview-rebuild-20261127", "maoxian-dao-preview-v2.1-20261127"].sort());
 }
 
 console.log("11. 快照保存失败必须中止导入，原存档不变");
@@ -339,6 +341,163 @@ console.log("12. verified.json 必须带 schema 和非空 items，损坏时保�
   const still = Engine.loadVerifiedCache(storage);
   const rKeep = Engine.compute({ local: Engine.emptyLocal(), verifiedItems: still.items, plan, today:"2026-11-27" });
   eq("损坏文件不会把上次有效奖励清零", rKeep.earned, rGood.earned);
+}
+
+console.log("13. 暂停日是中性缓冲：不计入全勤、不发 15 金币全勤奖、不失败、不打断连续全勤");
+{
+  const pass = day => ({ ["d_"+day]: { status:"pass", reply:"过", at:"" } });
+  const fullDay = (day, extra={}) => {
+    const e = { fit:true, steps:12000, diet:true, eng:true };
+    if (day >= Engine.REV2) e.str = true; // 11/23 起拉伸是日常习惯
+    return Object.assign(e, extra);
+  };
+  function pack(days, verifiedDays, today) {
+    const log = {};
+    const items = {};
+    for (const [d, e] of Object.entries(days)) log[d] = e;
+    for (const d of verifiedDays) Object.assign(items, pass(d));
+    const local = Engine.normalizeLocal({ log, pro:{ spent:0, owned:[], look:"l1" } });
+    return { local, items, r: Engine.compute({ local, verifiedItems: items, plan, today }) };
+  }
+  const habitCoins = 20+15+10+20+10; // fit steps diet eng str（11/27 已在计划 v3.1 之后）
+  const fullCoins = habitCoins+50+15; // +cc +全勤 15 = 140
+
+  // A. 11/26 全勤、11/27 不打卡、11/28 全勤，连续全勤应连续
+  const a = pack({
+    "2026-11-26": fullDay("2026-11-26"),
+    "2026-11-28": fullDay("2026-11-28")
+  }, ["2026-11-26","2026-11-28"], "2026-11-28");
+  ok("A: 11/27 不打卡时仍不是请假", Engine.isLeave("2026-11-27", a.local.log) === false);
+  ok("A: 11/27 不是普通全勤", Engine.dayFull("2026-11-27", a.local.log, Engine.deriveVerifiedMaps(a.items)) === false);
+  eq("A: 11/27 出勤判定为暂停", Engine.dayAttendance("2026-11-27", a.local.log, Engine.deriveVerifiedMaps(a.items)), "pause");
+  eq("A: 11/26 与 11/28 全勤被暂停日桥接，连续全勤为 2", a.r.streak, 2);
+  eq("A: 最长连续全勤为 2，不被 11/27 中断", a.r.maxRun, 2);
+  eq("A: 获得金币是两天全勤，不含暂停日 15 金币全勤奖", a.r.earned, fullCoins*2);
+
+  // 对照：若 11/26 与 11/28 之间夹着普通未完成日，应被打断
+  const broken = pack({
+    "2026-11-25": fullDay("2026-11-25"),
+    "2026-11-26": { fit:true, steps:12000 },
+    "2026-11-28": fullDay("2026-11-28")
+  }, ["2026-11-25","2026-11-28"], "2026-11-28");
+  eq("普通未完成日仍会打断连续全勤", broken.r.streak, 1);
+  eq("普通未完成日的最长连续仍为 1", broken.r.maxRun, 1);
+
+  // 请假桥接仍有效，暂停日不会被当成自动请假
+  const leaveBridge = pack({
+    "2026-11-24": fullDay("2026-11-24"),
+    "2026-11-25": { leave:true },
+    "2026-11-26": fullDay("2026-11-26")
+  }, ["2026-11-24","2026-11-26"], "2026-11-26");
+  eq("请假仍可桥接连续全勤", leaveBridge.r.streak, 2);
+  ok("暂停日 isLeave 仍为 false（不是自动请假）", Engine.isLeave("2026-11-27", {}) === false);
+  ok("暂停日 isStreakBridge 为 true", Engine.isStreakBridge("2026-11-27", {}) === true);
+
+  // B. 11/27 完成所有日常习惯，也不获得 15 金币全勤奖励
+  const base = pack({ "2026-11-26": fullDay("2026-11-26") }, ["2026-11-26"], "2026-11-27");
+  const withHabits = pack({
+    "2026-11-26": fullDay("2026-11-26"),
+    "2026-11-27": fullDay("2026-11-27")
+  }, ["2026-11-26"], "2026-11-27");
+  eq("B: 暂停日做完日常习惯只增加单项奖励", withHabits.r.earned, base.r.earned + habitCoins);
+  eq("B: 差额正好是 75，而不是含 15 金币全勤奖的 90", withHabits.r.earned - base.r.earned, 75);
+  ok("B: 即使日常习惯都做完，11/27 仍不是 dayFull", Engine.dayFull("2026-11-27", withHabits.local.log, Engine.deriveVerifiedMaps(withHabits.items)) === false);
+  eq("B: 连续全勤不因为暂停日做完习惯而多计 1 天", withHabits.r.streak, base.r.streak);
+  eq("B: 暂停日不计入全勤天数（maxRun 不变）", withHabits.r.maxRun, base.r.maxRun);
+
+  // C. 11/27 没有完成日常习惯，不产生失败记录
+  const noHabit = pack({ "2026-11-26": fullDay("2026-11-26") }, ["2026-11-26"], "2026-11-27");
+  eq("C: 暂停日无打卡时出勤判定不是 incomplete", Engine.dayAttendance("2026-11-27", noHabit.local.log, Engine.deriveVerifiedMaps(noHabit.items)), "pause");
+  ok("C: 本机 log 没有被自动写入失败或请假", noHabit.local.log["2026-11-27"] == null);
+  eq("C: 11/26 全勤后的暂停日当前连续全勤保持", noHabit.r.streak, 1);
+  ok("C: 暂停日无习惯时心情不是 sad", noHabit.r.mood !== "sad");
+
+  // D. 11/26 以前的历史奖励和连续全勤统计保持不变
+  const histDays = {};
+  const histVerified = [];
+  for (let d = 20; d <= 26; d++) {
+    const day = "2026-11-" + String(d).padStart(2,"0");
+    histDays[day] = fullDay(day);
+    histVerified.push(day);
+  }
+  const at26 = pack(histDays, histVerified, "2026-11-26");
+  const afterPause = pack(histDays, histVerified, "2026-11-28");
+  const onPause = pack(histDays, histVerified, "2026-11-27");
+  eq("D: 过了 11/27 之后，历史获得金币不变", afterPause.r.earned, at26.r.earned);
+  eq("D: 暂停日当天历史获得金币也不变", onPause.r.earned, at26.r.earned);
+  eq("D: 历史最长连续全勤不变", afterPause.r.maxRun, at26.r.maxRun);
+  eq("D: 历史意志（含全勤与满 7 天奖励）不变", afterPause.r.stats["意志"], at26.r.stats["意志"]);
+  eq("D: 暂停日后若尚未恢复打卡，当前连续全勤仍与 11/26 截止时一致", afterPause.r.streak, at26.r.streak);
+  eq("D: 暂停日当天当前连续全勤也与 11/26 截止时一致", onPause.r.streak, at26.r.streak);
+  // 7 天全勤应有 15*7 全勤奖 + 一次 60
+  eq("D: 11/20–11/26 七天全勤仍有满 7 天奖励", at26.r.maxRun, 7);
+  ok("D: 历史连续 7 天全勤的意志含 15*7+60", at26.r.stats["意志"] === 15*7+60);
+
+  // 普通日规则不变：11/26 做完全勤仍得 15 金币全勤奖
+  const only26 = pack({ "2026-11-26": fullDay("2026-11-26") }, ["2026-11-26"], "2026-11-26");
+  eq("普通日全勤仍发放 15 金币全勤奖励", only26.r.earned, fullCoins);
+  ok("普通日 dayFull 仍为 true", Engine.dayFull("2026-11-26", only26.local.log, Engine.deriveVerifiedMaps(only26.items)) === true);
+}
+
+console.log("14. 验收数据可用状态：首次损坏或断网不得用空对象算出可信奖励");
+{
+  const good = fx("verified-mixed.json");
+  const damaged = { schema: Engine.VERIFIED_SCHEMA, items: { bad: { status:"pass" } } };
+  const emptyItems = { schema: Engine.VERIFIED_SCHEMA, items: {} };
+  const missingSchema = { items: good.items };
+
+  const remoteOk = Engine.resolveVerifiedLoad({ remoteDoc: good, cached: null });
+  eq("有效远端清单：状态是 remote", remoteOk.status, "remote");
+  ok("有效远端清单：数据可用且可信", remoteOk.available === true && remoteOk.trusted === true && !!remoteOk.items["d_2026-11-09"]);
+  const rRemote = Engine.compute({ local: Engine.emptyLocal(), verifiedItems: remoteOk.items, plan, today:"2026-11-27" });
+  ok("有效远端清单：可正常计算奖励", rRemote.earned > 0);
+
+  const firstBroken = Engine.resolveVerifiedLoad({ remoteDoc: damaged, cached: null });
+  eq("首次安装、无缓存、损坏 JSON：状态是 unavailable", firstBroken.status, "unavailable");
+  ok("首次损坏：没有 items，也不可信", firstBroken.available === false && firstBroken.trusted === false && firstBroken.items == null);
+  eq("首次损坏：页面文案是验收数据不可用", firstBroken.sourceLabel, "验收数据不可用");
+
+  const firstNet = Engine.resolveVerifiedLoad({ networkError:true, error:"网络失败", cached:null });
+  eq("首次安装、无缓存、网络失败：状态是 unavailable", firstNet.status, "unavailable");
+  ok("首次断网：不得把空对象当成正式验收", firstNet.items == null && firstNet.trusted === false);
+
+  const firstEmpty = Engine.resolveVerifiedLoad({ remoteDoc: emptyItems, cached:null });
+  eq("空 items 不算正式验收", firstEmpty.status, "unavailable");
+  const firstNoSchema = Engine.resolveVerifiedLoad({ remoteDoc: missingSchema, cached:null });
+  eq("缺 schema 不算正式验收", firstNoSchema.status, "unavailable");
+
+  const storage = memoryStorage();
+  ok("先写入有效缓存", Engine.saveVerifiedCache(storage, good) === true);
+  const cached = Engine.loadVerifiedCache(storage);
+  const cacheAfterBad = Engine.resolveVerifiedLoad({ remoteDoc: damaged, cached });
+  eq("有缓存时远端损坏：状态是 cache", cacheAfterBad.status, "cache");
+  ok("有缓存时远端损坏：使用缓存 items", !!(cacheAfterBad.available && cacheAfterBad.trusted && cacheAfterBad.items["d_2026-11-09"]));
+  ok("有缓存时远端损坏：来源标记可见", String(cacheAfterBad.sourceLabel).includes("缓存"));
+  const rCache = Engine.compute({ local: Engine.emptyLocal(), verifiedItems: cacheAfterBad.items, plan, today:"2026-11-27" });
+  const rGood = Engine.compute({ local: Engine.emptyLocal(), verifiedItems: cached.items, plan, today:"2026-11-27" });
+  eq("有缓存时远端损坏：计算结果与缓存一致", rCache.earned, rGood.earned);
+
+  const cacheAfterNet = Engine.resolveVerifiedLoad({ networkError:true, error:"网络失败", cached });
+  eq("有缓存时网络失败：状态是 cache", cacheAfterNet.status, "cache");
+  ok("有缓存时网络失败：来源标记可见", String(cacheAfterNet.sourceLabel).includes("缓存"));
+
+  const dispBad = Engine.rewardDisplay(firstBroken, { coins:0, xp:0, lv:1, title:"新手村民", streak:0 });
+  ok("不可用时展示不可信", dispBad.trusted === false);
+  ok("不可用时金币不是数字 0", dispBad.coins === null && dispBad.coinsText === "不可用");
+  ok("不可用时经验不是数字 0", dispBad.xp === null && dispBad.xpText === "不可用");
+  ok("不可用时等级不显示成 LV 1", dispBad.level === null && dispBad.levelText === "等级不可用");
+  eq("不可用时来源是验收数据不可用", dispBad.sourceLabel, "验收数据不可用");
+
+  const dispCache = Engine.rewardDisplay(cacheAfterBad, rCache);
+  ok("缓存来源时展示可信数值", dispCache.trusted === true && dispCache.coins === rCache.coins);
+  ok("缓存来源标记会带到展示层", String(dispCache.sourceLabel).includes("缓存"));
+
+  const recovered = Engine.resolveVerifiedLoad({ remoteDoc: good, cached: null });
+  eq("后续成功加载有效清单：恢复为 remote", recovered.status, "remote");
+  const dispRemote = Engine.rewardDisplay(recovered, Engine.compute({ local: Engine.emptyLocal(), verifiedItems: recovered.items, plan, today:"2026-11-27" }));
+  ok("恢复后金币、经验、等级重新作为最终结果", dispRemote.trusted === true && dispRemote.coins > 0 && dispRemote.levelText.startsWith("LV "));
+  const afterEmpty = Engine.resolveVerifiedLoad({ remoteDoc: good, cached: null, memory: null });
+  ok("从不可用恢复后 items 来自有效远端", !!afterEmpty.items && afterEmpty.trusted === true);
 }
 
 if (failed) {
