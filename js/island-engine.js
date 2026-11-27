@@ -5,7 +5,7 @@
   "use strict";
 
   const E = {};
-  E.APP_VERSION = "preview-v2.1.2-20261128";
+  E.APP_VERSION = "preview-v2.1.3-20261128";
   E.STATE_VERSION = 2;
   /* 新版使用独立键，不得读取或改写旧站 quest-island-* 的 localStorage。
      旧站进度只能由用户主动选择备份文件后导入。 */
@@ -1002,7 +1002,17 @@
       (verifiedState.status===E.VERIFIED_STATUS.REMOTE || verifiedState.status===E.VERIFIED_STATUS.CACHE));
   };
 
-  /* 若在验收不可用时仍构造了导出对象，把验收相关字段改成 null，避免把未知写成 false。 */
+  /* 依赖正式验收结果的任务对象：导出时会带 verified 字段（日主任务 cc、周 Claude 验收任务、拓展 extra）。 */
+  function isOfficialVerifyExportTask(task){
+    return isObj(task) && Object.prototype.hasOwnProperty.call(task, "verified");
+  }
+
+  function nullOfficialDone(task){
+    if(isOfficialVerifyExportTask(task) && Object.prototype.hasOwnProperty.call(task, "done")) task.done = null;
+  }
+
+  /* 若在验收不可用时仍构造了导出对象，把所有依赖正式验收的 done 改成 null，避免把未知写成 false。
+     保留 submitted，以及非验收类任务的本地完成状态。 */
   E.protectCheckinsExportFields = function protectCheckinsExportFields(doc, verifiedState){
     if(!doc || typeof doc!=="object") return doc;
     if(E.canExportCheckins(verifiedState)) return doc;
@@ -1011,8 +1021,8 @@
         if(!isObj(day)) continue;
         day.fullAttendance = null;
         day.attendance = null;
-        if(isObj(day.tasks) && isObj(day.tasks.cc) && Object.prototype.hasOwnProperty.call(day.tasks.cc, "done")){
-          day.tasks.cc.done = null;
+        if(isObj(day.tasks)){
+          for(const task of Object.values(day.tasks)) nullOfficialDone(task);
         }
       }
     }
@@ -1020,6 +1030,18 @@
       for(const week of Object.values(doc.weeks)){
         if(!isObj(week)) continue;
         if(Object.prototype.hasOwnProperty.call(week, "bossDefeated")) week.bossDefeated = null;
+        for(const [key, val] of Object.entries(week)){
+          if(key==="bossDefeated") continue;
+          if(key==="extra"){
+            if(Array.isArray(val)){
+              for(const item of val){
+                if(isObj(item) && Object.prototype.hasOwnProperty.call(item, "done")) item.done = null;
+              }
+            }
+            continue;
+          }
+          nullOfficialDone(val);
+        }
       }
     }
     return doc;

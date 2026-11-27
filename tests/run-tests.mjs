@@ -257,7 +257,7 @@ console.log("9. 新旧本机存档键隔离，不自动读写旧站键");
 
 console.log("10. 新版激活只清理 preview 前缀缓存，不删除旧站缓存");
 {
-  const current = "maoxian-dao-preview-v2.1.2-20261128";
+  const current = "maoxian-dao-preview-v2.1.3-20261128";
   const keys = [
     "quest-island",
     "quest-island-v1",
@@ -267,16 +267,18 @@ console.log("10. 新版激活只清理 preview 前缀缓存，不删除旧站缓
     "maoxian-dao-preview-v2.1-20261127",
     "maoxian-dao-preview-v2.1.1-20261128",
     "maoxian-dao-preview-v2.1.2-20261128",
+    "maoxian-dao-preview-v2.1.3-20261128",
     "other-app-cache"
   ];
   const del = CachePolicy.cachesToDelete(keys, current);
   ok("会清理更早的预览缓存", del.includes("maoxian-dao-preview-rebuild-20261127"));
   ok("会清理 V2.1 预览缓存", del.includes("maoxian-dao-preview-v2.1-20261127"));
-  ok("会清理上一版预览缓存", del.includes("maoxian-dao-preview-v2.1.1-20261128"));
+  ok("会清理 V2.1.1 预览缓存", del.includes("maoxian-dao-preview-v2.1.1-20261128"));
+  ok("会清理上一版预览缓存", del.includes("maoxian-dao-preview-v2.1.2-20261128"));
   ok("不会清理当前新版缓存", !del.includes(current));
   ok("不会删除名为 quest-island 的缓存", !del.includes("quest-island") && !del.includes("quest-island-v1") && !del.includes("quest-island-pwa-20261126"));
   ok("不会删除无 preview 前缀的其他缓存", !del.includes("maoxian-dao") && !del.includes("other-app-cache"));
-  eq("实际只会删 3 个旧预览缓存", del.sort(), ["maoxian-dao-preview-rebuild-20261127", "maoxian-dao-preview-v2.1-20261127", "maoxian-dao-preview-v2.1.1-20261128"].sort());
+  eq("实际只会删 4 个旧预览缓存", del.sort(), ["maoxian-dao-preview-rebuild-20261127", "maoxian-dao-preview-v2.1-20261127", "maoxian-dao-preview-v2.1.1-20261128", "maoxian-dao-preview-v2.1.2-20261128"].sort());
 }
 
 console.log("11. 快照保存失败必须中止导入，原存档不变");
@@ -627,6 +629,126 @@ console.log("16. 验收数据不可用时禁用导出给 Grok，备份到文件�
   ok("验收不可用时仍可生成备份文件", !!(backup && backup.schema===Engine.BACKUP_SCHEMA && backup.log["2026-11-09"]));
   eq("备份文件含本机打卡，不依赖验收清单", backup.log["2026-11-09"].steps, 12000);
   ok("备份校验通过", Engine.validateBackup(JSON.stringify(backup)).ok === true);
+}
+
+console.log("17. 验收不可用时周 Claude 任务与 extra 的 done 也不得写成 false");
+{
+  const good = fx("verified-mixed.json");
+  const remote = Engine.resolveVerifiedLoad({ remoteDoc: good, cached:null });
+  const cacheState = Engine.resolveVerifiedLoad({ remoteDoc: good, stale:true, cached:null });
+  const unavailable = Engine.resolveVerifiedLoad({ networkError:true, cached:null, memory:null });
+
+  const claude = (submitted, done) => ({ submitted, verified: done ? "已验收" : null, done });
+  const sample = {
+    days: {
+      "2026-11-09": {
+        fullAttendance:false, attendance:"incomplete", leave:false,
+        tasks:{
+          cc:{ submitted:true, verified:null, done:false },
+          fit:{ value:true, done:true },
+          steps:{ value:12000, done:true }
+        }
+      }
+    },
+    weeks: {
+      "1": {
+        quest: claude(true, false),
+        git: claude(true, true),
+        m_gpt: claude(false, false),
+        m_gem: claude(true, false),
+        m_grok: claude(false, false),
+        pub:{ done:true },
+        review:{ done:true },
+        extra:[
+          { id:"E01", title:"测试拓展甲", submitted:true, verified:null, done:false },
+          { id:"E02", title:"测试拓展乙", submitted:true, verified:"已验收", done:true }
+        ],
+        bossDefeated:false
+      },
+      "4": {
+        content: claude(true, true),
+        quest: claude(true, false),
+        git: claude(false, false),
+        m_ai: claude(true, false),
+        prod: claude(false, false),
+        swim:{ done:true },
+        review:{ done:false },
+        extra:[ { id:"E03", title:"测试拓展丙", submitted:false, verified:null, done:false } ],
+        bossDefeated:false
+      }
+    },
+    wardrobe:{ owned:["l1","l2"], current:"l2" },
+    totals:{ spent:300 }
+  };
+
+  // T1 unavailable
+  const t1 = Engine.protectCheckinsExportFields(JSON.parse(JSON.stringify(sample)), unavailable);
+  eq("T1: 第 1 周 quest.done 为 null", t1.weeks["1"].quest.done, null);
+  eq("T1: 第 1 周 git.done 为 null", t1.weeks["1"].git.done, null);
+  eq("T1: 第 1 周 m_gpt.done 为 null", t1.weeks["1"].m_gpt.done, null);
+  eq("T1: 第 1 周 m_gem.done 为 null", t1.weeks["1"].m_gem.done, null);
+  eq("T1: 第 1 周 m_grok.done 为 null", t1.weeks["1"].m_grok.done, null);
+  eq("T1: 第 4 周 content.done 为 null", t1.weeks["4"].content.done, null);
+  eq("T1: 第 4 周 quest.done 为 null", t1.weeks["4"].quest.done, null);
+  eq("T1: 第 4 周 git.done 为 null", t1.weeks["4"].git.done, null);
+  eq("T1: 第 4 周 m_ai.done 为 null", t1.weeks["4"].m_ai.done, null);
+  eq("T1: 第 4 周 prod.done 为 null", t1.weeks["4"].prod.done, null);
+  eq("T1: extra[0].done 为 null", t1.weeks["1"].extra[0].done, null);
+  eq("T1: extra[1].done 为 null（即使原来是 true）", t1.weeks["1"].extra[1].done, null);
+  eq("T1: 第 4 周 extra[0].done 为 null", t1.weeks["4"].extra[0].done, null);
+  eq("T1: quest.submitted 保留原值 true", t1.weeks["1"].quest.submitted, true);
+  eq("T1: m_gpt.submitted 保留原值 false", t1.weeks["1"].m_gpt.submitted, false);
+  eq("T1: extra[0].submitted 保留原值 true", t1.weeks["1"].extra[0].submitted, true);
+  eq("T1: 第 4 周 extra submitted 保留原值 false", t1.weeks["4"].extra[0].submitted, false);
+  eq("T1: 日主任务 cc.submitted 保留原值 true", t1.days["2026-11-09"].tasks.cc.submitted, true);
+  eq("T1: 非验收任务 pub.done 保留 true", t1.weeks["1"].pub.done, true);
+  eq("T1: 非验收任务 review.done 保留 true", t1.weeks["1"].review.done, true);
+  eq("T1: 非验收任务 swim.done 保留 true", t1.weeks["4"].swim.done, true);
+  eq("T1: 非验收任务第 4 周 review.done 保留 false", t1.weeks["4"].review.done, false);
+  eq("T1: 日常习惯 fit.done 保留 true", t1.days["2026-11-09"].tasks.fit.done, true);
+  eq("T1: 衣橱数据不得修改", t1.wardrobe, { owned:["l1","l2"], current:"l2" });
+  eq("T1: 已花金币不得修改", t1.totals.spent, 300);
+  eq("T1: 请假标记不得修改", t1.days["2026-11-09"].leave, false);
+
+  // T2 remote：通过为 true，未通过为 false，不得全部置 null
+  const t2 = Engine.protectCheckinsExportFields(JSON.parse(JSON.stringify(sample)), remote);
+  ok("T2: remote 仍允许导出给 Grok", Engine.canExportCheckins(remote) === true);
+  eq("T2: 通过的周任务 git.done 为 true", t2.weeks["1"].git.done, true);
+  eq("T2: 通过的内容关 content.done 为 true", t2.weeks["4"].content.done, true);
+  eq("T2: 未通过的 quest.done 为 false", t2.weeks["1"].quest.done, false);
+  eq("T2: 未通过的 m_ai.done 为 false", t2.weeks["4"].m_ai.done, false);
+  eq("T2: 通过的 extra.done 为 true", t2.weeks["1"].extra[1].done, true);
+  eq("T2: 未通过的 extra.done 为 false", t2.weeks["1"].extra[0].done, false);
+  eq("T2: 本地周任务 review.done 仍为 true", t2.weeks["1"].review.done, true);
+
+  // T3 cache
+  const t3 = Engine.protectCheckinsExportFields(JSON.parse(JSON.stringify(sample)), cacheState);
+  ok("T3: cache 仍允许导出给 Grok", Engine.canExportCheckins(cacheState) === true);
+  eq("T3: 缓存来源下通过的 git.done 为 true", t3.weeks["1"].git.done, true);
+  eq("T3: 缓存来源下未通过的 quest.done 为 false", t3.weeks["1"].quest.done, false);
+  eq("T3: 缓存来源下通过的 extra.done 为 true", t3.weeks["1"].extra[1].done, true);
+  eq("T3: 缓存来源下未通过的 extra.done 为 false", t3.weeks["1"].extra[0].done, false);
+  ok("T3: 不得把所有验收字段错误置为 null", t3.weeks["1"].git.done !== null && t3.weeks["4"].content.done !== null && t3.weeks["1"].extra[1].done !== null);
+
+  // T4 本地备份
+  const local = Engine.emptyLocal();
+  local.log["2026-11-09"] = { fit:true, steps:12000, diet:true, eng:true };
+  local.pro = { owned:["l1","l2"], look:"l2", spent:300 };
+  const backup = Engine.makeBackupFile(local, "2026-11-28T01:20:00+08:00");
+  ok("T4: unavailable 时仍可备份到文件", !!(backup && backup.schema===Engine.BACKUP_SCHEMA));
+  ok("T4: 备份含本机打卡", !!(backup.log["2026-11-09"] && backup.log["2026-11-09"].fit===true && backup.log["2026-11-09"].steps===12000));
+  ok("T4: 备份含衣橱和已花金币", backup.pro.look==="l2" && backup.pro.owned.includes("l2") && backup.pro.spent===300);
+  ok("T4: 备份校验通过", Engine.validateBackup(JSON.stringify(backup)).ok === true);
+  ok("T4: 备份不依赖验收清单，不会因 unavailable 丢弃本机数据", !("verifiedAvailability" in backup) && !!backup.log["2026-11-09"]);
+
+  // T5 导出给 Grok 的许可与安全网
+  ok("T5: unavailable 仍然禁止导出给 Grok", Engine.canExportCheckins(unavailable) === false);
+  ok("T5: remote 状态下导出许可仍为 true", Engine.canExportCheckins(remote) === true);
+  ok("T5: cache 状态下导出许可仍为 true", Engine.canExportCheckins(cacheState) === true);
+  const bypass = Engine.protectCheckinsExportFields(JSON.parse(JSON.stringify(sample)), unavailable);
+  eq("T5: 即使直接保护导出对象，周验收 done 也是 null 而不是 false", bypass.weeks["1"].quest.done, null);
+  eq("T5: 即使直接保护导出对象，extra.done 也是 null 而不是 false", bypass.weeks["1"].extra[0].done, null);
+  eq("T5: remote 导出功能下字段保持真实 false/true", Engine.protectCheckinsExportFields(JSON.parse(JSON.stringify(sample)), remote).weeks["1"].quest.done, false);
 }
 
 if (failed) {
