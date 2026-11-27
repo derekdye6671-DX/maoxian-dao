@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>冒险岛</title>
 <meta name="description" content="十二周冒险岛正式版：每日打卡、任务验收、金币和等级。旧版仍保留在另一地址。">
-<meta name="app-version" content="official-v2.1.3-20261128">
+<meta name="app-version" content="official-v2.1.4-20261128">
 <meta name="theme-color" content="#F3F7F3">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192-v2.png">
@@ -384,9 +384,7 @@ summary{cursor:pointer;min-width:44px;min-height:44px;align-content:center}
 #imageViewerArt{width:min(100%,calc(70vh * 9 / 16));margin:auto}
 #imageViewerArt .image-shell{max-height:70vh}#imageViewerRetry{display:block;margin:12px auto 0}
 #ov .ov-box{max-height:calc(100dvh - 32px);overflow:auto}#ovart{width:min(100%,calc(65vh * 9 / 16));margin:auto}#ovart img{max-height:none;object-fit:contain}
-.preview-banner,.import-banner{margin:0 0 12px;padding:12px 14px;border-radius:12px;font-size:13px;line-height:1.55}
-.preview-banner{background:var(--gold-soft);color:var(--gold-ink);border:1px solid var(--gold)}
-.import-banner{background:var(--brand-soft);color:var(--ink);border:1px solid var(--brand)}
+.import-banner{margin:0 0 12px;padding:12px 14px;border-radius:12px;font-size:13px;line-height:1.55;background:var(--brand-soft);color:var(--ink);border:1px solid var(--brand)}
 .import-banner[hidden],#undoImportBtn[hidden],.verified-banner[hidden]{display:none!important}
 .verified-banner{margin:0 0 12px;padding:12px 14px;border-radius:12px;font-size:13px;line-height:1.55}
 .verified-banner.cache{background:var(--gold-soft);color:var(--gold-ink);border:1px solid var(--gold)}
@@ -404,11 +402,10 @@ summary{cursor:pointer;min-width:44px;min-height:44px;align-content:center}
 </style>
 
 <div class="wrap">
-  <div class="preview-banner" role="status">这里是以后每天打卡的正式版。旧版仍在 https://derekdye6671-dx.github.io/quest-island/ ，供继续改造，不要再当作每日打卡主站。新旧网页虽然同域，但本机存档已隔离。若要接上旧站进度，请在旧站「备份到文件」，再在这里手动导入。日常打卡只存在这台手机里，不需要任何 AI 在线。本站仍是 12 周玩法；36 周总计划是这份 12 周计划的来源文档，没有做成 36 周游戏关卡。</div>
   <div class="verified-banner" id="verifiedBanner" hidden role="status"></div>
   <header class="top">
     <div>
-      <div class="heading-row"><h1>十二周冒险岛 <span class="preview-tag">正式版 V2.1.3</span></h1><button class="chip exp" id="refresh" aria-label="刷新验收结果">🔄 刷新验收</button></div>
+      <div class="heading-row"><h1>十二周冒险岛 <span class="preview-tag">正式版 V2.1.4</span></h1><button class="chip exp" id="refresh" aria-label="刷新验收结果">🔄 刷新验收</button></div>
       <div class="sub" id="subline">2026.11.09 – 2027.02.01 · 用 Claude Code、ChatGPT、Gemini、Grok Bot 和 GitHub 做出以前做不到的事<span id="planver"></span></div>
     </div>
     <div class="wallet">

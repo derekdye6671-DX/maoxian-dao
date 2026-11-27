@@ -5,7 +5,7 @@
   "use strict";
 
   const E = {};
-  E.APP_VERSION = "official-v2.1.3-20261128";
+  E.APP_VERSION = "official-v2.1.4-20261128";
   E.STATE_VERSION = 2;
   /* 本机存档键沿用预览站已使用的 maoxian-dao-preview-*，以免已在预览站测过的进度丢失。
      不得读取或改写旧站 quest-island-* 的 localStorage。
