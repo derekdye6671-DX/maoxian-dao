@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>冒险岛</title>
 <meta name="description" content="十二周冒险岛预览重建版：每日打卡、任务验收、金币和等级。正式版仍在旧站。">
-<meta name="app-version" content="preview-rebuild-20261127">
+<meta name="app-version" content="preview-v2.1-20261127">
 <meta name="theme-color" content="#F3F7F3">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192-v2.png">
@@ -174,6 +174,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--xp);outline-off
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;z-index:20;max-width:calc(100% - 32px)}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .note{font-size:12px;color:var(--muted)}
+.pause-banner{font-size:13px;font-weight:600;color:#7A3B12;background:#F8E6C8;border-radius:9px;padding:8px 10px;margin:0 0 10px}
 .rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;font-size:13px}
 .rules div{background:var(--bg);border-radius:10px;padding:10px 12px}
 .rules b{display:block;margin-bottom:2px}
@@ -395,11 +396,11 @@ summary{cursor:pointer;min-width:44px;min-height:44px;align-content:center}
 </style>
 
 <div class="wrap">
-  <div class="preview-banner" role="status">这是预览重建版，用来验证新架构和数据迁移，还不是正式版。正式打卡仍请先以旧站为准。换用新地址前，请先在旧站点「备份到文件」，并确认文件能打开。日常打卡只存在这台手机里，不需要任何 AI 在线。本预览仍是 12 周玩法；36 周总计划是这份 12 周计划的来源文档，没有做成 36 周游戏关卡。</div>
+  <div class="preview-banner" role="status">这是预览重建版 V2.1，用来验证新架构和数据迁移，还不是正式版。正式打卡仍请先以旧站为准。新旧网页虽然同域，但本机存档和离线缓存都已隔离，不会读取或改写旧站的本地记录。要把旧进度带过来，请在旧站点「备份到文件」，再在这里手动选择该文件导入。日常打卡只存在这台手机里，不需要任何 AI 在线。本预览仍是 12 周玩法；36 周总计划是这份 12 周计划的来源文档，没有做成 36 周游戏关卡。</div>
   <header class="top">
     <div>
-      <div class="heading-row"><h1>十二周冒险岛 <span class="preview-tag">预览重建版</span></h1><button class="chip exp" id="refresh" aria-label="刷新验收结果">🔄 刷新验收</button></div>
-      <div class="sub" id="subline">2026.11.09 – 2027.01.31 · 用 Claude Code、ChatGPT、Gemini、Grok Bot 和 GitHub 做出以前做不到的事<span id="planver"></span></div>
+      <div class="heading-row"><h1>十二周冒险岛 <span class="preview-tag">预览 V2.1</span></h1><button class="chip exp" id="refresh" aria-label="刷新验收结果">🔄 刷新验收</button></div>
+      <div class="sub" id="subline">2026.11.09 – 2027.02.01 · 用 Claude Code、ChatGPT、Gemini、Grok Bot 和 GitHub 做出以前做不到的事<span id="planver"></span></div>
     </div>
     <div class="wallet">
       <span class="chip level" id="lnum">LV 1</span>
@@ -474,7 +475,7 @@ summary{cursor:pointer;min-width:44px;min-height:44px;align-content:center}
 
   <section class="panel" data-tab="me">
     <h2>数据与同步</h2>
-    <p class="note" style="margin:0 0 12px">这是预览版。打卡、衣橱、已花金币只存在这台设备的浏览器里，导入时也不会上传到任何服务器。换手机或清理浏览器之前，先点「备份」。正式验收结果存在网上，点「刷新验收」就能拿到。导入前会先完整检查文件；导入后可以用「撤销这次导入」回到导入前的状态。</p>
+    <p class="note" style="margin:0 0 12px">这是预览版。打卡、衣橱、已花金币只存在这台设备的浏览器里（独立键 maoxian-dao-preview-v1），导入时也不会上传到任何服务器，更不会去读或改旧站的本地存档。换手机或清理浏览器之前，先点「备份」。要把旧站进度同步过来，只能由你自己选择备份文件后导入。正式验收结果存在网上，点「刷新验收」就能拿到；如果网上的清单格式有问题，会继续用上次有效记录，奖励不会因此清零。导入前会先完整检查文件，并必须先成功保存撤销快照，失败则中止、原存档不动。导入后可以用「撤销这次导入」回到导入前的状态。</p>
     <div class="tools">
       <button class="tbtn" id="backupBtn">💾 备份到文件</button>
       <label class="tbtn" for="restoreFile">📂 导入备份</label>
@@ -508,7 +509,7 @@ summary{cursor:pointer;min-width:44px;min-height:44px;align-content:center}
       <div><b>🌍 网页基础</b>知道 HTML、CSS、JS 各管什么；会用本地服务器和浏览器开发者工具排错。</div>
       <div><b>🤖 多模型分工</b>ChatGPT 讲解和写文档、Gemini 看图出图、Grok 查实时信息和挑刺，各交出能保存、能给别人看的成果。</div>
       <div><b>🔗 工作流</b>把 Claude Code + GitHub + 至少一个其他模型串成一条能重复跑的流程。</div>
-      <div><b>🤝 两方协作</b>Claude 当项目负责人，OpenAI 桌面版里的 ChatGPT 当教练、Codex 做独立审查；双方通过私有仓库 ai-12week-lab 共享进度、决定和交接。</div>
+      <div><b>🤝 项目协作</b>ChatGPT 是主要协调者，负责正式验收和计划管理；冴羽獠（Grok Bot）做辅助协调和独立复核；Codex 负责本地技术开发和测试；Gemini 手机版负责视觉分析和移动端质检。这是日常操作分工，不改变 12 周学习任务正文，也不改变 36 周总计划。</div>
     </div>
     <h3 style="margin-top:16px;font-size:16px">到时候拿得出手的 6 件作品</h3>
     <ol class="crit">
@@ -537,12 +538,12 @@ summary{cursor:pointer;min-width:44px;min-height:44px;align-content:center}
       <div><b>🎯 全勤连击</b>当天应做项全部完成 +15；连续 7 天全勤再 +60。</div>
       <div><b>👑 周任务</b>第 3 周起：🎬 内容关 +100（必做）、Claude Code 关 +100、🐙 GitHub 关 +100（必做，最高优先级，和内容关同权重）、AI 协作关 +75、游泳 ≥2500 米 + 健身房 ≥2 次 +40、周复盘 +30。第 4、8、12 周是 Boss 周，Claude Code 关和 GitHub 关奖励翻倍，两关都过才算打败 Boss。</div>
       <div><b>🤖 AI 协作关</b>第 3 周起，原来 ChatGPT、Gemini、Grok 三个交付合并成一关：每周一家 AI 做主角（卡片上写着），其余 AI 做小任务，合起来交一次验收。第 1–2 周的三个交付按原样保留。</div>
-      <div><b>🔍 验收</b>所有验收类任务（今日主任务、内容关、Claude Code 关、GitHub 关、AI 协作关、产品关）都要验收通过后才发金币。按任务里写的「验收证明」发给 ChatGPT 或冴羽獠，确认后写入网上的正式验收清单；页面点「刷新验收」后才会到账。日常打卡（晨练、步数、饮食、英语、拉伸等）自己点就能记，不需要任何 AI 在线。pending（等待）、fail（未通过）、pass（通过）三种状态会分开显示，只有 pass 发金币，同一项不会重复发。</div>
+      <div><b>🔍 验收</b>所有验收类任务（今日主任务、内容关、Claude Code 关、GitHub 关、AI 协作关、产品关）都要验收通过后才发金币。按任务里写的「验收证明」发给 ChatGPT 做正式验收，确认后写入网上的正式验收清单；需要时也可发给冴羽獠做独立复核。页面点「刷新验收」后才会到账。日常打卡（晨练、步数、饮食、英语、拉伸等）自己点就能记，不需要任何 AI 在线。pending（等待）、fail（未通过）、pass（通过）三种状态会分开显示，只有 pass 发金币，同一项不会重复发。</div>
       <div><b>🎯 产品任务优先</b>产品相关任务按顺序做：P1 小红书调研（E33，第 3 周粗查、第 4 周补完）→ P2 第 5 周产品化第一步 → P3 第 7 周大纲、定价、合规 → P4 第 10 周接入 AI → P5 第 11 周收尾 → P6 第 12 周上架。每完成一项，页面会问要不要把下一项提前到本周；提前后原来那一周留作缓冲。产品任务全部做完之前，拓展任务暂停发放。每周的 Claude Code 关、GitHub 关照常做。</div>
       <div><b>🧩 任务都是具体的</b>每个任务都写了具体步骤、交付物和验收证明。照着步骤做，每一步都对应一个要学会的实际操作。</div>
       <div><b>🎬 视频必做</b>主题是「没有计算机背景的普通打工人用 AI 做事」。首条 11/30–12/06 发布，之后每周至少 1 条：先 B站，再剪抖音短版。内容关每周必做。</div>
       <div><b>🎄 节日周</b>第 7、8 周跨圣诞和元旦，任务可以做短，但视频不断更，截止仍是当周最后一天。</div>
-      <div><b>🧱 卡关怎么办</b>一个问题卡了 60 分钟就停手，把报错截图发给 ChatGPT 或冴羽獠，不硬耗。BOSS 卡住可以顺延一周，但视频不能停；进度落后时先放拓展任务，内容关、GitHub 关和每日今日主任务不放。</div>
+      <div><b>🧱 卡关怎么办</b>一个问题卡了 60 分钟就停手，把报错截图发给 ChatGPT（主要协调者），需要复核时再发给冴羽獠，不硬耗。BOSS 卡住可以顺延一周，但视频不能停；进度落后时先放拓展任务，内容关、GitHub 关和每日今日主任务不放。</div>
       <div><b>📌 临时任务</b>在「今天」页最下面随时添加：填名称和说明、类型（自己打卡 / 计数或计时 / 需要验收）、紧急度和截止日期，快到期（2 天内）和过期会提醒。临时任务不给金币，也不算全勤；需要验收的照常点「提交验收」。</div>
       <div><b>💪 每周身体数据</b>第 3 周起，周复盘里选填 6 项：腰围（cm）、体重（kg）、体脂率（%）、单组最大双杠臂屈伸、引体向上、俯卧撑个数；第 3 周这次就是起点测试。页面显示起点、上次、本周、比起点的变化和趋势线。只存在这台手机（会进备份文件），不提交给验收，不进任何仓库，也不进给 Grok 的导出文件。</div>
       <div><b>🔙 补打卡</b>只能补记前两天，再往前就锁定。</div>
@@ -560,10 +561,10 @@ summary{cursor:pointer;min-width:44px;min-height:44px;align-content:center}
 <div class="toast" id="toast" role="status"></div>
 <div class="ov" id="form" hidden><div class="ov-box fm" role="dialog" aria-modal="true" aria-labelledby="fT"><div class="t" id="fT"></div><p class="note" id="fP"></p>
 <label for="fUrl">成果网址（GitHub 文件、提交或仓库链接）</label><input id="fUrl" type="url" maxlength="500" placeholder="https://github.com/...">
-<label for="fNote">说明（截图发给 ChatGPT 或冴羽獠，这里写一句发了什么）</label><textarea id="fNote" maxlength="1000" placeholder="比如：History 截图已发给助手，能看到 2 次提交"></textarea>
-<p class="note" style="margin-top:8px">提交后会自动复制一段「验收申请」，发给 ChatGPT 或冴羽獠来验收。</p>
+<label for="fNote">说明（截图发给 ChatGPT 做正式验收，这里写一句发了什么）</label><textarea id="fNote" maxlength="1000" placeholder="比如：History 截图已发给 ChatGPT，能看到 2 次提交"></textarea>
+<p class="note" style="margin-top:8px">提交后会自动复制一段「验收申请」，发给 ChatGPT 做正式验收。</p>
 <div class="row2"><button class="sec" id="fCancel">取消</button><button id="fSend">提交并复制</button></div></div></div>
-<div class="ov" id="copyOv" hidden><div class="ov-box fm" role="dialog" aria-modal="true"><div class="t">复制验收申请</div><p class="note">自动复制没成功，请长按下面的文字全选复制，发给 ChatGPT 或冴羽獠。</p><textarea id="cpText" readonly></textarea><div class="row2"><span></span><button id="cpClose">好了</button></div></div></div>
+<div class="ov" id="copyOv" hidden><div class="ov-box fm" role="dialog" aria-modal="true"><div class="t">复制验收申请</div><p class="note">自动复制没成功，请长按下面的文字全选复制，发给 ChatGPT 做正式验收。</p><textarea id="cpText" readonly></textarea><div class="row2"><span></span><button id="cpClose">好了</button></div></div></div>
 <div class="ov" id="ov" hidden><div class="ov-box" role="dialog" aria-modal="true" aria-labelledby="ovt"><div id="ovart"></div><div class="t" id="ovt"></div><p id="ovp"></p><button id="ovclose">收下奖励</button></div></div>
 
 <dialog id="imageViewer" class="image-viewer" aria-labelledby="imageViewerTitle">
@@ -591,16 +592,16 @@ const srcOf = id => ({quest:CC,git:GIT,m_gpt:GPT,m_gem:GEM,m_grok:GROK,content:C
 function todayStr(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function addDays(s,n){const [y,m,d]=s.split("-").map(Number);const t=new Date(y,m-1,d+n);return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")}
 function diffDays(a,b){const p=s=>{const[y,m,d]=s.split("-").map(Number);return Date.UTC(y,m-1,d)};return Math.round((p(b)-p(a))/864e5)}
-function weekOf(s){return Math.floor(diffDays(START,s)/7)+1}
+function weekOf(s){return E.weekOf(s)}
 function fmtDate(s){const[y,m,d]=s.split("-").map(Number);const w="日一二三四五六"[new Date(y,m-1,d).getDay()];return `${m}月${d}日 周${w}`}
 const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 const rulesFor = day => day<REV?OLD_DAILY:day<REV2?DAILY_V2:DAILY;
-function dayTask(day){const w=weekOf(day);if(w<1||w>12)return null;const[y,m,d]=day.split("-").map(Number);return DAYS[w-1][(new Date(y,m-1,d).getDay()+6)%7]}
+function dayTask(day){return E.dayTask(day, DAYS)}
 function taskBox(T,coin){return `<div class="q"><b>${esc(T.t)}</b></div><details class="steps"><summary>具体步骤（${T.s.length} 步）</summary><ol>${T.s.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></details><div class="vnote">📦 交付：${esc(T.d)}<br>📎 验收证明：${esc(T.p)}</div>`}
 function done(t,e,day){if(t.kind==="v")return !!VD[day];if(!e)return false;const v=e[t.id];return t.kind==="t"?(Number(v)||0)>=t.goal:!!v}
 function engDaysInWeek(day,exclude){const w=weekOf(day);let n=0;for(const[d,e]of Object.entries(S.log)){if(d!==exclude&&weekOf(d)===w&&e&&e.eng)n++}return n}
-function required(t,day){if(day>=REV&&t.id==="eng"&&!(S.log[day]||{}).eng&&engDaysInWeek(day,day)>=5)return false;return true}
+function required(t,day){return E.required(t,day,S.log)}
 function isLeave(day){return !!(S.log[day]&&S.log[day].leave)}
 function dayFull(day){const e=S.log[day];if(isLeave(day))return false;return rulesFor(day).filter(t=>required(t,day)).every(t=>done(t,e,day))}
 const extraOf = id => EXTRA.find(x=>x.id===id);
@@ -611,6 +612,8 @@ function weeklyOK(t,w){const e=S.weekly[w]||{};if(t.who==="claude")return !!clau
 
 /* ---------- 数据 ----------
    打卡、衣橱、提交记录：只存在这台设备的浏览器里（localStorage）
+   使用独立键 maoxian-dao-preview-*，不得读取或改写旧站 quest-island-*。
+   旧站数据只能由用户主动选择备份文件后导入。
    plan.json      计划，放在仓库里
    verified.json  验收清单，放在仓库里，验收通过后更新；只有任务编号和一句结论
    键：d_<日期>（今日主任务）、w<周>_<任务>（周任务）、x_<编号>（拓展）、t_<编号>（临时任务） */
@@ -675,7 +678,7 @@ function requestText(key){
 }
 async function copyRequest(key){
   const t=requestText(key);
-  try{await navigator.clipboard.writeText(t);toast("已复制，发给 ChatGPT 或冴羽獠来验收")}
+  try{await navigator.clipboard.writeText(t);toast("已复制，发给 ChatGPT 做正式验收")}
   catch(e){document.getElementById("cpText").value=t;document.getElementById("copyOv").hidden=false;document.getElementById("cpText").select()}
 }
 
@@ -887,7 +890,8 @@ function render(){
   const e=S.log[viewDate]||{};
   const old=viewDate<REV;
   const engN=engDaysInWeek(viewDate,null);
-  document.getElementById("tasks").innerHTML=(old?`<div class="note" style="padding:8px 0">这一天在修订前，按旧规则的 7 项结算，仍可在补打卡期限内补记。</div>`:viewDate<REV2?`<div class="note" style="padding:8px 0">这一天在计划 v3.1 之前，按当时的 5 项结算。</div>`:"")+rulesFor(viewDate).map(t=>{
+  const pauseNote=E.isPlanPause(viewDate)?`<div class="pause-banner">这一天标注为「${esc(E.pauseLabel(viewDate))}」。原定当天及之后的主任务已整体后移一天，已经打卡和验收过的记录都保留。</div>`:"";
+  document.getElementById("tasks").innerHTML=pauseNote+(old?`<div class="note" style="padding:8px 0">这一天在修订前，按旧规则的 7 项结算，仍可在补打卡期限内补记。</div>`:viewDate<REV2?`<div class="note" style="padding:8px 0">这一天在计划 v3.1 之前，按当时的 5 项结算。</div>`:"")+rulesFor(viewDate).filter(t=>!(t.id==="cc"&&E.isPlanPause(viewDate))).map(t=>{
     const ok=done(t,e,viewDate);
     const dis=(locked||!canWrite)?"disabled":"";
     const sd=subOf("d_"+viewDate);
@@ -910,12 +914,14 @@ function render(){
   document.getElementById("dbar").style.width=(req.length?Math.round(n/req.length*100):0)+"%";
   document.getElementById("dcount").textContent=`${n} / ${req.length} 已完成`;
   cb.className="combo"+(n===req.length&&!lv?"":" off");
-  cb.textContent=lv?"🛌 这天请假：不算全勤，也不打断连击":n===req.length?"🎯 全勤达成！额外 +15 金币":`应做 ${req.length} 项，已完成 ${n} 项；今日主任务验收后才算全勤`;
+  const needCC=req.some(t=>t.id==="cc");
+  cb.textContent=lv?"🛌 这天请假：不算全勤，也不打断连击":n===req.length?"🎯 全勤达成！额外 +15 金币":`应做 ${req.length} 项，已完成 ${n} 项${needCC?"；今日主任务验收后才算全勤":""}`;
   const lb=document.getElementById("leave");lb.textContent=lv?"取消请假":"这天请假";lb.disabled=locked||!canWrite;
 
   // weekly
   const w=Math.min(Math.max(wk,1),12), we=S.weekly[w]||{};
-  document.getElementById("wklabel").textContent=`第 ${w} 周 · ${W.t}（${W.d}）${W.boss?" · ⚔️ Boss 周，两关奖励翻倍，两关都过才算打败 Boss":""}${W.hol?" · 🎄 "+W.hol:""}`;
+  const wdates=(E.weekSpan(w).label||W.d);
+  document.getElementById("wklabel").textContent=`第 ${w} 周 · ${W.t}（${wdates}）${W.boss?" · ⚔️ Boss 周，两关奖励翻倍，两关都过才算打败 Boss":""}${W.hol?" · 🎄 "+W.hol:""}`;
   const desc={pub:W.v, swim:"本周游泳累计 ≥2500 米，并且去健身房 ≥2 次，两项都做到再点完成", review:"六行：做得好的 / 卡住的 / 下周改什么 / 如何更改 / 本周实际花了多少小时 / 三个模型谁做得好、谁出过错"+(W.boss?"。Boss 周加一问：这件作品值不值得做成一期视频或小产品":"")+(W.rq?"。本周复盘还要单独讨论："+W.rq.map((x,i)=>(i+1)+"）"+x).join(" "):"")};
   document.getElementById("weekly").innerHTML=weeklyFor(w).map(t=>{
     const coin=t.boss&&W.boss?t.coin*2:t.coin;
@@ -1068,7 +1074,7 @@ function buildExport(){
     o.bossDefeated=!!(WEEKS[w-1].boss&&V[w]&&VG[w]);
     if(Object.values(o).some(v=>v&&(v.done||v.submitted||(Array.isArray(v)&&v.length))))weeks[w]=o}
   return {schema:"quest12-checkins/v1",exportedAt:new Date().toISOString(),timezone:"Asia/Shanghai",
-    plan:{start:START,end:"2027-01-31",revisionDate:REV,version:PLAN_VERSION,
+    plan:{start:START,end:E.planEnd(),revisionDate:REV,version:PLAN_VERSION,
       rules:{revision2Date:REV2,daily:DAILY.map(t=>({id:t.id,name:t.name,kind:{t:"count",c:"check",v:"verify"}[t.kind],goal:t.goal||null,coin:t.coin,stat:t.stat,how:t.meta})),
         weekly:WEEKLY.map(t=>({id:t.id,name:t.name,coin:t.coin,bossCoin:t.boss?t.coin*2:t.coin,stat:t.stat,verify:t.who==="claude",optional:!!t.opt})),
         fullAttendanceBonus:15,streak7Bonus:60,extraCoin:EXTRA_COIN,levels:LEVELS,titles:TITLES,bossWeeks:[4,8,12]},
@@ -1144,13 +1150,34 @@ async function fetchPlan(){
   catch(e){planReady=false;loading("计划读不出来。联网后刷新一次就会存进手机，之后断网也能打开。")}
 }
 let lastPass=null;
+function adoptVerified(parsed){
+  if(!parsed||!parsed.ok||!parsed.items) return false;
+  VER=parsed.items;derive();
+  return true;
+}
+function keepLastVerified(manual, msg){
+  if(!VER||!Object.keys(VER).length){
+    const cached=E.loadVerifiedCache(localStorage);
+    if(cached) adoptVerified(cached);
+  }
+  if(manual) toast(msg);
+}
 async function fetchVerified(manual){
-  try{const d=await getJSON("verified.json");const parsed=E.parseVerified(d);const before=planReady?compute():null;if(!parsed.ok){if(manual)toast("网上的验收清单格式有问题，先仍用上次的");return;}VER=parsed.items;derive();
+  try{
+    const d=await getJSON("verified.json");
+    const parsed=E.parseVerified(d);
+    const before=planReady?compute():null;
+    if(!parsed.ok){
+      keepLastVerified(manual, "网上的验收清单格式有问题，仍用上次有效的记录，奖励不会因此清零");
+      return;
+    }
+    E.saveVerifiedCache(localStorage, {schema:d.schema, updatedAt:d.updatedAt||"", note:d.note||"", items:parsed.items});
+    adoptVerified(parsed);
     if(planReady){const after=compute();
       if(lastPass!==null&&before&&after.coins>before.coins)celebrate(before,`已验收，+${after.coins-before.coins} 🪙`);
       else{render();if(d.__stale)toast("连不上冒险岛网站，显示的是上次存下的验收清单（"+(d.updatedAt||"").slice(5,16).replace("T"," ")+"）。换个网络再点「刷新验收」");else if(manual)toast(d.updatedAt?"验收清单已更新到 "+d.updatedAt.slice(5,16).replace("T"," "):"已刷新")}}
     lastPass=after_();}
-  catch(e){if(manual)toast("没连上网，验收结果先用上次的")}
+  catch(e){keepLastVerified(manual, "没连上网，验收结果先用上次的")}
 }
 const after_=()=>planReady?compute().coins:0;
 /* ---------- 底部导航 ---------- */
@@ -1169,6 +1196,8 @@ document.querySelector(".tabbar").addEventListener("click",ev=>{const b=ev.targe
   if(E.loadSnapshot(localStorage)) setImportBanner("上次导入后还留着撤销快照。如果导入结果不对，可以点「撤销这次导入」。", true);
   loading("读取计划中…");
   await fetchPlan();
+  const cachedVerified=E.loadVerifiedCache(localStorage);
+  if(cachedVerified) adoptVerified(cachedVerified);
   await fetchVerified(false);
   if(planReady&&ensureP1())saveLocal();
   derive();if(planReady)render();

@@ -5,11 +5,15 @@
   "use strict";
 
   const E = {};
-  E.APP_VERSION = "preview-rebuild-20261127";
+  E.APP_VERSION = "preview-v2.1-20261127";
   E.STATE_VERSION = 2;
-  E.STORAGE_KEY = "quest-island-v1";
-  E.TAB_KEY = "quest-island-tab";
-  E.SNAPSHOT_KEY = "quest-island-rollback-v1";
+  /* 新版使用独立键，不得读取或改写旧站 quest-island-* 的 localStorage。
+     旧站进度只能由用户主动选择备份文件后导入。 */
+  E.STORAGE_KEY = "maoxian-dao-preview-v1";
+  E.TAB_KEY = "maoxian-dao-preview-tab";
+  E.SNAPSHOT_KEY = "maoxian-dao-preview-rollback-v1";
+  E.VERIFIED_CACHE_KEY = "maoxian-dao-preview-verified-v1";
+  E.OLD_SITE_KEYS = ["quest-island-v1", "quest-island-tab", "quest-island-rollback-v1"];
   E.BACKUP_SCHEMA = "quest-island-backup/v1";
   E.CHECKINS_SCHEMA = "quest12-checkins/v1";
   E.VERIFIED_SCHEMA = "quest-island-verified/v1";
@@ -17,6 +21,10 @@
   E.START = "2026-11-09";
   E.REV = "2026-11-11";
   E.REV2 = "2026-11-23";
+  E.PLAN_DAYS = 84;
+  E.PLAN_PAUSES = [
+    { date: "2026-11-27", label: "claude灾难日" }
+  ];
 
   E.OLD_DAILY = [
     {id:"fit",  ico:"💪", name:"晨练（旧规则）", kind:"t", goal:45, unit:"分钟", coin:20, stat:"体力", meta:"计时 · 满 45 分钟"},
@@ -32,12 +40,12 @@
     {id:"steps",ico:"👟", name:"12000 步", kind:"t", goal:12000, unit:"步", coin:15, stat:"体力", meta:"计数 · 以手机或手环为准，满 12000 才算"},
     {id:"diet", ico:"🥗", name:"控制饮食", kind:"c", coin:10, stat:"体力", meta:"打卡 · 按自己的饮食计划执行并记下"},
     {id:"eng",  ico:"🗣️", name:"ChatGPT 英语", kind:"c", coin:20, stat:"语言", meta:"打卡 · 固定流程：让 ChatGPT 扮演本周场景里的对方，英文对话 10 轮 → 让它列出你的 3 个错误 → 你把这 3 句改对后重说一遍；每周至少 5 天"},
-    {id:"cc",   ico:"🗝️", name:"今日主任务", kind:"v", coin:50, stat:"技术", meta:"验收 · 按下面「今天的任务」做，把证明发给 ChatGPT 或冴羽獠"}
+    {id:"cc",   ico:"🗝️", name:"今日主任务", kind:"v", coin:50, stat:"技术", meta:"验收 · 按下面「今天的任务」做，把证明发给 ChatGPT 做正式验收"}
   ];
   E.DAILY = [
     {id:"fit",  ico:"💪", name:"晨练：波比 + 力量", kind:"c", coin:20, stat:"体力", meta:"打卡 · 100 个简易波比 + 一组自重力量（俯卧撑 15、深蹲 20、平板支撑 45 秒、弓步每条腿 10），两项都做完；酸痛日可用 ≥1 小时健步走代替力量；去健身房的日子可用健身房训练代替"},
     E.DAILY_V2[1], E.DAILY_V2[2], E.DAILY_V2[3],
-    {id:"cc",   ico:"🗝️", name:"今日主任务", kind:"v", coin:50, stat:"技术", meta:"验收 · 每天从内容、产品、技术里安排一件，按下面「今天的任务」做，把证明发给 ChatGPT 或冴羽獠"},
+    {id:"cc",   ico:"🗝️", name:"今日主任务", kind:"v", coin:50, stat:"技术", meta:"验收 · 每天从内容、产品、技术里安排一件，按下面「今天的任务」做，把证明发给 ChatGPT 做正式验收"},
     {id:"str",  ico:"🧘", name:"睡前拉伸 20 分钟", kind:"c", coin:10, stat:"体力", meta:"打卡 · 睡前拉伸满 20 分钟"}
   ];
   E.LEGACY_EXTRA = [
@@ -131,6 +139,8 @@
   const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
   const EXTRA_ID_RE = /^E\d+$/;
   const STATUS_OK = { pending:1, fail:1, pass:1 };
+  const VERIFIED_KEY_RE = /^(d_\d{4}-\d{2}-\d{2}|w\d+_\w+|x_E\d+|t_\w+)$/;
+
 
   function isObj(v){ return !!v && typeof v === "object" && !Array.isArray(v); }
   function isStr(v){ return typeof v === "string"; }
@@ -152,7 +162,60 @@
     const p=s=>{const[y,m,d]=s.split("-").map(Number);return Date.UTC(y,m-1,d)};
     return Math.round((p(b)-p(a))/864e5);
   };
-  E.weekOf = function weekOf(s){ return Math.floor(E.diffDays(E.START,s)/7)+1; };
+  E.isPlanPause = function isPlanPause(day){
+    return E.PLAN_PAUSES.some(p => p.date === day);
+  };
+  E.pauseLabel = function pauseLabel(day){
+    const p = E.PLAN_PAUSES.find(x => x.date === day);
+    return p ? p.label : "";
+  };
+  E.pauseOffset = function pauseOffset(day){
+    let n = 0;
+    for (const p of E.PLAN_PAUSES) if (day > p.date) n++;
+    return n;
+  };
+  E.planDate = function planDate(day){
+    const n = E.pauseOffset(day);
+    return n ? E.addDays(day, -n) : day;
+  };
+  E.planEnd = function planEnd(){
+    return E.addDays(E.START, E.PLAN_DAYS - 1 + E.PLAN_PAUSES.length);
+  };
+  E.weekOf = function weekOf(s){
+    if (s > E.planEnd()) return 13;
+    const lookup = E.isPlanPause(s) ? s : E.planDate(s);
+    return Math.floor(E.diffDays(E.START, lookup)/7)+1;
+  };
+  E.dayTask = function dayTask(day, days){
+    if (E.isPlanPause(day)) return null;
+    const DAYS = days || (E._plan && E._plan.DAYS);
+    if (!DAYS) return null;
+    const w = E.weekOf(day);
+    if (w<1 || w>12) return null;
+    const pd = E.planDate(day);
+    const [y,m,d] = pd.split("-").map(Number);
+    return DAYS[w-1][(new Date(y, m-1, d).getDay()+6)%7];
+  };
+  E.weekSpan = function weekSpan(w){
+    const end = E.planEnd();
+    let first=null, last=null, pauses=[];
+    for (let d=E.START; d<=end; d=E.addDays(d,1)){
+      if (E.weekOf(d)===w){
+        if (!first) first=d;
+        last=d;
+        if (E.isPlanPause(d)) pauses.push(d);
+      }
+    }
+    const fmt = s => {
+      const parts=s.split("-");
+      return `${Number(parts[1])}/${parts[2]}`;
+    };
+    let label = first && last ? `${fmt(first)}–${fmt(last)}` : "";
+    if (pauses.length){
+      label += "（" + pauses.map(d => `${fmt(d)} ${E.pauseLabel(d)}`).join("、") + "）";
+    }
+    return { start:first, end:last, pauses, label };
+  };
   E.fmtDate = function fmtDate(s){
     const[y,m,d]=s.split("-").map(Number);
     const w="日一二三四五六"[new Date(y,m-1,d).getDay()];
@@ -204,17 +267,27 @@
   };
 
   E.parseVerified = function parseVerified(doc){
-    if(!isObj(doc)) return { ok:false, errors:["验收清单不是有效的对象"] };
-    const items = isObj(doc.items) ? doc.items : {};
+    const fail = function(errors){
+      return { ok:false, errors:errors, items:null, maps: emptyMaps(), updatedAt:"", note:"", schema:"" };
+    };
+    if(!isObj(doc)) return fail(["验收清单不是有效的对象"]);
+    if(doc.schema !== E.VERIFIED_SCHEMA) return fail(["验收清单缺少或不匹配 schema（需要 "+E.VERIFIED_SCHEMA+"）"]);
+    if(!Object.prototype.hasOwnProperty.call(doc, "items") || !isObj(doc.items)){
+      return fail(["验收清单缺少 items，或 items 不是对象"]);
+    }
+    const items = doc.items;
+    const keys = Object.keys(items);
+    if(!keys.length) return fail(["验收清单的 items 是空的"]);
     const errors = [];
     for(const [k,v] of Object.entries(items)){
-      if(!isStr(k) || !k) errors.push("验收编号无效");
+      if(!isStr(k) || !VERIFIED_KEY_RE.test(k)) errors.push("验收编号「"+k+"」无效");
       if(!isObj(v)) { errors.push("验收条目「"+k+"」格式不对"); continue; }
-      const st = v.status;
-      if(st!=null && !STATUS_OK[st]) errors.push("验收条目「"+k+"」的状态不是 pending、fail 或 pass");
+      if(!STATUS_OK[v.status]) errors.push("验收条目「"+k+"」缺少状态，或状态不是 pending、fail 或 pass");
+      if(!isStr(v.reply)) errors.push("验收条目「"+k+"」缺少结论");
+      if(v.at != null && !(isNum(v.at) || isStr(v.at))) errors.push("验收条目「"+k+"」的时间格式不对");
     }
-    if(errors.length) return { ok:false, errors, items:{}, maps: emptyMaps(), updatedAt:doc.updatedAt||"", note:doc.note||"" };
-    return { ok:true, errors:[], items, maps: E.deriveVerifiedMaps(items), updatedAt:doc.updatedAt||"", note:doc.note||"", schema:doc.schema||"" };
+    if(errors.length) return fail(errors);
+    return { ok:true, errors:[], items, maps: E.deriveVerifiedMaps(items), updatedAt:doc.updatedAt||"", note:doc.note||"", schema:doc.schema };
   };
 
   function emptyMaps(){ return { V:{}, VG:{}, VD:{}, VM:{}, VE:{}, VT:{} }; }
@@ -294,6 +367,7 @@
   };
 
   E.required = function required(t, day, log){
+    if(E.isPlanPause(day) && t.id==="cc") return false;
     if(day>=E.REV && t.id==="eng" && !((log||{})[day]||{}).eng && E.engDaysInWeek(day, day, log)>=5) return false;
     return true;
   };
@@ -684,15 +758,51 @@
     } catch(e){ return false; }
   };
 
-  /* 导入：先完整校验，再快照，再整体替换。成功或失败都不会部分写入。 */
+  E.saveVerifiedCache = function saveVerifiedCache(storage, doc){
+    if(!storage) return false;
+    const parsed = E.parseVerified(doc);
+    if(!parsed.ok) return false;
+    try {
+      storage.setItem(E.VERIFIED_CACHE_KEY, JSON.stringify({
+        schema: E.VERIFIED_SCHEMA,
+        savedAt: Date.now(),
+        doc: { schema:doc.schema, updatedAt:doc.updatedAt||"", note:doc.note||"", items:parsed.items }
+      }));
+      return true;
+    } catch(e){ return false; }
+  };
+
+  E.loadVerifiedCache = function loadVerifiedCache(storage){
+    if(!storage) return null;
+    try {
+      const raw = storage.getItem(E.VERIFIED_CACHE_KEY);
+      if(!raw) return null;
+      const s = JSON.parse(raw);
+      if(!isObj(s) || !isObj(s.doc)) return null;
+      const parsed = E.parseVerified(s.doc);
+      return parsed.ok ? parsed : null;
+    } catch(e){ return null; }
+  };
+
+  /* 导入：先完整校验，必须先成功保存完整快照，再整体替换。快照失败则立即中止，原存档不变。 */
   E.applyImport = function applyImport(storage, fileObj, currentLocal){
     const migrated = E.migrateBackup(fileObj);
     if(!migrated.ok) return { ok:false, errors:migrated.errors, schema:migrated.schema, label:migrated.label };
     const snap = E.takeSnapshot(currentLocal, { sourceSchema: migrated.schema, label:"导入前快照" });
     const savedSnap = E.snapshotToStorage(storage, snap);
+    const loadedSnap = savedSnap ? E.loadSnapshot(storage) : null;
+    if(!savedSnap || !loadedSnap || !loadedSnap.previous){
+      return {
+        ok:false,
+        errors:["没能保存完整的导入前快照，导入已中止。原有存档没有改动。可能是存储空间不足。"],
+        schema:migrated.schema,
+        label:migrated.label,
+        snapshotSaved:false
+      };
+    }
     const written = E.writeLocalToStorage(storage, migrated.state);
     if(!written){
-      return { ok:false, errors:["校验通过，但没能写到这台设备。可能是无痕模式或存储已满。本次导入没有改进度。"], schema:migrated.schema, label:migrated.label, rolledBack:false };
+      return { ok:false, errors:["校验通过，快照已保存，但没能写到这台设备。可能是无痕模式或存储已满。本次导入没有改进度。"], schema:migrated.schema, label:migrated.label, rolledBack:false, snapshotSaved:true };
     }
     return {
       ok:true,
@@ -703,7 +813,7 @@
       incompatibilities: migrated.incompatibilities||[],
       state: migrated.state,
       refund: migrated.refund||0,
-      snapshotSaved: savedSnap
+      snapshotSaved: true
     };
   };
 

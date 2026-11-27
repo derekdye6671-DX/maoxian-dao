@@ -1,8 +1,11 @@
-// 冒险岛离线缓存：页面和图标先用缓存；计划和验收清单先联网取最新，断网时用上次的
-const CACHE = "maoxian-dao-preview-rebuild-20261127";
-const SHELL = ["./", "index.html", "js/island-engine.js", "manifest.webmanifest", "icons/icon-192-v2.png", "icons/icon-512-v2.png", "icons/apple-touch-icon-v2.png", "plan.json", "verified.json"];
+// 冒险岛预览版离线缓存：只管理 maoxian-dao-preview- 命名空间，不得删除旧站 quest-island 的缓存
+importScripts("js/cache-policy.js");
+const CACHE = "maoxian-dao-preview-v2.1-20261127";
+const SHELL = ["./", "index.html", "js/island-engine.js", "js/cache-policy.js", "manifest.webmanifest", "icons/icon-192-v2.png", "icons/icon-512-v2.png", "icons/apple-touch-icon-v2.png", "plan.json", "verified.json"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
-self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener("activate", e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(MaoxianDaoCachePolicy.cachesToDelete(ks, CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
 self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;

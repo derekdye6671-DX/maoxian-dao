@@ -12,6 +12,7 @@ const raw = name => readFileSync(join(__dir, "fixtures", name), "utf8");
 
 const require = createRequire(import.meta.url);
 const Engine = require(join(root, "js/island-engine.js"));
+const CachePolicy = require(join(root, "js/cache-policy.js"));
 const plan = JSON.parse(readFileSync(join(root, "plan.json"), "utf8"));
 Engine.setPlan(plan);
 
@@ -199,6 +200,145 @@ console.log("7. plan.json 仍是 12 周，来自 36 周总计划但不扩展玩�
   ok("计划是 12 周", plan.WEEKS && plan.WEEKS.length===12);
   ok("注明来源是 36 周总计划", plan.fromPlan === "36周总计划v3.1");
   ok("第 2 周学习任务仍是 Claude Code 上手", plan.WEEKS[1].t === "Claude Code 上手");
+}
+
+console.log("8. 预览把 11/27 标注为 claude灾难日，并把之后的计划后移一天");
+{
+  Engine.setPlan(plan);
+  ok("11/27 是暂停日", Engine.isPlanPause("2026-11-27") === true);
+  eq("暂停日标签", Engine.pauseLabel("2026-11-27"), "claude灾难日");
+  ok("暂停日没有当日主任务", Engine.dayTask("2026-11-27", plan.DAYS) === null);
+  const moved = Engine.dayTask("2026-11-28", plan.DAYS);
+  ok("11/28 接到原 11/27 的周五任务", !!(moved && String(moved.t).includes("素材清单")));
+  const thu = Engine.dayTask("2026-11-26", plan.DAYS);
+  ok("11/26 的任务保持不变", !!(thu && String(thu.t).includes("P1")));
+  eq("11/09 仍在第 1 周", Engine.weekOf("2026-11-09"), 1);
+  eq("11/26 仍在第 3 周", Engine.weekOf("2026-11-26"), 3);
+  eq("11/27 仍显示为第 3 周暂停日", Engine.weekOf("2026-11-27"), 3);
+  eq("11/28 仍算第 3 周", Engine.weekOf("2026-11-28"), 3);
+  eq("11/30 仍算第 3 周", Engine.weekOf("2026-11-30"), 3);
+  eq("12/01 进入第 4 周", Engine.weekOf("2026-12-01"), 4);
+  eq("结束日延到 2027-02-01", Engine.planEnd(), "2027-02-01");
+  eq("终章最后一天是 2027-02-01", Engine.weekOf("2027-02-01"), 12);
+  eq("结束后的下一天不再算第 12 周", Engine.weekOf("2027-02-02"), 13);
+  ok("暂停日不要求今日主任务", Engine.required({id:"cc", kind:"v"}, "2026-11-27", {}) === false);
+  ok("普通日仍要求今日主任务", Engine.required({id:"cc", kind:"v"}, "2026-11-26", {}) === true);
+  const s3 = Engine.weekSpan(3);
+  ok("第 3 周日期含灾难日标注", !!(s3.label.includes("11/23") && s3.label.includes("11/30") && s3.label.includes("claude灾难日")));
+  eq("第 2 周日期不变", Engine.weekSpan(2).label, "11/16–11/22");
+}
+
+console.log("9. 新旧本机存档键隔离，不自动读写旧站键");
+{
+  ok("进度键是独立的", Engine.STORAGE_KEY === "maoxian-dao-preview-v1");
+  ok("导航键是独立的", Engine.TAB_KEY === "maoxian-dao-preview-tab");
+  ok("撤销快照键是独立的", Engine.SNAPSHOT_KEY === "maoxian-dao-preview-rollback-v1");
+  ok("验收缓存键是独立的", Engine.VERIFIED_CACHE_KEY === "maoxian-dao-preview-verified-v1");
+  const storage = memoryStorage();
+  const oldProgress = JSON.stringify({secret:"old-site-should-stay"});
+  storage.setItem("quest-island-v1", oldProgress);
+  storage.setItem("quest-island-tab", "today");
+  storage.setItem("quest-island-rollback-v1", JSON.stringify({keep:true}));
+  const read = Engine.readLocalFromStorage(storage);
+  ok("读取新版存档时旧键仍在", storage.getItem("quest-island-v1") === oldProgress);
+  ok("空的新键不会把旧站进度当成新版进度", !read.state.log || !Object.keys(read.state.log).length);
+  const local = Engine.emptyLocal();
+  local.log["2026-11-09"] = { steps:12000, fit:50 };
+  ok("写入新版存档成功", Engine.writeLocalToStorage(storage, local) === true);
+  ok("写入后旧站进度键一字未改", storage.getItem("quest-island-v1") === oldProgress);
+  ok("写入后旧站导航键未改", storage.getItem("quest-island-tab") === "today");
+  ok("新进度写在独立键里", !!storage.getItem("maoxian-dao-preview-v1"));
+  const imported = Engine.applyImport(storage, fx("backup-v1-ok.json"), local);
+  ok("导入成功", imported.ok, (imported.errors||[]).join("; "));
+  ok("导入后旧站进度键仍一字未改", storage.getItem("quest-island-v1") === oldProgress);
+  ok("导入快照写在新键", !!storage.getItem("maoxian-dao-preview-rollback-v1"));
+  ok("导入未写入旧站回滚键", storage.getItem("quest-island-rollback-v1") === JSON.stringify({keep:true}));
+}
+
+console.log("10. 新版激活只清理 preview 前缀缓存，不删除旧站缓存");
+{
+  const current = "maoxian-dao-preview-v2.1-20261127";
+  const keys = [
+    "quest-island",
+    "quest-island-v1",
+    "quest-island-pwa-20261126",
+    "maoxian-dao",
+    "maoxian-dao-preview-rebuild-20261127",
+    "maoxian-dao-preview-v2.1-20261127",
+    "other-app-cache"
+  ];
+  const del = CachePolicy.cachesToDelete(keys, current);
+  ok("会清理新版自己的旧缓存", del.includes("maoxian-dao-preview-rebuild-20261127"));
+  ok("不会清理当前新版缓存", !del.includes(current));
+  ok("不会删除名为 quest-island 的缓存", !del.includes("quest-island") && !del.includes("quest-island-v1") && !del.includes("quest-island-pwa-20261126"));
+  ok("不会删除无 preview 前缀的其他缓存", !del.includes("maoxian-dao") && !del.includes("other-app-cache"));
+  eq("实际只会删 1 个旧预览缓存", del.length, 1);
+}
+
+console.log("11. 快照保存失败必须中止导入，原存档不变");
+{
+  const before = Engine.emptyLocal();
+  before.log["2026-11-20"] = { steps:12000, diet:true, eng:true, fit:true, str:true };
+  const storage = memoryStorage();
+  Engine.writeLocalToStorage(storage, before);
+  const rawBefore = storage.getItem(Engine.STORAGE_KEY);
+  const quota = {
+    getItem: k => storage.getItem(k),
+    setItem: (k, v) => {
+      if (k === Engine.SNAPSHOT_KEY) {
+        const err = new Error("QuotaExceededError");
+        err.name = "QuotaExceededError";
+        throw err;
+      }
+      storage.setItem(k, v);
+    },
+    removeItem: k => storage.removeItem(k)
+  };
+  const imported = Engine.applyImport(quota, fx("backup-v1-ok.json"), before);
+  ok("存储空间不足时导入失败", imported.ok === false);
+  ok("失败原因提到快照或存储", (imported.errors||[]).join("").includes("快照") || (imported.errors||[]).join("").includes("存储"));
+  eq("原存档保持不变", storage.getItem(Engine.STORAGE_KEY), rawBefore);
+  ok("没有留下不完整快照", storage.getItem(Engine.SNAPSHOT_KEY) == null);
+  ok("快照标记为未保存", imported.snapshotSaved === false);
+
+  const failWriteSnap = {
+    getItem: k => storage.getItem(k),
+    setItem: (k, v) => {
+      if (k === Engine.SNAPSHOT_KEY) return; // 假装写入成功但实际没写进去
+      storage.setItem(k, v);
+    },
+    removeItem: k => storage.removeItem(k)
+  };
+  const imported2 = Engine.applyImport(failWriteSnap, fx("backup-v1-ok.json"), before);
+  ok("快照写入后读不回来时也中止导入", imported2.ok === false);
+  eq("快照读回失败时原存档仍不变", storage.getItem(Engine.STORAGE_KEY), rawBefore);
+}
+
+console.log("12. verified.json 必须带 schema 和非空 items，损坏时保留上次有效记录");
+{
+  const good = fx("verified-mixed.json");
+  const okp = Engine.parseVerified(good);
+  ok("合法清单通过", okp.ok);
+  ok("缺 schema 被拒绝", Engine.parseVerified({ items: good.items }).ok === false);
+  ok("错误 schema 被拒绝", Engine.parseVerified({ schema:"wrong", items: good.items }).ok === false);
+  ok("缺少 items 被拒绝", Engine.parseVerified({ schema: Engine.VERIFIED_SCHEMA }).ok === false);
+  ok("items 为空对象被拒绝", Engine.parseVerified({ schema: Engine.VERIFIED_SCHEMA, items: {} }).ok === false);
+  ok("items 是数组被拒绝", Engine.parseVerified({ schema: Engine.VERIFIED_SCHEMA, items: [] }).ok === false);
+  ok("非法编号被拒绝", Engine.parseVerified({ schema: Engine.VERIFIED_SCHEMA, items: { "foo": { status:"pass", reply:"x" } } }).ok === false);
+  ok("缺少状态被拒绝", Engine.parseVerified({ schema: Engine.VERIFIED_SCHEMA, items: { "d_2026-11-09": { reply:"x" } } }).ok === false);
+  ok("缺少结论被拒绝", Engine.parseVerified({ schema: Engine.VERIFIED_SCHEMA, items: { "d_2026-11-09": { status:"pass" } } }).ok === false);
+  const storage = memoryStorage();
+  ok("成功清单写入上次有效缓存", Engine.saveVerifiedCache(storage, good) === true);
+  const cached = Engine.loadVerifiedCache(storage);
+  ok("能读回上次有效验收", !!(cached && cached.ok && cached.items["d_2026-11-09"]));
+  const rGood = Engine.compute({ local: Engine.emptyLocal(), verifiedItems: cached.items, plan, today:"2026-11-27" });
+  const rEmpty = Engine.compute({ local: Engine.emptyLocal(), verifiedItems: {}, plan, today:"2026-11-27" });
+  ok("有效验收会计算出奖励", rGood.earned > 0);
+  ok("空验收不应让已有奖励还在（对照）", rEmpty.earned === 0 || rEmpty.earned < rGood.earned);
+  ok("损坏清单解析失败后缓存仍在", Engine.parseVerified({ schema: Engine.VERIFIED_SCHEMA, items: { bad: { status:"pass" } } }).ok === false && !!Engine.loadVerifiedCache(storage));
+  const still = Engine.loadVerifiedCache(storage);
+  const rKeep = Engine.compute({ local: Engine.emptyLocal(), verifiedItems: still.items, plan, today:"2026-11-27" });
+  eq("损坏文件不会把上次有效奖励清零", rKeep.earned, rGood.earned);
 }
 
 if (failed) {
