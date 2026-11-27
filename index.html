@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>冒险岛</title>
 <meta name="description" content="十二周冒险岛预览重建版：每日打卡、任务验收、金币和等级。正式版仍在旧站。">
-<meta name="app-version" content="preview-v2.1.1-20261128">
+<meta name="app-version" content="preview-v2.1.2-20261128">
 <meta name="theme-color" content="#F3F7F3">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192-v2.png">
@@ -398,14 +398,17 @@ summary{cursor:pointer;min-width:44px;min-height:44px;align-content:center}
 .tools .tbtn,#undoImportBtn{flex:1 1 140px;justify-content:center;text-align:center}
 #undoImportBtn{font:inherit;font-size:14px;font-weight:600;border:1.5px solid var(--danger);color:var(--danger);background:var(--panel);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer}
 #importResult{margin-top:10px;white-space:pre-wrap}
+.tools .tbtn:disabled{opacity:.55;cursor:not-allowed}
+#exportHint{margin:8px 0 0;font-size:13px;line-height:1.55;color:var(--muted)}
+#exportHint[hidden]{display:none!important}
 </style>
 
 <div class="wrap">
-  <div class="preview-banner" role="status">这是预览重建版 V2.1.1，用来验证新架构和数据迁移，还不是正式版。正式打卡仍请先以旧站为准。新旧网页虽然同域，但本机存档已隔离；离线缓存目前是新版保护旧版的单向隔离。要把旧进度带过来，请在旧站点「备份到文件」，再在这里手动选择该文件导入。日常打卡只存在这台手机里，不需要任何 AI 在线。本预览仍是 12 周玩法；36 周总计划是这份 12 周计划的来源文档，没有做成 36 周游戏关卡。</div>
+  <div class="preview-banner" role="status">这是预览重建版 V2.1.2，用来验证新架构和数据迁移，还不是正式版。正式打卡仍请先以旧站为准。新旧网页虽然同域，但本机存档已隔离；离线缓存目前是新版保护旧版的单向隔离。要把旧进度带过来，请在旧站点「备份到文件」，再在这里手动选择该文件导入。日常打卡只存在这台手机里，不需要任何 AI 在线。本预览仍是 12 周玩法；36 周总计划是这份 12 周计划的来源文档，没有做成 36 周游戏关卡。</div>
   <div class="verified-banner" id="verifiedBanner" hidden role="status"></div>
   <header class="top">
     <div>
-      <div class="heading-row"><h1>十二周冒险岛 <span class="preview-tag">预览 V2.1.1</span></h1><button class="chip exp" id="refresh" aria-label="刷新验收结果">🔄 刷新验收</button></div>
+      <div class="heading-row"><h1>十二周冒险岛 <span class="preview-tag">预览 V2.1.2</span></h1><button class="chip exp" id="refresh" aria-label="刷新验收结果">🔄 刷新验收</button></div>
       <div class="sub" id="subline">2026.11.09 – 2027.02.01 · 用 Claude Code、ChatGPT、Gemini、Grok Bot 和 GitHub 做出以前做不到的事<span id="planver"></span></div>
     </div>
     <div class="wallet">
@@ -481,7 +484,7 @@ summary{cursor:pointer;min-width:44px;min-height:44px;align-content:center}
 
   <section class="panel" data-tab="me">
     <h2>数据与同步</h2>
-    <p class="note" style="margin:0 0 12px">这是预览版。打卡、衣橱、已花金币只存在这台设备的浏览器里（独立键 maoxian-dao-preview-v1），导入时也不会上传到任何服务器，更不会去读或改旧站的本地存档。换手机或清理浏览器之前，先点「备份」。要把旧站进度同步过来，只能由你自己选择备份文件后导入。正式验收结果存在网上，点「刷新验收」就能拿到；如果网上的清单格式有问题但本机有上次有效记录，会继续用缓存并标明来源；若首次使用且没有任何有效缓存，会显示验收数据不可用，不会把空清单算成正式结果，也不会把不完整的金币、经验或等级显示成最终数值。导入前会先完整检查文件，并必须先成功保存撤销快照，失败则中止、原存档不动。导入后可以用「撤销这次导入」回到导入前的状态。</p>
+    <p class="note" style="margin:0 0 12px">这是预览版。打卡、衣橱、已花金币只存在这台设备的浏览器里（独立键 maoxian-dao-preview-v1），导入时也不会上传到任何服务器，更不会去读或改旧站的本地存档。换手机或清理浏览器之前，先点「备份」。要把旧站进度同步过来，只能由你自己选择备份文件后导入。正式验收结果存在网上，点「刷新验收」就能拿到；如果网上的清单格式有问题但本机有上次有效记录，会继续用缓存并标明来源；若首次使用且没有任何有效缓存，会显示验收数据不可用，不会把空清单算成正式结果，也不会把不完整的金币、经验或等级显示成最终数值。断网时如果只读到 Service Worker 里的过期验收清单，不会把它当成网上最新记录，也不会用它覆盖本机更新的有效缓存。验收数据不可用时，暂时不能「导出给 Grok」，但「备份到文件」仍可用。导入前会先完整检查文件，并必须先成功保存撤销快照，失败则中止、原存档不动。导入后可以用「撤销这次导入」回到导入前的状态。</p>
     <div class="tools">
       <button class="tbtn" id="backupBtn">💾 备份到文件</button>
       <label class="tbtn" for="restoreFile">📂 导入备份</label>
@@ -489,6 +492,7 @@ summary{cursor:pointer;min-width:44px;min-height:44px;align-content:center}
       <button class="tbtn" id="exportBtn">⬇ 导出给 Grok</button>
       <button type="button" id="undoImportBtn" hidden>↩ 撤销这次导入</button>
     </div>
+    <p class="note" id="exportHint" hidden>验收数据不可用时，暂时不能「导出给 Grok」，以免把未知的验收状态写成未完成。本机打卡仍可点「备份到文件」。</p>
     <div class="import-banner" id="importBanner" hidden></div>
   </section>
 
@@ -873,20 +877,34 @@ function renderTmp(){
 }
 document.getElementById("tType").addEventListener("change",ev=>{document.getElementById("tGoalRow").hidden=ev.target.value!=="t"});
 
+function setExportAvailability(){
+  const allow=E.canExportCheckins(verifiedState);
+  const btn=document.getElementById("exportBtn");
+  const hint=document.getElementById("exportHint");
+  if(btn){
+    btn.disabled=!allow;
+    btn.setAttribute("aria-disabled", allow?"false":"true");
+    btn.title=allow?"":"验收数据不可用时，暂时不能导出给 Grok。请先刷新验收，或改用「备份到文件」。";
+  }
+  if(hint) hint.hidden=allow;
+}
 function setVerifiedBanner(){
   const el=document.getElementById("verifiedBanner");
-  if(!el)return;
-  if(!verifiedState || verifiedState.status===E.VERIFIED_STATUS.REMOTE){
-    el.hidden=true;el.innerHTML="";el.className="verified-banner";return;
+  if(el){
+    if(!verifiedState || verifiedState.status===E.VERIFIED_STATUS.REMOTE){
+      el.hidden=true;el.innerHTML="";el.className="verified-banner";
+    }else{
+      el.hidden=false;
+      if(verifiedState.status===E.VERIFIED_STATUS.CACHE){
+        el.className="verified-banner cache";
+        el.textContent=verifiedState.sourceLabel||"验收结果来自本机上次有效缓存（网上清单暂时不可用）";
+      }else{
+        el.className="verified-banner unavailable";
+        el.textContent=(verifiedState.sourceLabel||"验收数据不可用")+"。"+(verifiedState.message||"金币、经验和等级暂不作为最终结果显示。");
+      }
+    }
   }
-  el.hidden=false;
-  if(verifiedState.status===E.VERIFIED_STATUS.CACHE){
-    el.className="verified-banner cache";
-    el.textContent=verifiedState.sourceLabel||"验收结果来自本机上次有效缓存（网上清单暂时不可用）";
-  }else{
-    el.className="verified-banner unavailable";
-    el.textContent=(verifiedState.sourceLabel||"验收数据不可用")+"。"+(verifiedState.message||"金币、经验和等级暂不作为最终结果显示。");
-  }
+  setExportAvailability();
 }
 function render(){
   const ready=rewardsReady();
@@ -1111,7 +1129,7 @@ document.addEventListener("change",ev=>{
 
 /* ---------- 导出给 Grok 版（格式 quest12-checkins/v1，和原冒险岛一样） ---------- */
 function buildExport(){
-  const ready=rewardsReady();
+  const ready=E.canExportCheckins(verifiedState);
   const c=ready?compute():null, days={};
   const allDays=[...new Set([...Object.keys(S.log),...Object.keys(VD)])].sort();
   for(const d of allDays){const e=S.log[d]||{}, rules=rulesFor(d);
@@ -1125,7 +1143,7 @@ function buildExport(){
     o.extra=(S.extra[w]||[]).map(id=>({id,title:extraOf(id)?.t||"",submitted:!!subOf("x_"+id),verified:VE[id]||null,done:!!VE[id]}));
     o.bossDefeated=!!(WEEKS[w-1].boss&&V[w]&&VG[w]);
     if(Object.values(o).some(v=>v&&(v.done||v.submitted||(Array.isArray(v)&&v.length))))weeks[w]=o}
-  return {schema:"quest12-checkins/v1",exportedAt:new Date().toISOString(),timezone:"Asia/Shanghai",
+  const out={schema:"quest12-checkins/v1",exportedAt:new Date().toISOString(),timezone:"Asia/Shanghai",
     plan:{start:START,end:E.planEnd(),revisionDate:REV,version:PLAN_VERSION,
       rules:{revision2Date:REV2,daily:DAILY.map(t=>({id:t.id,name:t.name,kind:{t:"count",c:"check",v:"verify"}[t.kind],goal:t.goal||null,coin:t.coin,stat:t.stat,how:t.meta})),
         weekly:WEEKLY.map(t=>({id:t.id,name:t.name,coin:t.coin,bossCoin:t.boss?t.coin*2:t.coin,stat:t.stat,verify:t.who==="claude",optional:!!t.opt})),
@@ -1136,12 +1154,18 @@ function buildExport(){
     verifiedAvailability:{status:verifiedState.status,available:!!(verifiedState.available),trusted:!!(verifiedState.trusted),sourceLabel:verifiedState.sourceLabel||""},
     totals:c?{coins:c.coins,xp:c.xp,spent:S.spent,level:c.lv,title:TITLES[c.lv-1],streak:c.streak,maxStreak:c.maxRun,stats:c.stats,cards:c.cards,bossWeeks:c.bossW,trusted:true}:{coins:null,xp:null,spent:S.spent,level:null,title:null,streak:null,maxStreak:null,stats:null,cards:null,bossWeeks:null,trusted:false,unavailableReason:"验收数据不可用"},
     wardrobe:{owned:S.owned,current:S.look},days,weeks};
+  return E.protectCheckinsExportFields(out, verifiedState);
 }
 function download(name,obj){
   const blob=new Blob([JSON.stringify(obj,null,2)],{type:"application/json"});const a=document.createElement("a");
   a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
 }
-document.getElementById("exportBtn").addEventListener("click",()=>{if(!planReady)return;download("quest12-checkins.json",buildExport());toast("已导出 quest12-checkins.json，发给 Grok 版导入")});
+document.getElementById("exportBtn").addEventListener("click",()=>{
+  if(!planReady)return;
+  if(!E.canExportCheckins(verifiedState)){toast("验收数据不可用，暂时不能导出给 Grok。本机打卡请用「备份到文件」。");return;}
+  download("quest12-checkins.json",buildExport());
+  toast("已导出 quest12-checkins.json，发给 Grok 版导入");
+});
 document.getElementById("backupBtn").addEventListener("click",()=>{download("冒险岛备份-"+todayStr()+".json",E.makeBackupFile(currentLocal()));toast("已导出备份文件，换手机时导入它")});
 function setImportBanner(html,canUndo){
   const el=document.getElementById("importBanner");
@@ -1214,11 +1238,10 @@ async function fetchVerified(manual){
   const memory=currentVerifiedMemory();
   try{
     const d=await getJSON("verified.json");
+    const stale=!!d.__stale;
     const before=planReady&&rewardsReady()?compute():null;
-    const state=E.resolveVerifiedLoad({ remoteDoc:d, cached, memory });
-    if(state.status===E.VERIFIED_STATUS.REMOTE){
-      E.saveVerifiedCache(localStorage, {schema:d.schema, updatedAt:d.updatedAt||"", note:d.note||"", items:state.items});
-    }
+    const fetched=E.applyVerifiedFetch(localStorage, { remoteDoc:d, stale, cached, memory });
+    const state=fetched.state;
     applyVerifiedState(state);
     if(planReady){
       if(state.available){
@@ -1226,9 +1249,8 @@ async function fetchVerified(manual){
         if(lastPass!==null&&before&&after.coins>before.coins)celebrate(before,`已验收，+${after.coins-before.coins} 🪙`);
         else{
           render();
-          if(d.__stale && state.status===E.VERIFIED_STATUS.REMOTE) toast("连不上冒险岛网站，显示的是上次存下的验收清单（"+(d.updatedAt||"").slice(5,16).replace("T"," ")+"）。换个网络再点「刷新验收」");
-          else if(manual && state.status===E.VERIFIED_STATUS.REMOTE) toast(d.updatedAt?"验收清单已更新到 "+d.updatedAt.slice(5,16).replace("T"," "):"已刷新");
-          else if(manual && state.status===E.VERIFIED_STATUS.CACHE) toast(state.message||state.sourceLabel);
+          if(manual && state.status===E.VERIFIED_STATUS.REMOTE) toast(d.updatedAt?"验收清单已更新到 "+d.updatedAt.slice(5,16).replace("T"," "):"已刷新");
+          else if(state.status===E.VERIFIED_STATUS.CACHE && (manual || stale)) toast(state.message||state.sourceLabel);
         }
       }else{
         render();

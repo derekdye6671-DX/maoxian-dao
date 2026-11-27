@@ -5,7 +5,7 @@
   "use strict";
 
   const E = {};
-  E.APP_VERSION = "preview-v2.1.1-20261128";
+  E.APP_VERSION = "preview-v2.1.2-20261128";
   E.STATE_VERSION = 2;
   /* 新版使用独立键，不得读取或改写旧站 quest-island-* 的 localStorage。
      旧站进度只能由用户主动选择备份文件后导入。 */
@@ -772,15 +772,21 @@
     } catch(e){ return false; }
   };
 
-  E.saveVerifiedCache = function saveVerifiedCache(storage, doc){
+  E.saveVerifiedCache = function saveVerifiedCache(storage, doc, opts){
     if(!storage) return false;
     const parsed = E.parseVerified(doc);
     if(!parsed.ok) return false;
+    opts = opts || {};
+    if(opts.stale) return false;
+    if(!opts.fromRemote){
+      const existing = E.loadVerifiedCache(storage);
+      if(existing && E.compareVerifiedFreshness(existing, parsed) > 0) return false;
+    }
     try {
       storage.setItem(E.VERIFIED_CACHE_KEY, JSON.stringify({
         schema: E.VERIFIED_SCHEMA,
         savedAt: Date.now(),
-        doc: { schema:doc.schema, updatedAt:doc.updatedAt||"", note:doc.note||"", items:parsed.items }
+        doc: { schema:doc.schema, updatedAt:doc.updatedAt||parsed.updatedAt||"", note:doc.note||parsed.note||"", items:parsed.items }
       }));
       return true;
     } catch(e){ return false; }
@@ -804,17 +810,105 @@
     return !!(parsed && parsed.ok && isObj(parsed.items) && Object.keys(parsed.items).length);
   }
 
-  /* 根据远端结果和本机上次有效缓存，决定验收数据是否可用。空对象不能当成正式验收。 */
+  /* 把清单的 updatedAt 或条目 at 解析成毫秒时间戳。无法解析则返回 null。 */
+  E.parseVerifiedTime = function parseVerifiedTime(value){
+    if(value==null || value==="") return null;
+    if(typeof value==="number" && isFinite(value)) return value;
+    if(typeof value==="string"){
+      const t = Date.parse(value);
+      return isFinite(t) ? t : null;
+    }
+    return null;
+  };
+
+  E.verifiedPassKeys = function verifiedPassKeys(items){
+    if(!isObj(items)) return [];
+    return Object.keys(items).filter(k => items[k] && items[k].status==="pass").sort();
+  };
+
+  /* 供比较用的新旧依据：根级 updatedAt、pass 编号集合、条目 at 的最大值。 */
+  E.verifiedFreshness = function verifiedFreshness(parsed){
+    if(!validVerified(parsed)) return null;
+    const items = parsed.items;
+    const passKeys = E.verifiedPassKeys(items);
+    let maxAt = null;
+    for(const v of Object.values(items)){
+      const t = E.parseVerifiedTime(v && v.at);
+      if(t!=null && (maxAt==null || t>maxAt)) maxAt = t;
+    }
+    return {
+      updatedAt: parsed.updatedAt || "",
+      updatedAtMs: E.parseVerifiedTime(parsed.updatedAt),
+      passKeys: passKeys,
+      passCount: passKeys.length,
+      itemCount: Object.keys(items).length,
+      maxAt: maxAt
+    };
+  };
+
+  /* 返回 1 表示 a 更新，-1 表示 b 更新，0 表示无法判定或相同。
+     规则：先比较根级 updatedAt；若一方无法解析则另一方优先；
+     时间相同或都无法解析时，若一方的 pass 集合是另一方的真超集，则超集更新；
+     再比较条目 at 的最大值。互有对方没有的 pass 时，不靠条目数判断。 */
+  E.compareVerifiedFreshness = function compareVerifiedFreshness(a, b){
+    const fa = E.verifiedFreshness(a);
+    const fb = E.verifiedFreshness(b);
+    if(!fa && !fb) return 0;
+    if(!fa) return -1;
+    if(!fb) return 1;
+    if(fa.updatedAtMs!=null && fb.updatedAtMs!=null && fa.updatedAtMs!==fb.updatedAtMs){
+      return fa.updatedAtMs>fb.updatedAtMs ? 1 : -1;
+    }
+    if(fa.updatedAtMs!=null && fb.updatedAtMs==null) return 1;
+    if(fa.updatedAtMs==null && fb.updatedAtMs!=null) return -1;
+    const aSet = new Set(fa.passKeys);
+    const bSet = new Set(fb.passKeys);
+    let aExtra=0, bExtra=0;
+    for(const k of fa.passKeys) if(!bSet.has(k)) aExtra++;
+    for(const k of fb.passKeys) if(!aSet.has(k)) bExtra++;
+    if(aExtra>0 && bExtra===0) return 1;
+    if(bExtra>0 && aExtra===0) return -1;
+    if(fa.maxAt!=null && fb.maxAt!=null && fa.maxAt!==fb.maxAt){
+      return fa.maxAt>fb.maxAt ? 1 : -1;
+    }
+    return 0;
+  };
+
+  function isStaleRemote(input){
+    if(!input) return false;
+    if(input.stale || input.remoteStale) return true;
+    try { if(input.remoteDoc && input.remoteDoc.__stale) return true; } catch(e){}
+    return false;
+  }
+
+  function cacheState(parsed, label, message, remoteErrors, chosenSource){
+    const when = (parsed && parsed.updatedAt) || "";
+    return {
+      status: E.VERIFIED_STATUS.CACHE,
+      available: true,
+      trusted: true,
+      items: parsed.items,
+      parsed: parsed,
+      sourceLabel: label,
+      message: message,
+      remoteErrors: remoteErrors || [],
+      chosenSource: chosenSource || ""
+    };
+  }
+
+  /* 根据远端结果、是否为 Service Worker 过期响应、本机缓存和本机会话，决定验收数据是否可用。
+     新鲜且校验通过的远端清单才是 remote。过期响应即使格式有效也不得标为 remote。
+     本机 localStorage 与会话 memory 按 updatedAt / pass 集合比较新旧，不能只看是否存在。 */
   E.resolveVerifiedLoad = function resolveVerifiedLoad(input){
     input = input || {};
     const cached = validVerified(input.cached) ? input.cached : null;
     const memory = validVerified(input.memory) ? input.memory : null;
-    const lastGood = cached || memory;
+    const stale = isStaleRemote(input);
     let remoteParsed = null;
     if(!input.networkError && input.remoteDoc != null){
       remoteParsed = E.parseVerified(input.remoteDoc);
     }
-    if(validVerified(remoteParsed)){
+    if(!stale && validVerified(remoteParsed)){
       return {
         status: E.VERIFIED_STATUS.REMOTE,
         available: true,
@@ -823,31 +917,55 @@
         parsed: remoteParsed,
         sourceLabel: "验收清单来自网上最新记录",
         message: "",
-        remoteErrors: []
+        remoteErrors: [],
+        chosenSource: "remote"
       };
     }
     const remoteErrors = (remoteParsed && !remoteParsed.ok && remoteParsed.errors)
       ? remoteParsed.errors.slice()
-      : [input.error || (input.networkError ? "网上的验收清单暂时读不到" : "网上的验收清单格式有问题")];
-    if(lastGood){
-      const when = lastGood.updatedAt || "";
-      const fromCache = !!cached;
-      return {
-        status: E.VERIFIED_STATUS.CACHE,
-        available: true,
-        trusted: true,
-        items: lastGood.items,
-        parsed: lastGood,
-        sourceLabel: when
-          ? "验收结果来自本机上次有效缓存（网上清单暂时不可用；缓存清单更新于 "+when+"）"
-          : "验收结果来自本机上次有效缓存（网上清单暂时不可用）",
-        message: input.networkError
-          ? "没连上网，验收结果先用上次有效记录"
-          : "网上的验收清单格式有问题，仍用上次有效的记录，奖励不会因此清零",
-        remoteErrors: remoteErrors,
-        fromCache: fromCache
-      };
+      : [input.error || (stale
+          ? "网上清单暂时读不到，只拿到了过期的离线副本"
+          : (input.networkError ? "网上的验收清单暂时读不到" : "网上的验收清单格式有问题"))];
+    const staleParsed = (stale && validVerified(remoteParsed)) ? remoteParsed : null;
+
+    /* 保序：同等新旧时，localStorage 优先于 memory，两者都优先于 Service Worker 过期清单。 */
+    const candidates = [];
+    if(cached) candidates.push({ source:"localStorage", parsed:cached });
+    if(memory) candidates.push({ source:"memory", parsed:memory });
+    if(staleParsed) candidates.push({ source:"sw-stale", parsed:staleParsed });
+
+    let best = null;
+    for(const c of candidates){
+      if(!best){ best = c; continue; }
+      if(E.compareVerifiedFreshness(c.parsed, best.parsed) > 0) best = c;
     }
+
+    if(best){
+      const when = best.parsed.updatedAt || "";
+      let sourceLabel, message;
+      if(best.source==="sw-stale"){
+        sourceLabel = when
+          ? "验收结果来自离线缓存的验收清单（不是网上最新记录；清单更新于 "+when+"）"
+          : "验收结果来自离线缓存的验收清单（不是网上最新记录）";
+        message = "连不上冒险岛网站，显示的是离线缓存里的验收清单，不是网上最新记录";
+      } else {
+        const keptNewer = !!(staleParsed && E.compareVerifiedFreshness(best.parsed, staleParsed) > 0);
+        sourceLabel = when
+          ? (keptNewer
+              ? "验收结果来自本机上次有效缓存（网上只读到更旧的离线副本，未采用；缓存清单更新于 "+when+"）"
+              : "验收结果来自本机上次有效缓存（网上清单暂时不可用；缓存清单更新于 "+when+"）")
+          : (keptNewer
+              ? "验收结果来自本机上次有效缓存（网上只读到更旧的离线副本，未采用）"
+              : "验收结果来自本机上次有效缓存（网上清单暂时不可用）");
+        message = stale
+          ? (keptNewer ? "离线副本比本机有效记录更旧，仍用本机上次有效记录，奖励不会因此倒退" : "没连上网，验收结果先用上次有效记录")
+          : (input.networkError
+              ? "没连上网，验收结果先用上次有效记录"
+              : "网上的验收清单格式有问题，仍用上次有效的记录，奖励不会因此清零");
+      }
+      return cacheState(best.parsed, sourceLabel, message, remoteErrors, best.source);
+    }
+
     return {
       status: E.VERIFIED_STATUS.UNAVAILABLE,
       available: false,
@@ -856,8 +974,55 @@
       parsed: null,
       sourceLabel: "验收数据不可用",
       message: "验收数据不可用。网上清单读不到，本机也没有上次有效记录。金币、经验和等级暂不作为最终结果显示，等成功加载有效验收清单后再恢复计算。",
-      remoteErrors: remoteErrors
+      remoteErrors: remoteErrors,
+      chosenSource: ""
     };
+  };
+
+  /* 模拟页面拉取验收后的采纳与缓存写入规则：只有新鲜远端才写入本机缓存；过期清单不得覆盖更新的本机记录。 */
+  E.applyVerifiedFetch = function applyVerifiedFetch(storage, input){
+    input = input || {};
+    const cached = storage ? E.loadVerifiedCache(storage) : (input.cached || null);
+    const state = E.resolveVerifiedLoad(Object.assign({}, input, { cached: cached, memory: input.memory || null }));
+    let saved = false;
+    if(state.status===E.VERIFIED_STATUS.REMOTE && !isStaleRemote(input) && !input.networkError && storage){
+      const doc = {
+        schema: (input.remoteDoc && input.remoteDoc.schema) || (state.parsed && state.parsed.schema) || E.VERIFIED_SCHEMA,
+        updatedAt: (state.parsed && state.parsed.updatedAt) || "",
+        note: (state.parsed && state.parsed.note) || "",
+        items: state.items
+      };
+      saved = E.saveVerifiedCache(storage, doc, { fromRemote:true });
+    }
+    return { state: state, saved: saved, cached: storage ? E.loadVerifiedCache(storage) : cached };
+  };
+
+  E.canExportCheckins = function canExportCheckins(verifiedState){
+    return !!(verifiedState && verifiedState.available && verifiedState.trusted &&
+      (verifiedState.status===E.VERIFIED_STATUS.REMOTE || verifiedState.status===E.VERIFIED_STATUS.CACHE));
+  };
+
+  /* 若在验收不可用时仍构造了导出对象，把验收相关字段改成 null，避免把未知写成 false。 */
+  E.protectCheckinsExportFields = function protectCheckinsExportFields(doc, verifiedState){
+    if(!doc || typeof doc!=="object") return doc;
+    if(E.canExportCheckins(verifiedState)) return doc;
+    if(doc.days && isObj(doc.days)){
+      for(const day of Object.values(doc.days)){
+        if(!isObj(day)) continue;
+        day.fullAttendance = null;
+        day.attendance = null;
+        if(isObj(day.tasks) && isObj(day.tasks.cc) && Object.prototype.hasOwnProperty.call(day.tasks.cc, "done")){
+          day.tasks.cc.done = null;
+        }
+      }
+    }
+    if(doc.weeks && isObj(doc.weeks)){
+      for(const week of Object.values(doc.weeks)){
+        if(!isObj(week)) continue;
+        if(Object.prototype.hasOwnProperty.call(week, "bossDefeated")) week.bossDefeated = null;
+      }
+    }
+    return doc;
   };
 
   /* 把验收可用状态转成页面展示。不可用时不得把 0 币或初始等级显示成可信最终值。 */

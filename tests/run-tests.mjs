@@ -257,7 +257,7 @@ console.log("9. 新旧本机存档键隔离，不自动读写旧站键");
 
 console.log("10. 新版激活只清理 preview 前缀缓存，不删除旧站缓存");
 {
-  const current = "maoxian-dao-preview-v2.1.1-20261128";
+  const current = "maoxian-dao-preview-v2.1.2-20261128";
   const keys = [
     "quest-island",
     "quest-island-v1",
@@ -266,15 +266,17 @@ console.log("10. 新版激活只清理 preview 前缀缓存，不删除旧站缓
     "maoxian-dao-preview-rebuild-20261127",
     "maoxian-dao-preview-v2.1-20261127",
     "maoxian-dao-preview-v2.1.1-20261128",
+    "maoxian-dao-preview-v2.1.2-20261128",
     "other-app-cache"
   ];
   const del = CachePolicy.cachesToDelete(keys, current);
   ok("会清理更早的预览缓存", del.includes("maoxian-dao-preview-rebuild-20261127"));
-  ok("会清理上一版预览缓存", del.includes("maoxian-dao-preview-v2.1-20261127"));
+  ok("会清理 V2.1 预览缓存", del.includes("maoxian-dao-preview-v2.1-20261127"));
+  ok("会清理上一版预览缓存", del.includes("maoxian-dao-preview-v2.1.1-20261128"));
   ok("不会清理当前新版缓存", !del.includes(current));
   ok("不会删除名为 quest-island 的缓存", !del.includes("quest-island") && !del.includes("quest-island-v1") && !del.includes("quest-island-pwa-20261126"));
   ok("不会删除无 preview 前缀的其他缓存", !del.includes("maoxian-dao") && !del.includes("other-app-cache"));
-  eq("实际只会删 2 个旧预览缓存", del.sort(), ["maoxian-dao-preview-rebuild-20261127", "maoxian-dao-preview-v2.1-20261127"].sort());
+  eq("实际只会删 3 个旧预览缓存", del.sort(), ["maoxian-dao-preview-rebuild-20261127", "maoxian-dao-preview-v2.1-20261127", "maoxian-dao-preview-v2.1.1-20261128"].sort());
 }
 
 console.log("11. 快照保存失败必须中止导入，原存档不变");
@@ -498,6 +500,133 @@ console.log("14. 验收数据可用状态：首次损坏或断网不得用空对
   ok("恢复后金币、经验、等级重新作为最终结果", dispRemote.trusted === true && dispRemote.coins > 0 && dispRemote.levelText.startsWith("LV "));
   const afterEmpty = Engine.resolveVerifiedLoad({ remoteDoc: good, cached: null, memory: null });
   ok("从不可用恢复后 items 来自有效远端", !!afterEmpty.items && afterEmpty.trusted === true);
+}
+
+console.log("15. 过期的 Service Worker 验收清单不得冒充最新远端，也不得覆盖更新的本机缓存");
+{
+  const good = fx("verified-mixed.json");
+  const olderItems = {
+    "d_2026-11-09": { status:"pass", reply:"旧通过", at:"2026-11-09T20:00:00+08:00" }
+  };
+  const older = { schema: Engine.VERIFIED_SCHEMA, updatedAt:"2026-11-20T12:00:00+08:00", note:"更旧的离线副本", items: olderItems };
+  const newer = { schema: Engine.VERIFIED_SCHEMA, updatedAt:"2026-11-26T12:47:00+08:00", note:"更新的本机缓存", items: good.items };
+  const damaged = { schema: Engine.VERIFIED_SCHEMA, items: { bad: { status:"pass" } } };
+  const olderParsed = Engine.parseVerified(older);
+  const newerParsed = Engine.parseVerified(newer);
+  ok("比较夹具都通过校验", olderParsed.ok && newerParsed.ok);
+  ok("比较规则：updatedAt 更晚的视为更新", Engine.compareVerifiedFreshness(newerParsed, olderParsed) > 0);
+  ok("比较规则：没有可解析 updatedAt 的一方不优先", Engine.compareVerifiedFreshness(newerParsed, Engine.parseVerified({ schema: Engine.VERIFIED_SCHEMA, items: olderItems })) > 0);
+
+  const sameTimeFewer = Engine.parseVerified({ schema: Engine.VERIFIED_SCHEMA, updatedAt: newer.updatedAt, items: olderItems });
+  ok("比较规则：时间相同且 pass 集合为真超集时，超集更新", Engine.compareVerifiedFreshness(newerParsed, sameTimeFewer) > 0);
+
+  // A + D. 本机缓存更新，断网拿到更旧的 SW 过期清单
+  const storage = memoryStorage();
+  ok("先写入更新的本机验收缓存", Engine.saveVerifiedCache(storage, newer, { fromRemote:true }) === true);
+  const beforeRaw = storage.getItem(Engine.VERIFIED_CACHE_KEY);
+  const fetchedOld = Engine.applyVerifiedFetch(storage, { remoteDoc: older, stale:true, memory:null });
+  eq("A: 本机较新时状态是 cache，不是 remote", fetchedOld.state.status, "cache");
+  eq("A: 采用的是本机较新记录的 updatedAt", fetchedOld.state.parsed.updatedAt, newer.updatedAt);
+  ok("A: 采用的 items 仍含本机较新的验收条目", !!fetchedOld.state.items["d_2026-11-11"] && !!fetchedOld.state.items["w1_quest"]);
+  eq("A: 过期拉取不会写入本机缓存", fetchedOld.saved, false);
+  eq("D: 过期响应没有覆盖本机缓存原文", storage.getItem(Engine.VERIFIED_CACHE_KEY), beforeRaw);
+  eq("D: 读回的本机缓存仍是较新清单", Engine.loadVerifiedCache(storage).updatedAt, newer.updatedAt);
+  const coinsLocal = Engine.compute({ local: Engine.emptyLocal(), verifiedItems: fetchedOld.state.items, plan, today:"2026-11-27" });
+  const coinsOlder = Engine.compute({ local: Engine.emptyLocal(), verifiedItems: olderParsed.items, plan, today:"2026-11-27" });
+  ok("A/D: 不会因为过期清单导致已验收奖励倒退", coinsLocal.earned > coinsOlder.earned);
+
+  const refused = Engine.saveVerifiedCache(storage, older, { stale:true });
+  eq("带 stale 标记时拒绝写入本机缓存", refused, false);
+  const refusedDowngrade = Engine.saveVerifiedCache(storage, older);
+  eq("默认写入也会拒绝用更旧清单覆盖本机缓存", refusedDowngrade, false);
+  eq("拒绝后本机缓存仍是较新清单", Engine.loadVerifiedCache(storage).updatedAt, newer.updatedAt);
+
+  // 本机会话 memory 比 localStorage 和 SW 过期清单都新时，应采用 memory
+  const mid = { schema: Engine.VERIFIED_SCHEMA, updatedAt:"2026-11-22T12:00:00+08:00", note:"中间版", items: olderItems };
+  const memStorage = memoryStorage();
+  ok("本机先存一份中间版", Engine.saveVerifiedCache(memStorage, mid, { fromRemote:true }) === true);
+  const memNewer = Engine.parseVerified(newer);
+  const pickedMem = Engine.applyVerifiedFetch(memStorage, { remoteDoc: older, stale:true, memory: memNewer });
+  eq("会话 memory 更新时采用 memory，而不是更旧的 SW 或本机缓存", pickedMem.state.parsed.updatedAt, newer.updatedAt);
+  eq("会话更新时也不把过期清单写入本机", pickedMem.saved, false);
+  eq("本机中间版缓存仍未被更旧的 SW 清单覆盖", Engine.loadVerifiedCache(memStorage).updatedAt, mid.updatedAt);
+
+  // B + C. 本机无缓存，SW 返回有效旧清单
+  const emptyStore = memoryStorage();
+  const staleOnly = Engine.applyVerifiedFetch(emptyStore, { remoteDoc: older, stale:true, memory:null });
+  eq("B: 无本机缓存时过期有效清单状态是 cache", staleOnly.state.status, "cache");
+  ok("B: 不得标为 remote", staleOnly.state.status !== "remote");
+  eq("B: 来源是 sw-stale", staleOnly.state.chosenSource, "sw-stale");
+  ok("B: 使用经过校验的旧清单 items", !!staleOnly.state.items["d_2026-11-09"] && staleOnly.state.available && staleOnly.state.trusted);
+  eq("B: 过期清单不会被写成最新本机缓存", staleOnly.saved, false);
+  ok("C: 来源提示标明是离线缓存，不是网上最新", String(staleOnly.state.sourceLabel).includes("离线缓存") && String(staleOnly.state.sourceLabel).includes("不是网上最新记录"));
+  const dispStale = Engine.rewardDisplay(staleOnly.state, Engine.compute({ local: Engine.emptyLocal(), verifiedItems: staleOnly.state.items, plan, today:"2026-11-27" }));
+  ok("C: 展示层带来源提示，且不写成网上最新记录", String(dispStale.sourceLabel).includes("离线缓存") && !String(dispStale.sourceLabel).includes("来自网上最新记录"));
+
+  // 也识别 remoteDoc.__stale，即使没有显式 stale 参数
+  const tagged = Object.assign({}, older);
+  Object.defineProperty(tagged, "__stale", { value:true });
+  const viaFlag = Engine.resolveVerifiedLoad({ remoteDoc: tagged, cached:null, memory:null });
+  eq("仅有 __stale 时也不能标为 remote", viaFlag.status, "cache");
+
+  // E. 无效的过期清单不得作为可信验收记录
+  const badStale = Engine.applyVerifiedFetch(memoryStorage(), { remoteDoc: damaged, stale:true, memory:null });
+  eq("E: 无效过期清单且无本机缓存时是 unavailable", badStale.state.status, "unavailable");
+  ok("E: 不可信，items 为 null", badStale.state.trusted === false && badStale.state.items == null);
+  const badStaleButLocal = Engine.applyVerifiedFetch(storage, { remoteDoc: damaged, stale:true, memory:null });
+  eq("E: 无效过期清单时仍保留本机有效缓存", badStaleButLocal.state.status, "cache");
+  eq("E: 仍使用本机较新记录", badStaleButLocal.state.parsed.updatedAt, newer.updatedAt);
+
+  // F. 网络恢复后，新鲜远端切换为 remote
+  const recovered = Engine.applyVerifiedFetch(storage, { remoteDoc: good, stale:false, memory:null });
+  eq("F: 成功获取最新远端后状态是 remote", recovered.state.status, "remote");
+  eq("F: 来源是 remote", recovered.state.chosenSource, "remote");
+  eq("F: 来源标签是网上最新记录", recovered.state.sourceLabel, "验收清单来自网上最新记录");
+  ok("F: 新鲜远端会写入本机缓存", recovered.saved === true);
+  eq("F: 本机缓存已换成远端清单的 updatedAt", Engine.loadVerifiedCache(storage).updatedAt, good.updatedAt);
+}
+
+console.log("16. 验收数据不可用时禁用导出给 Grok，备份到文件仍可用");
+{
+  const good = fx("verified-mixed.json");
+  const remote = Engine.resolveVerifiedLoad({ remoteDoc: good, cached:null });
+  const cacheState = Engine.resolveVerifiedLoad({ remoteDoc: good, stale:true, cached:null });
+  const unavailable = Engine.resolveVerifiedLoad({ networkError:true, cached:null, memory:null });
+  ok("remote 状态允许导出给 Grok", Engine.canExportCheckins(remote) === true);
+  ok("cache 状态允许导出给 Grok", Engine.canExportCheckins(cacheState) === true);
+  ok("unavailable 状态不允许导出给 Grok", Engine.canExportCheckins(unavailable) === false);
+  ok("空状态也不允许导出给 Grok", Engine.canExportCheckins(null) === false);
+
+  const sample = {
+    days: {
+      "2026-11-09": { fullAttendance:false, attendance:"incomplete", leave:false, tasks:{ cc:{ submitted:false, verified:null, done:false }, fit:{ value:true, done:true } } }
+    },
+    weeks: {
+      "4": { bossDefeated:false, quest:{ submitted:false, verified:null, done:false } }
+    }
+  };
+  const kept = Engine.protectCheckinsExportFields(JSON.parse(JSON.stringify(sample)), remote);
+  eq("remote 导出不改写 fullAttendance", kept.days["2026-11-09"].fullAttendance, false);
+  eq("remote 导出不改写 attendance", kept.days["2026-11-09"].attendance, "incomplete");
+  eq("remote 导出不改写 tasks.cc.done", kept.days["2026-11-09"].tasks.cc.done, false);
+  eq("remote 导出不改写 bossDefeated", kept.weeks["4"].bossDefeated, false);
+  const keptCache = Engine.protectCheckinsExportFields(JSON.parse(JSON.stringify(sample)), cacheState);
+  eq("cache 导出也不改写这些字段", keptCache.days["2026-11-09"].fullAttendance, false);
+  eq("cache 导出的 bossDefeated 保持原值", keptCache.weeks["4"].bossDefeated, false);
+
+  const guarded = Engine.protectCheckinsExportFields(JSON.parse(JSON.stringify(sample)), unavailable);
+  eq("unavailable 时 fullAttendance 不得写成 false，应为 null", guarded.days["2026-11-09"].fullAttendance, null);
+  eq("unavailable 时 attendance 不得写成未完成，应为 null", guarded.days["2026-11-09"].attendance, null);
+  eq("unavailable 时 tasks.cc.done 不得写成 false，应为 null", guarded.days["2026-11-09"].tasks.cc.done, null);
+  eq("unavailable 时 bossDefeated 不得写成 false，应为 null", guarded.weeks["4"].bossDefeated, null);
+  eq("非验收字段（如日常习惯 done）保持不变", guarded.days["2026-11-09"].tasks.fit.done, true);
+
+  const local = Engine.emptyLocal();
+  local.log["2026-11-09"] = { fit:true, steps:12000 };
+  const backup = Engine.makeBackupFile(local, "2026-11-28T00:00:00+08:00");
+  ok("验收不可用时仍可生成备份文件", !!(backup && backup.schema===Engine.BACKUP_SCHEMA && backup.log["2026-11-09"]));
+  eq("备份文件含本机打卡，不依赖验收清单", backup.log["2026-11-09"].steps, 12000);
+  ok("备份校验通过", Engine.validateBackup(JSON.stringify(backup)).ok === true);
 }
 
 if (failed) {
