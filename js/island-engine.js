@@ -5,16 +5,17 @@
   "use strict";
 
   const E = {};
-  E.APP_VERSION = "official-v2.1.4-20261128";
+  E.APP_VERSION = "preview-v3.2-20261203";
   E.STATE_VERSION = 2;
-  /* 本机存档键沿用预览站已使用的 maoxian-dao-preview-*，以免已在预览站测过的进度丢失。
-     不得读取或改写旧站 quest-island-* 的 localStorage。
-     旧站进度只能由用户主动选择备份文件后导入。 */
-  E.STORAGE_KEY = "maoxian-dao-preview-v1";
-  E.TAB_KEY = "maoxian-dao-preview-tab";
-  E.SNAPSHOT_KEY = "maoxian-dao-preview-rollback-v1";
-  E.VERIFIED_CACHE_KEY = "maoxian-dao-preview-verified-v1";
+  /* 预览站必须使用与正式站不同的存档键前缀。正式站为兼容历史预览进度仍使用 maoxian-dao-preview-*；
+     本预览站改用 maoxian-dao-v32-preview-*，避免同 Origin 下污染正式站本机进度。
+     不得读取或改写旧站 quest-island-*，也不得读写正式站 maoxian-dao-preview-*。 */
+  E.STORAGE_KEY = "maoxian-dao-v32-preview-v1";
+  E.TAB_KEY = "maoxian-dao-v32-preview-tab";
+  E.SNAPSHOT_KEY = "maoxian-dao-v32-preview-rollback-v1";
+  E.VERIFIED_CACHE_KEY = "maoxian-dao-v32-preview-verified-v1";
   E.OLD_SITE_KEYS = ["quest-island-v1", "quest-island-tab", "quest-island-rollback-v1"];
+  E.OFFICIAL_SITE_KEYS = ["maoxian-dao-preview-v1", "maoxian-dao-preview-tab", "maoxian-dao-preview-rollback-v1", "maoxian-dao-preview-verified-v1"];
   E.BACKUP_SCHEMA = "quest-island-backup/v1";
   E.CHECKINS_SCHEMA = "quest12-checkins/v1";
   E.VERIFIED_SCHEMA = "quest-island-verified/v1";
@@ -22,9 +23,22 @@
   E.START = "2026-11-09";
   E.REV = "2026-11-11";
   E.REV2 = "2026-11-23";
+  E.REV3 = "2026-12-03";
   E.PLAN_DAYS = 84;
+  E.TASK_SHIFT_START = "2026-11-26";
+  E.TASK_SHIFT_DAYS = 7;
+  E.BUFFER_START = "2026-11-26";
+  E.BUFFER_END = "2026-12-02";
+  /* 七天技术故障缓冲吸收旧引擎对 11/27 的一日偏移，不另增第八个暂停日。
+     11/27 保留 claude灾难日专属标签，仍计在这七天之内。 */
   E.PLAN_PAUSES = [
-    { date: "2026-11-27", label: "claude灾难日" }
+    { date: "2026-11-26", label: "技术故障缓冲期" },
+    { date: "2026-11-27", label: "claude灾难日" },
+    { date: "2026-11-28", label: "技术故障缓冲期" },
+    { date: "2026-11-29", label: "技术故障缓冲期" },
+    { date: "2026-11-30", label: "技术故障缓冲期" },
+    { date: "2026-12-01", label: "技术故障缓冲期" },
+    { date: "2026-12-02", label: "技术故障缓冲期" }
   ];
 
   E.OLD_DAILY = [
@@ -49,6 +63,8 @@
     {id:"cc",   ico:"🗝️", name:"今日主任务", kind:"v", coin:50, stat:"技术", meta:"验收 · 每天从内容、产品、技术里安排一件，按下面「今天的任务」做，把证明发给 ChatGPT 做正式验收"},
     {id:"str",  ico:"🧘", name:"睡前拉伸 20 分钟", kind:"c", coin:10, stat:"体力", meta:"打卡 · 睡前拉伸满 20 分钟"}
   ];
+  E.FINANCE = {id:"finance", ico:"💹", name:"财务/财报分析学习", kind:"c", coin:20, stat:"智识", meta:"打卡 · 约 30–45 分钟，按已有财报课程学习（正式授课、计算、复述/问答）；同一天多课不重复计次；每周至少 5 个不同日期，满 5 天后其余日子不要求该项；第 3 周过渡期（12/3–12/6）满 4 天即可"};
+  E.DAILY_V3 = E.DAILY.concat([E.FINANCE]);
   E.LEGACY_EXTRA = [
     {id:"edit", kind:"t", goal:30, coin:20, stat:"创作"},
     {id:"ai",   kind:"c", coin:10, stat:"智识"}
@@ -64,9 +80,12 @@
   ];
   E.WEEKLY_NEW = [
     {id:"content",ico:"🎬", name:"内容关",          coin:100, stat:"创作", who:"claude", verify:true},
-    {id:"quest", ico:"🗝️", name:"Claude Code 关",  coin:100, stat:"技术", who:"claude", verify:true, boss:true},
+    {id:"quest", ico:"🗝️", name:"AI 编程关",  coin:100, stat:"技术", who:"claude", verify:true, boss:true},
     {id:"git",   ico:"🐙", name:"GitHub 关",       coin:100, stat:"技术", who:"claude", verify:true, boss:true},
     {id:"m_ai",  ico:"🤖", name:"AI 协作关",        coin:75,  stat:"智识", who:"claude", verify:true},
+    {id:"tool_gpt", ico:"🔎", name:"ChatGPT 情报探索", coin:25, stat:"智识", who:"claude", verify:true},
+    {id:"tool_grok", ico:"🔎", name:"Grok 情报探索", coin:25, stat:"智识", who:"claude", verify:true},
+    {id:"tool_gem", ico:"🔎", name:"Gemini 情报探索", coin:25, stat:"智识", who:"claude", verify:true},
     {id:"prod",  ico:"📦", name:"产品关",          coin:100, stat:"智识", who:"claude", verify:true},
     {id:"swim",  ico:"🏊", name:"游泳 ≥2500 米 + 健身房 ≥2 次", coin:40, stat:"体力"},
     {id:"review",ico:"📝", name:"周复盘六行",       coin:30,  stat:"意志"}
@@ -182,10 +201,22 @@
   E.planEnd = function planEnd(){
     return E.addDays(E.START, E.PLAN_DAYS - 1 + E.PLAN_PAUSES.length);
   };
+  /* pause 日也走 planDate，避免用日历日期把 11/30–12/2 误判进第 4 周。
+     七天缓冲的 pauseOffset 会把这些日子映射回第 3 周的计划日。 */
   E.weekOf = function weekOf(s){
     if (s > E.planEnd()) return 13;
-    const lookup = E.isPlanPause(s) ? s : E.planDate(s);
-    return Math.floor(E.diffDays(E.START, lookup)/7)+1;
+    if (s < E.START) return 0;
+    return Math.floor(E.diffDays(E.START, E.planDate(s))/7)+1;
+  };
+  E.legacySourceDate = function legacySourceDate(day){
+    if (!day || day < E.addDays(E.BUFFER_START, E.TASK_SHIFT_DAYS)) return null;
+    const old = E.addDays(day, -E.TASK_SHIFT_DAYS);
+    if (old >= E.BUFFER_START && old <= E.BUFFER_END) return old;
+    return null;
+  };
+  E.canonicalVerifiedDay = function canonicalVerifiedDay(day){
+    if (day >= E.BUFFER_START && day <= E.BUFFER_END) return E.addDays(day, E.TASK_SHIFT_DAYS);
+    return day;
   };
   E.dayTask = function dayTask(day, days){
     if (E.isPlanPause(day)) return null;
@@ -213,7 +244,13 @@
     };
     let label = first && last ? `${fmt(first)}–${fmt(last)}` : "";
     if (pauses.length){
-      label += "（" + pauses.map(d => `${fmt(d)} ${E.pauseLabel(d)}`).join("、") + "）";
+      const disaster = pauses.filter(d => E.pauseLabel(d) === "claude灾难日");
+      const firstP = pauses[0], lastP = pauses[pauses.length-1];
+      if (disaster.length && firstP <= disaster[0] && disaster[disaster.length-1] <= lastP && pauses.length > 1){
+        label += `（${fmt(firstP)}–${fmt(lastP)} 技术故障缓冲期，其中 ${disaster.map(d => fmt(d)+" claude灾难日").join("、")}）`;
+      } else {
+        label += "（" + pauses.map(d => `${fmt(d)} ${E.pauseLabel(d)}`).join("、") + "）";
+      }
     }
     return { start:first, end:last, pauses, label };
   };
@@ -228,19 +265,28 @@
     const t=new Date(y,m-1,d);
     return t.getFullYear()===y && t.getMonth()===m-1 && t.getDate()===d;
   };
-  E.rulesFor = function rulesFor(day){ return day<E.REV?E.OLD_DAILY:day<E.REV2?E.DAILY_V2:E.DAILY; };
+  E.rulesFor = function rulesFor(day){ return day<E.REV?E.OLD_DAILY:day<E.REV2?E.DAILY_V2:day<E.REV3?E.DAILY:E.DAILY_V3; };
   E.needsVerify = function needsVerify(t){ return !!(t && (t.verify || t.who==="claude" || t.kind==="v")); };
 
   E.setPlan = function setPlan(plan){ E._plan = plan || null; return E._plan; };
   E.getPlan = function getPlan(){ return E._plan || null; };
 
+  E.isToolQuest = function isToolQuest(id){
+    return id==="tool_gpt" || id==="tool_grok" || id==="tool_gem";
+  };
   E.weeklyFor = function weeklyFor(w, prodW){
     const PW = prodW !== undefined ? prodW : ((E._plan && (E._plan.PROD || E._plan.PROD_W)) || []);
-    return w<=2 ? E.WEEKLY_OLD : E.WEEKLY_NEW.filter(t => t.id!=="prod" || PW[w-1]);
+    if (w<=2) return E.WEEKLY_OLD;
+    return E.WEEKLY_NEW.filter(t => {
+      if (t.id==="prod") return !!PW[w-1];
+      /* 历史周不新增探索关必做项；第 3 周起出现，过渡周不追罚（opt）。 */
+      if (E.isToolQuest(t.id)) return w>=3;
+      return true;
+    }).map(t => (w===3 && E.isToolQuest(t.id)) ? Object.assign({}, t, {opt:true, trans:true}) : t);
   };
 
   E.emptyLocal = function emptyLocal(){
-    return { v:E.STATE_VERSION, log:{}, wk:{}, ex:{}, sub:{}, pro:{}, pr:{}, tmp:{}, fit:{}, savedAt:0 };
+    return { v:E.STATE_VERSION, log:{}, wk:{}, ex:{}, sub:{}, pro:{}, pr:{}, tmp:{}, fit:{}, ail:{}, savedAt:0 };
   };
 
   E.normalizeLocal = function normalizeLocal(d){
@@ -255,6 +301,7 @@
     base.pr = isObj(d.pr) ? d.pr : {};
     base.tmp = isObj(d.tmp) ? d.tmp : {};
     base.fit = isObj(d.fit) ? d.fit : {};
+    base.ail = isObj(d.ail) ? d.ail : {};
     base.savedAt = isNum(d.savedAt) ? d.savedAt : Date.now();
     return base;
   };
@@ -300,7 +347,7 @@
       if(!s || s.status!=="pass") continue;
       const r = s.reply || "已验收";
       let m;
-      if(m=key.match(/^d_(\d{4}-\d{2}-\d{2})$/)) maps.VD[m[1]]=r;
+      if(m=key.match(/^d_(\d{4}-\d{2}-\d{2})$/)) maps.VD[E.canonicalVerifiedDay(m[1])]=r;
       else if(m=key.match(/^x_(E\d+)$/)) maps.VE[m[1]]=r;
       else if(m=key.match(/^t_(\w+)$/)) maps.VT[m[1]]=r;
       else if(m=key.match(/^w(\d+)_(\w+)$/)){
@@ -352,7 +399,10 @@
   };
 
   E.done = function done(t, e, day, maps){
-    if(t.kind==="v") return !!(maps && maps.VD && maps.VD[day]);
+    if(t.kind==="v"){
+      if(E.isPlanPause(day)) return false;
+      return !!(maps && maps.VD && maps.VD[day]);
+    }
     if(!e) return false;
     const v = e[t.id];
     return t.kind==="t" ? (Number(v)||0)>=t.goal : !!v;
@@ -367,9 +417,79 @@
     return n;
   };
 
+  E.financeQuota = function financeQuota(day){
+    return E.weekOf(day)===3 ? 4 : 5;
+  };
+  E.financeDaysInWeek = function financeDaysInWeek(day, exclude, log){
+    const w = E.weekOf(day);
+    let n=0;
+    for(const [d,e] of Object.entries(log||{})){
+      if(d===exclude || d<E.REV3 || E.isPlanPause(d)) continue;
+      if(E.weekOf(d)===w && e && e.finance) n++;
+    }
+    return n;
+  };
+  E.financeProgressLabel = function financeProgressLabel(day, log){
+    const n = E.financeDaysInWeek(day, null, log);
+    if (E.weekOf(day)===3) return "财务 "+n+"/4（过渡周）";
+    return "财务 "+n+"/5";
+  };
+
+  E.INTEL_STATUS = {
+    clue: "情报线索",
+    sourced: "来源核实",
+    adapted: "适配与安全检查",
+    taught: "教学演示",
+    reproduced: "用户独立复现",
+    pass: "正式验收通过"
+  };
+  E.intelAwardsCoins = function intelAwardsCoins(status){
+    return status === "pass";
+  };
+  E.aiLessonTopic = function aiLessonTopic(w, plan){
+    const list = (plan || E._plan || {}).AI_LESSONS || [];
+    const row = list[w-1];
+    if (!row) return "";
+    return row.topic || "";
+  };
+  E.aiLessonsInWeek = function aiLessonsInWeek(w, local){
+    const row = local && local.ail && (local.ail[String(w)] || local.ail[w]);
+    return Array.isArray(row) ? row.filter(x => x && (x.topic || x.recap)) : [];
+  };
+  E.aiLessonProgress = function aiLessonProgress(w, local, plan){
+    const done = Math.min(3, E.aiLessonsInWeek(w, local).length);
+    return { done, need: 3, topic: E.aiLessonTopic(w, plan), label: "AI 基础课 "+done+"/3" };
+  };
+  E.sharedProofKeys = function sharedProofKeys(sub, verifiedItems, week){
+    const buckets = {};
+    const add = (key, url) => {
+      const u = String(url||"").trim();
+      if (!u) return;
+      (buckets[u]||(buckets[u]=[])).push(key);
+    };
+    const items = verifiedItems || {};
+    const recs = sub || {};
+    for (const [k,v] of Object.entries(recs)){
+      if (!v || !String(k).startsWith("w"+week+"_")) continue;
+      add(k, v.url || v.sourceUrl);
+    }
+    for (const [k,v] of Object.entries(items)){
+      if (!v || !String(k).startsWith("w"+week+"_")) continue;
+      add(k, v.url || v.sourceUrl);
+    }
+    return Object.values(buckets).filter(arr => {
+      const uniq = [...new Set(arr)];
+      return uniq.length > 1;
+    });
+  };
+
   E.required = function required(t, day, log){
     if(E.isPlanPause(day) && t.id==="cc") return false;
     if(day>=E.REV && t.id==="eng" && !((log||{})[day]||{}).eng && E.engDaysInWeek(day, day, log)>=5) return false;
+    if(t.id==="finance"){
+      if(day<E.REV3 || E.isPlanPause(day)) return false;
+      if(!((log||{})[day]||{}).finance && E.financeDaysInWeek(day, day, log)>=E.financeQuota(day)) return false;
+    }
     return true;
   };
 
@@ -456,7 +576,7 @@
       const t=E.rulesFor(day).find(r=>r.id===id);
       return t && E.done(t, log[day], day, maps);
     }).length;
-    const out = { xp, coins:coins-S.spent, earned:coins, spent:S.spent, stats, lv:lv+1, title:E.TITLES[lv], streak, maxRun, pubs, bossW, boss:bossW.length, mood, fitDays:cnt("fit"), engDays:cnt("eng"), extrasDone:Object.keys(maps.VE).length };
+    const out = { xp, coins:coins-S.spent, earned:coins, spent:S.spent, stats, lv:lv+1, title:E.TITLES[lv], streak, maxRun, pubs, bossW, boss:bossW.length, mood, fitDays:cnt("fit"), engDays:cnt("eng"), financeDays:cnt("finance"), extrasDone:Object.keys(maps.VE).length };
     out.cards = E.CARDS.filter(k=>k.ok(out)).map(k=>k.id);
     out.autos = E.LOOKS.filter(i=>i.auto && i.auto(out)).map(i=>i.id);
     return out;
@@ -485,7 +605,7 @@
   }
 
   function validateBackupV1(obj, errors){
-    const keys = ["log","wk","ex","sub","pro","pr","tmp","fit"];
+    const keys = ["log","wk","ex","sub","pro","pr","tmp","fit","ail"];
     for(const k of keys){
       if(obj[k]==null) continue;
       if(!isObj(obj[k])) errPush(errors, "字段「"+k+"」格式不对，应该是一组记录");
@@ -534,6 +654,11 @@
     if(isObj(obj.fit)){
       checkWeekKeyed(obj.fit, "周复盘身体数据", errors, (k,v)=>{
         if(!isObj(v)) errPush(errors, "第 "+k+" 周的身体数据格式不对");
+      });
+    }
+    if(isObj(obj.ail)){
+      checkWeekKeyed(obj.ail, "AI 基础课", errors, (k,v)=>{
+        if(!Array.isArray(v)) errPush(errors, "第 "+k+" 周的 AI 基础课记录格式不对");
       });
     }
     if(isObj(obj.pr)){
@@ -625,7 +750,8 @@
       pro: obj.pro||{},
       pr: obj.pr||{},
       tmp: obj.tmp||{},
-      fit: obj.fit||{}
+      fit: obj.fit||{},
+      ail: obj.ail||{}
     });
     const fixed = E.repairDup(state.pro);
     state.pro = fixed.pro;
@@ -715,7 +841,7 @@
     return {
       schema: E.BACKUP_SCHEMA,
       exportedAt: exportedAt || new Date().toISOString(),
-      log:s.log, wk:s.wk, ex:s.ex, sub:s.sub, pro:s.pro, pr:s.pr, tmp:s.tmp, fit:s.fit
+      log:s.log, wk:s.wk, ex:s.ex, sub:s.sub, pro:s.pro, pr:s.pr, tmp:s.tmp, fit:s.fit, ail:s.ail
     };
   };
 

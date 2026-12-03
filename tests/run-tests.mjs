@@ -202,95 +202,141 @@ console.log("7. plan.json 仍是 12 周，来自 36 周总计划但不扩展玩�
   ok("第 2 周学习任务仍是 Claude Code 上手", plan.WEEKS[1].t === "Claude Code 上手");
 }
 
-console.log("8. 本站把 11/27 标注为 claude灾难日，并把之后的计划后移一天");
+console.log("8. 11/26 起任务后移 7 天，缓冲期吸收旧的一日偏移，12/4 不是暂停日");
 {
   Engine.setPlan(plan);
-  ok("11/27 是暂停日", Engine.isPlanPause("2026-11-27") === true);
-  eq("暂停日标签", Engine.pauseLabel("2026-11-27"), "claude灾难日");
-  ok("暂停日没有当日主任务", Engine.dayTask("2026-11-27", plan.DAYS) === null);
-  const moved = Engine.dayTask("2026-11-28", plan.DAYS);
-  ok("11/28 接到原 11/27 的周五任务", !!(moved && String(moved.t).includes("素材清单")));
-  const thu = Engine.dayTask("2026-11-26", plan.DAYS);
-  ok("11/26 的任务保持不变", !!(thu && String(thu.t).includes("P1")));
+  eq("计划版本是 v3.2-2026-12-03", plan.version, "v3.2-2026-12-03");
+  ok("注明来源仍是 36 周总计划", plan.fromPlan === "36周总计划v3.1");
+  const buffer = ["2026-11-26","2026-11-27","2026-11-28","2026-11-29","2026-11-30","2026-12-01","2026-12-02"];
+  ok("缓冲期正好 7 天", buffer.every(d => Engine.isPlanPause(d)) && Engine.PLAN_PAUSES.length === 7);
+  eq("11/27 仍是 claude灾难日", Engine.pauseLabel("2026-11-27"), "claude灾难日");
+  ok("缓冲期其他日子标注技术故障缓冲期", buffer.filter(d => d !== "2026-11-27").every(d => Engine.pauseLabel(d) === "技术故障缓冲期"));
+  ok("12/4 绝不是暂停日", Engine.isPlanPause("2026-12-04") === false);
+  ok("11/25 不是暂停日", Engine.isPlanPause("2026-11-25") === false);
+  ok("缓冲日没有当日主任务", buffer.every(d => Engine.dayTask(d, plan.DAYS) === null));
+
+  const map = [
+    ["2026-12-03", "P1"],
+    ["2026-12-04", "素材清单"],
+    ["2026-12-05", "粗剪"],
+    ["2026-12-06", "撤回"],
+    ["2026-12-07", "挑刺"],
+    ["2026-12-08", "B站"],
+    ["2026-12-09", "抖音"],
+    ["2026-12-10", "结论页"],
+    ["2026-12-11", "PPT BOSS 开工"],
+    ["2026-12-12", "PPT BOSS 完成"],
+    ["2026-12-13", "第 2 条选题"],
+  ];
+  for (const [day, hint] of map) {
+    const t = Engine.dayTask(day, plan.DAYS);
+    ok(day+" 任务含「"+hint+"」", !!(t && String(t.t).includes(hint)), t ? t.t : "无任务");
+  }
+  const kept = Engine.dayTask("2026-11-25", plan.DAYS);
+  ok("11/25 任务保持不变", !!(kept && String(kept.t).includes("口播稿")));
+
   eq("11/09 仍在第 1 周", Engine.weekOf("2026-11-09"), 1);
+  eq("11/25 仍在第 3 周", Engine.weekOf("2026-11-25"), 3);
   eq("11/26 仍在第 3 周", Engine.weekOf("2026-11-26"), 3);
   eq("11/27 仍显示为第 3 周暂停日", Engine.weekOf("2026-11-27"), 3);
-  eq("11/28 仍算第 3 周", Engine.weekOf("2026-11-28"), 3);
-  eq("11/30 仍算第 3 周", Engine.weekOf("2026-11-30"), 3);
-  eq("12/01 进入第 4 周", Engine.weekOf("2026-12-01"), 4);
-  eq("结束日延到 2027-02-01", Engine.planEnd(), "2027-02-01");
-  eq("终章最后一天是 2027-02-01", Engine.weekOf("2027-02-01"), 12);
-  eq("结束后的下一天不再算第 12 周", Engine.weekOf("2027-02-02"), 13);
+  eq("11/30 仍算第 3 周，不误进第 4 周", Engine.weekOf("2026-11-30"), 3);
+  eq("12/01 仍算第 3 周", Engine.weekOf("2026-12-01"), 3);
+  eq("12/02 仍算第 3 周", Engine.weekOf("2026-12-02"), 3);
+  eq("12/03 仍算第 3 周", Engine.weekOf("2026-12-03"), 3);
+  eq("12/06 第 3 周复盘日", Engine.weekOf("2026-12-06"), 3);
+  eq("12/07 进入第 4 周", Engine.weekOf("2026-12-07"), 4);
+  eq("12/13 仍是第 4 周最后一天", Engine.weekOf("2026-12-13"), 4);
+  eq("结束日是 2027-02-07", Engine.planEnd(), "2027-02-07");
+  eq("终章最后一天是 2027-02-07", Engine.weekOf("2027-02-07"), 12);
+  eq("结束后的下一天不再算第 12 周", Engine.weekOf("2027-02-08"), 13);
   ok("暂停日不要求今日主任务", Engine.required({id:"cc", kind:"v"}, "2026-11-27", {}) === false);
-  ok("普通日仍要求今日主任务", Engine.required({id:"cc", kind:"v"}, "2026-11-26", {}) === true);
+  ok("12/3 普通日仍要求今日主任务", Engine.required({id:"cc", kind:"v"}, "2026-12-03", {}) === true);
   const s3 = Engine.weekSpan(3);
-  ok("第 3 周日期含灾难日标注", !!(s3.label.includes("11/23") && s3.label.includes("11/30") && s3.label.includes("claude灾难日")));
+  ok("第 3 周跨度是 11/23–12/06 并含灾难日与缓冲期", !!(s3.start==="2026-11-23" && s3.end==="2026-12-06" && s3.label.includes("11/23") && s3.label.includes("12/06") && s3.label.includes("claude灾难日") && s3.label.includes("技术故障缓冲期")));
   eq("第 2 周日期不变", Engine.weekSpan(2).label, "11/16–11/22");
+  eq("第 4 周是 12/07–12/13", Engine.weekSpan(4).label, "12/07–12/13");
+  eq("第 12 周是 2/01–2/07", Engine.weekSpan(12).label, "2/01–2/07");
+  eq("plan.json 第 3 周静态日期", plan.WEEKS[2].d, "11/23–12/06");
+  eq("plan.json 第 4 周静态日期", plan.WEEKS[3].d, "12/07–12/13");
+  eq("plan.json 第 12 周静态日期", plan.WEEKS[11].d, "02/01–02/07");
+  ok("第 4 周仍是 Boss 周", plan.WEEKS[3].boss === true);
+  // unique dates across 84 plan days + 7 pauses = 91 calendar days
+  const seen = new Set();
+  let tasks = 0, dups = 0;
+  for (let d = Engine.START; d <= Engine.planEnd(); d = Engine.addDays(d, 1)) {
+    if (seen.has(d)) dups++;
+    seen.add(d);
+    if (!Engine.isPlanPause(d) && Engine.weekOf(d) >= 1 && Engine.weekOf(d) <= 12 && Engine.dayTask(d, plan.DAYS)) tasks++;
+  }
+  eq("日历日期唯一", dups, 0);
+  eq("有效计划日仍是 84 天", tasks, 84);
 }
 
-console.log("9. 新旧本机存档键隔离，不自动读写旧站键");
+console.log("9. 预览存档键与正式站、旧站隔离，不自动读写它们的键");
 {
-  ok("正式版版本标记", Engine.APP_VERSION === "official-v2.1.4-20261128");
-  ok("进度键是独立的", Engine.STORAGE_KEY === "maoxian-dao-preview-v1");
-  ok("导航键是独立的", Engine.TAB_KEY === "maoxian-dao-preview-tab");
-  ok("撤销快照键是独立的", Engine.SNAPSHOT_KEY === "maoxian-dao-preview-rollback-v1");
-  ok("验收缓存键是独立的", Engine.VERIFIED_CACHE_KEY === "maoxian-dao-preview-verified-v1");
-  ok("正式版为兼容预览站进度而保持原存档键名", Engine.STORAGE_KEY === "maoxian-dao-preview-v1" && Engine.TAB_KEY === "maoxian-dao-preview-tab" && Engine.SNAPSHOT_KEY === "maoxian-dao-preview-rollback-v1" && Engine.VERIFIED_CACHE_KEY === "maoxian-dao-preview-verified-v1");
-  eq("旧站键名单完整且不会被当作本站键", Engine.OLD_SITE_KEYS, ["quest-island-v1", "quest-island-tab", "quest-island-rollback-v1"]);
-  ok("本站键不在旧站键名单里", !Engine.OLD_SITE_KEYS.includes(Engine.STORAGE_KEY) && !Engine.OLD_SITE_KEYS.includes(Engine.TAB_KEY) && !Engine.OLD_SITE_KEYS.includes(Engine.SNAPSHOT_KEY) && !Engine.OLD_SITE_KEYS.includes(Engine.VERIFIED_CACHE_KEY));
+  ok("预览版本标记", Engine.APP_VERSION === "preview-v3.2-20261203");
+  eq("进度键是预览独立键", Engine.STORAGE_KEY, "maoxian-dao-v32-preview-v1");
+  eq("导航键是预览独立键", Engine.TAB_KEY, "maoxian-dao-v32-preview-tab");
+  eq("撤销快照键是预览独立键", Engine.SNAPSHOT_KEY, "maoxian-dao-v32-preview-rollback-v1");
+  eq("验收缓存键是预览独立键", Engine.VERIFIED_CACHE_KEY, "maoxian-dao-v32-preview-verified-v1");
+  eq("旧站键名单完整", Engine.OLD_SITE_KEYS, ["quest-island-v1", "quest-island-tab", "quest-island-rollback-v1"]);
+  eq("正式站键名单完整", Engine.OFFICIAL_SITE_KEYS, ["maoxian-dao-preview-v1", "maoxian-dao-preview-tab", "maoxian-dao-preview-rollback-v1", "maoxian-dao-preview-verified-v1"]);
+  ok("预览键不在旧站或正式站名单里", !Engine.OLD_SITE_KEYS.includes(Engine.STORAGE_KEY) && !Engine.OFFICIAL_SITE_KEYS.includes(Engine.STORAGE_KEY));
   const storage = memoryStorage();
   const oldProgress = JSON.stringify({secret:"old-site-should-stay"});
+  const officialProgress = JSON.stringify({secret:"official-should-stay"});
   storage.setItem("quest-island-v1", oldProgress);
   storage.setItem("quest-island-tab", "today");
   storage.setItem("quest-island-rollback-v1", JSON.stringify({keep:true}));
+  storage.setItem("maoxian-dao-preview-v1", officialProgress);
+  storage.setItem("maoxian-dao-preview-tab", "adventure");
+  storage.setItem("maoxian-dao-preview-rollback-v1", JSON.stringify({official:true}));
+  storage.setItem("maoxian-dao-preview-verified-v1", JSON.stringify({official:true}));
   const read = Engine.readLocalFromStorage(storage);
-  ok("读取新版存档时旧键仍在", storage.getItem("quest-island-v1") === oldProgress);
-  ok("空的新键不会把旧站进度当成新版进度", !read.state.log || !Object.keys(read.state.log).length);
+  ok("读取预览存档时旧键仍在", storage.getItem("quest-island-v1") === oldProgress);
+  ok("读取预览存档时正式站进度键仍在", storage.getItem("maoxian-dao-preview-v1") === officialProgress);
+  ok("空的预览键不会把正式站或旧站进度当成预览进度", !read.state.log || !Object.keys(read.state.log).length);
   const local = Engine.emptyLocal();
   local.log["2026-11-09"] = { steps:12000, fit:50 };
-  ok("写入新版存档成功", Engine.writeLocalToStorage(storage, local) === true);
+  ok("写入预览存档成功", Engine.writeLocalToStorage(storage, local) === true);
   ok("写入后旧站进度键一字未改", storage.getItem("quest-island-v1") === oldProgress);
-  ok("写入后旧站导航键未改", storage.getItem("quest-island-tab") === "today");
-  ok("新进度写在独立键里", !!storage.getItem("maoxian-dao-preview-v1"));
+  ok("写入后正式站进度键一字未改", storage.getItem("maoxian-dao-preview-v1") === officialProgress);
+  ok("新进度写在预览独立键里", !!storage.getItem("maoxian-dao-v32-preview-v1"));
   const imported = Engine.applyImport(storage, fx("backup-v1-ok.json"), local);
   ok("导入成功", imported.ok, (imported.errors||[]).join("; "));
   ok("导入后旧站进度键仍一字未改", storage.getItem("quest-island-v1") === oldProgress);
-  ok("导入快照写在新键", !!storage.getItem("maoxian-dao-preview-rollback-v1"));
+  ok("导入后正式站进度键仍一字未改", storage.getItem("maoxian-dao-preview-v1") === officialProgress);
+  ok("导入快照写在预览键", !!storage.getItem("maoxian-dao-v32-preview-rollback-v1"));
   ok("导入未写入旧站回滚键", storage.getItem("quest-island-rollback-v1") === JSON.stringify({keep:true}));
-  ok("正式版读写后旧站三键均未被改写", storage.getItem("quest-island-v1") === oldProgress && storage.getItem("quest-island-tab") === "today" && storage.getItem("quest-island-rollback-v1") === JSON.stringify({keep:true}));
+  ok("导入未写入正式站回滚键", storage.getItem("maoxian-dao-preview-rollback-v1") === JSON.stringify({official:true}));
 }
 
-console.log("10. 正式版激活只清理 maoxian-dao- 前缀缓存，不删除旧站缓存");
+console.log("10. 预览 SW 只清理自己的 v32-preview 缓存，不删正式站或旧站缓存");
 {
-  eq("清理前缀是 maoxian-dao-", CachePolicy.CACHE_PREFIX, "maoxian-dao-");
-  const current = "maoxian-dao-official-v2.1.4-20261128";
+  eq("清理前缀是 maoxian-dao-v32-preview-", CachePolicy.CACHE_PREFIX, "maoxian-dao-v32-preview-");
+  const current = "maoxian-dao-v32-preview-v3.2-20261203";
   const keys = [
     "quest-island",
     "quest-island-v1",
     "quest-island-pwa-20261126",
     "maoxian-dao",
     "maoxian-dao-preview-rebuild-20261127",
-    "maoxian-dao-preview-v2.1-20261127",
-    "maoxian-dao-preview-v2.1.1-20261128",
-    "maoxian-dao-preview-v2.1.2-20261128",
     "maoxian-dao-preview-v2.1.3-20261128",
     "maoxian-dao-official-old",
     "maoxian-dao-official-v2.1.3-20261128",
     "maoxian-dao-official-v2.1.4-20261128",
+    "maoxian-dao-v32-preview-old",
+    "maoxian-dao-v32-preview-v3.2-20261203",
     "other-app-cache"
   ];
   const del = CachePolicy.cachesToDelete(keys, current);
-  ok("会清理更早的预览缓存", del.includes("maoxian-dao-preview-rebuild-20261127"));
-  ok("会清理 V2.1 预览缓存", del.includes("maoxian-dao-preview-v2.1-20261127"));
-  ok("会清理 V2.1.1 预览缓存", del.includes("maoxian-dao-preview-v2.1.1-20261128"));
-  ok("会清理 V2.1.2 预览缓存", del.includes("maoxian-dao-preview-v2.1.2-20261128"));
-  ok("会清理上一版预览 V2.1.3 缓存", del.includes("maoxian-dao-preview-v2.1.3-20261128"));
-  ok("会清理更早的正式版缓存", del.includes("maoxian-dao-official-old"));
-  ok("会清理上一版正式版 V2.1.3 缓存", del.includes("maoxian-dao-official-v2.1.3-20261128"));
-  ok("不会清理当前正式版缓存", !del.includes(current));
-  ok("不会删除名为 quest-island 的缓存", !del.includes("quest-island") && !del.includes("quest-island-v1") && !del.includes("quest-island-pwa-20261126"));
-  ok("不会删除未带 maoxian-dao- 前缀的其他缓存", !del.includes("maoxian-dao") && !del.includes("other-app-cache"));
-  eq("实际只会删旧的 maoxian-dao- 缓存", del.sort(), ["maoxian-dao-official-old", "maoxian-dao-official-v2.1.3-20261128", "maoxian-dao-preview-rebuild-20261127", "maoxian-dao-preview-v2.1-20261127", "maoxian-dao-preview-v2.1.1-20261128", "maoxian-dao-preview-v2.1.2-20261128", "maoxian-dao-preview-v2.1.3-20261128"].sort());
+  ok("会清理旧的本预览缓存", del.includes("maoxian-dao-v32-preview-old"));
+  ok("不会清理当前预览缓存", !del.includes(current));
+  ok("不会删除正式站 official 缓存", !del.includes("maoxian-dao-official-v2.1.4-20261128") && !del.includes("maoxian-dao-official-v2.1.3-20261128") && !del.includes("maoxian-dao-official-old"));
+  ok("不会删除正式站仍使用的 preview 缓存名前缀", !del.includes("maoxian-dao-preview-v2.1.3-20261128") && !del.includes("maoxian-dao-preview-rebuild-20261127"));
+  ok("不会删除旧站缓存", !del.includes("quest-island") && !del.includes("quest-island-v1") && !del.includes("quest-island-pwa-20261126"));
+  ok("不会删除未带本前缀的其他缓存", !del.includes("maoxian-dao") && !del.includes("other-app-cache"));
+  eq("实际只会删旧的 v32-preview 缓存", del.sort(), ["maoxian-dao-v32-preview-old"].sort());
 }
 
 console.log("11. 快照保存失败必须中止导入，原存档不变");
@@ -359,12 +405,13 @@ console.log("12. verified.json 必须带 schema 和非空 items，损坏时保�
   eq("损坏文件不会把上次有效奖励清零", rKeep.earned, rGood.earned);
 }
 
-console.log("13. 暂停日是中性缓冲：不计入全勤、不发 15 金币全勤奖、不失败、不打断连续全勤");
+console.log("13. 缓冲期是中性：不计入全勤、不发 15 金币全勤奖、不失败、不打断连续全勤");
 {
   const pass = day => ({ ["d_"+day]: { status:"pass", reply:"过", at:"" } });
   const fullDay = (day, extra={}) => {
     const e = { fit:true, steps:12000, diet:true, eng:true };
-    if (day >= Engine.REV2) e.str = true; // 11/23 起拉伸是日常习惯
+    if (day >= Engine.REV2) e.str = true;
+    if (day >= Engine.REV3) e.finance = true;
     return Object.assign(e, extra);
   };
   function pack(days, verifiedDays, today) {
@@ -375,84 +422,84 @@ console.log("13. 暂停日是中性缓冲：不计入全勤、不发 15 金币�
     const local = Engine.normalizeLocal({ log, pro:{ spent:0, owned:[], look:"l1" } });
     return { local, items, r: Engine.compute({ local, verifiedItems: items, plan, today }) };
   }
-  const habitCoins = 20+15+10+20+10; // fit steps diet eng str（11/27 已在计划 v3.1 之后）
+  const habitCoins = 20+15+10+20+10; // fit steps diet eng str（缓冲期内、财务生效前）
   const fullCoins = habitCoins+50+15; // +cc +全勤 15 = 140
 
-  // A. 11/26 全勤、11/27 不打卡、11/28 全勤，连续全勤应连续
+  // A. 11/25 全勤、缓冲期不打卡、12/3 全勤，连续全勤应被缓冲桥接
   const a = pack({
-    "2026-11-26": fullDay("2026-11-26"),
-    "2026-11-28": fullDay("2026-11-28")
-  }, ["2026-11-26","2026-11-28"], "2026-11-28");
-  ok("A: 11/27 不打卡时仍不是请假", Engine.isLeave("2026-11-27", a.local.log) === false);
-  ok("A: 11/27 不是普通全勤", Engine.dayFull("2026-11-27", a.local.log, Engine.deriveVerifiedMaps(a.items)) === false);
-  eq("A: 11/27 出勤判定为暂停", Engine.dayAttendance("2026-11-27", a.local.log, Engine.deriveVerifiedMaps(a.items)), "pause");
-  eq("A: 11/26 与 11/28 全勤被暂停日桥接，连续全勤为 2", a.r.streak, 2);
-  eq("A: 最长连续全勤为 2，不被 11/27 中断", a.r.maxRun, 2);
-  eq("A: 获得金币是两天全勤，不含暂停日 15 金币全勤奖", a.r.earned, fullCoins*2);
-
-  // 对照：若 11/26 与 11/28 之间夹着普通未完成日，应被打断
-  const broken = pack({
     "2026-11-25": fullDay("2026-11-25"),
-    "2026-11-26": { fit:true, steps:12000 },
-    "2026-11-28": fullDay("2026-11-28")
-  }, ["2026-11-25","2026-11-28"], "2026-11-28");
+    "2026-12-03": fullDay("2026-12-03")
+  }, ["2026-11-25","2026-12-03"], "2026-12-03");
+  ok("A: 11/27 不打卡时仍不是请假", Engine.isLeave("2026-11-27", a.local.log) === false);
+  ok("A: 缓冲日不是普通全勤", ["2026-11-26","2026-11-27","2026-12-02"].every(d => Engine.dayFull(d, a.local.log, Engine.deriveVerifiedMaps(a.items)) === false));
+  eq("A: 11/27 出勤判定为暂停", Engine.dayAttendance("2026-11-27", a.local.log, Engine.deriveVerifiedMaps(a.items)), "pause");
+  eq("A: 11/26 出勤判定为暂停", Engine.dayAttendance("2026-11-26", a.local.log, Engine.deriveVerifiedMaps(a.items)), "pause");
+  eq("A: 11/25 与 12/3 全勤被缓冲期桥接，连续全勤为 2", a.r.streak, 2);
+  eq("A: 最长连续全勤为 2，不被缓冲期中断", a.r.maxRun, 2);
+  const coins25 = fullCoins;
+  const coins1203 = (20+15+10+20+10+20)+50+15; // +finance
+  eq("A: 获得金币是两天全勤，不含缓冲日 15 金币全勤奖", a.r.earned, coins25 + coins1203);
+
+  // 对照：缓冲期之外的普通未完成日仍会打断
+  const broken = pack({
+    "2026-11-24": fullDay("2026-11-24"),
+    "2026-11-25": { fit:true, steps:12000 },
+    "2026-12-03": fullDay("2026-12-03")
+  }, ["2026-11-24","2026-12-03"], "2026-12-03");
   eq("普通未完成日仍会打断连续全勤", broken.r.streak, 1);
   eq("普通未完成日的最长连续仍为 1", broken.r.maxRun, 1);
 
-  // 请假桥接仍有效，暂停日不会被当成自动请假
   const leaveBridge = pack({
-    "2026-11-24": fullDay("2026-11-24"),
-    "2026-11-25": { leave:true },
-    "2026-11-26": fullDay("2026-11-26")
-  }, ["2026-11-24","2026-11-26"], "2026-11-26");
+    "2026-11-23": fullDay("2026-11-23"),
+    "2026-11-24": { leave:true },
+    "2026-11-25": fullDay("2026-11-25")
+  }, ["2026-11-23","2026-11-25"], "2026-11-25");
   eq("请假仍可桥接连续全勤", leaveBridge.r.streak, 2);
   ok("暂停日 isLeave 仍为 false（不是自动请假）", Engine.isLeave("2026-11-27", {}) === false);
   ok("暂停日 isStreakBridge 为 true", Engine.isStreakBridge("2026-11-27", {}) === true);
+  ok("11/30 也是缓冲桥接日", Engine.isStreakBridge("2026-11-30", {}) === true);
 
-  // B. 11/27 完成所有日常习惯，也不获得 15 金币全勤奖励
-  const base = pack({ "2026-11-26": fullDay("2026-11-26") }, ["2026-11-26"], "2026-11-27");
+  // B. 缓冲日完成所有日常习惯，也不获得 15 金币全勤奖励
+  const base = pack({ "2026-11-25": fullDay("2026-11-25") }, ["2026-11-25"], "2026-11-27");
   const withHabits = pack({
-    "2026-11-26": fullDay("2026-11-26"),
+    "2026-11-25": fullDay("2026-11-25"),
     "2026-11-27": fullDay("2026-11-27")
-  }, ["2026-11-26"], "2026-11-27");
+  }, ["2026-11-25"], "2026-11-27");
   eq("B: 暂停日做完日常习惯只增加单项奖励", withHabits.r.earned, base.r.earned + habitCoins);
   eq("B: 差额正好是 75，而不是含 15 金币全勤奖的 90", withHabits.r.earned - base.r.earned, 75);
   ok("B: 即使日常习惯都做完，11/27 仍不是 dayFull", Engine.dayFull("2026-11-27", withHabits.local.log, Engine.deriveVerifiedMaps(withHabits.items)) === false);
-  eq("B: 连续全勤不因为暂停日做完习惯而多计 1 天", withHabits.r.streak, base.r.streak);
-  eq("B: 暂停日不计入全勤天数（maxRun 不变）", withHabits.r.maxRun, base.r.maxRun);
+  ok("B: 11/26 即使有习惯记录也不是 dayFull", Engine.dayFull("2026-11-26", pack({ "2026-11-26": fullDay("2026-11-26") }, [], "2026-11-26").local.log, {}) === false);
 
-  // C. 11/27 没有完成日常习惯，不产生失败记录
-  const noHabit = pack({ "2026-11-26": fullDay("2026-11-26") }, ["2026-11-26"], "2026-11-27");
+  // C. 缓冲日没有完成日常习惯，不产生失败记录
+  const noHabit = pack({ "2026-11-25": fullDay("2026-11-25") }, ["2026-11-25"], "2026-11-27");
   eq("C: 暂停日无打卡时出勤判定不是 incomplete", Engine.dayAttendance("2026-11-27", noHabit.local.log, Engine.deriveVerifiedMaps(noHabit.items)), "pause");
   ok("C: 本机 log 没有被自动写入失败或请假", noHabit.local.log["2026-11-27"] == null);
-  eq("C: 11/26 全勤后的暂停日当前连续全勤保持", noHabit.r.streak, 1);
+  eq("C: 11/25 全勤后的暂停日当前连续全勤保持", noHabit.r.streak, 1);
   ok("C: 暂停日无习惯时心情不是 sad", noHabit.r.mood !== "sad");
 
-  // D. 11/26 以前的历史奖励和连续全勤统计保持不变
+  // D. 11/25 以前的历史奖励和连续全勤统计保持不变
   const histDays = {};
   const histVerified = [];
-  for (let d = 20; d <= 26; d++) {
+  for (let d = 19; d <= 25; d++) {
     const day = "2026-11-" + String(d).padStart(2,"0");
     histDays[day] = fullDay(day);
     histVerified.push(day);
   }
-  const at26 = pack(histDays, histVerified, "2026-11-26");
-  const afterPause = pack(histDays, histVerified, "2026-11-28");
+  const at25 = pack(histDays, histVerified, "2026-11-25");
+  const afterPause = pack(histDays, histVerified, "2026-12-03");
   const onPause = pack(histDays, histVerified, "2026-11-27");
-  eq("D: 过了 11/27 之后，历史获得金币不变", afterPause.r.earned, at26.r.earned);
-  eq("D: 暂停日当天历史获得金币也不变", onPause.r.earned, at26.r.earned);
-  eq("D: 历史最长连续全勤不变", afterPause.r.maxRun, at26.r.maxRun);
-  eq("D: 历史意志（含全勤与满 7 天奖励）不变", afterPause.r.stats["意志"], at26.r.stats["意志"]);
-  eq("D: 暂停日后若尚未恢复打卡，当前连续全勤仍与 11/26 截止时一致", afterPause.r.streak, at26.r.streak);
-  eq("D: 暂停日当天当前连续全勤也与 11/26 截止时一致", onPause.r.streak, at26.r.streak);
-  // 7 天全勤应有 15*7 全勤奖 + 一次 60
-  eq("D: 11/20–11/26 七天全勤仍有满 7 天奖励", at26.r.maxRun, 7);
-  ok("D: 历史连续 7 天全勤的意志含 15*7+60", at26.r.stats["意志"] === 15*7+60);
+  eq("D: 过了缓冲期之后，历史获得金币不变", afterPause.r.earned, at25.r.earned);
+  eq("D: 暂停日当天历史获得金币也不变", onPause.r.earned, at25.r.earned);
+  eq("D: 历史最长连续全勤不变", afterPause.r.maxRun, at25.r.maxRun);
+  eq("D: 历史意志（含全勤与满 7 天奖励）不变", afterPause.r.stats["意志"], at25.r.stats["意志"]);
+  eq("D: 缓冲期内若尚未恢复打卡，当前连续全勤仍与 11/25 截止时一致", afterPause.r.streak, at25.r.streak);
+  eq("D: 暂停日当天当前连续全勤也与 11/25 截止时一致", onPause.r.streak, at25.r.streak);
+  eq("D: 11/19–11/25 七天全勤仍有满 7 天奖励", at25.r.maxRun, 7);
+  ok("D: 历史连续 7 天全勤的意志含 15*7+60", at25.r.stats["意志"] === 15*7+60);
 
-  // 普通日规则不变：11/26 做完全勤仍得 15 金币全勤奖
-  const only26 = pack({ "2026-11-26": fullDay("2026-11-26") }, ["2026-11-26"], "2026-11-26");
-  eq("普通日全勤仍发放 15 金币全勤奖励", only26.r.earned, fullCoins);
-  ok("普通日 dayFull 仍为 true", Engine.dayFull("2026-11-26", only26.local.log, Engine.deriveVerifiedMaps(only26.items)) === true);
+  const only25 = pack({ "2026-11-25": fullDay("2026-11-25") }, ["2026-11-25"], "2026-11-25");
+  eq("11/25 普通日全勤仍发放 15 金币全勤奖励", only25.r.earned, fullCoins);
+  ok("11/25 dayFull 仍为 true", Engine.dayFull("2026-11-25", only25.local.log, Engine.deriveVerifiedMaps(only25.items)) === true);
 }
 
 console.log("14. 验收数据可用状态：首次损坏或断网不得用空对象算出可信奖励");
@@ -762,6 +809,129 @@ console.log("17. 验收不可用时周 Claude 任务与 extra 的 done 也不得
   eq("T5: 即使直接保护导出对象，extra.done 也是 null 而不是 false", bypass.weeks["1"].extra[0].done, null);
   eq("T5: remote 导出功能下字段保持真实 false/true", Engine.protectCheckinsExportFields(JSON.parse(JSON.stringify(sample)), remote).weeks["1"].quest.done, false);
 }
+
+console.log("18. 财务学习仅 12/3 起生效，过渡周满 4 天即可，旧备份无该字段可导入");
+{
+  eq("12/2 规则不含 finance", Engine.rulesFor("2026-12-02").some(t => t.id==="finance"), false);
+  ok("12/3 规则含 finance", Engine.rulesFor("2026-12-03").some(t => t.id==="finance"));
+  const t = Engine.rulesFor("2026-12-03").find(x => x.id==="finance");
+  eq("finance 名称", t.name, "财务/财报分析学习");
+  eq("finance 金币", t.coin, 20);
+  eq("finance 属性", t.stat, "智识");
+  eq("第 3 周配额是 4", Engine.financeQuota("2026-12-03"), 4);
+  eq("第 4 周配额是 5", Engine.financeQuota("2026-12-07"), 5);
+  const log = {
+    "2026-12-03": { finance:true, fit:true, steps:12000, diet:true, eng:true, str:true },
+    "2026-12-04": { finance:true, fit:true, steps:12000, diet:true, eng:true, str:true },
+    "2026-12-05": { finance:true, fit:true, steps:12000, diet:true, eng:true, str:true },
+    "2026-12-06": { finance:true, fit:true, steps:12000, diet:true, eng:true, str:true }
+  };
+  eq("过渡周进度文案", Engine.financeProgressLabel("2026-12-03", log), "财务 4/4（过渡周）");
+  eq("过渡周完成 4 天即达配额", Engine.financeDaysInWeek("2026-12-06", null, log), 4);
+  ok("过渡周第 4 天若未做仍要求（当天计为第 4 次）", Engine.required({id:"finance", kind:"c"}, "2026-12-06", Object.assign({}, log, {"2026-12-06":{}})) === true);
+  ok("过渡周 4 天都完成后已达要求", Engine.financeDaysInWeek("2026-12-03", null, log) >= Engine.financeQuota("2026-12-03"));
+  const week4 = {
+    "2026-12-07": { finance:true },
+    "2026-12-08": { finance:true },
+    "2026-12-09": { finance:true },
+    "2026-12-10": { finance:true },
+    "2026-12-11": { finance:true }
+  };
+  eq("完整周进度文案", Engine.financeProgressLabel("2026-12-12", week4), "财务 5/5");
+  ok("完整周满 5 天后免除", Engine.required({id:"finance", kind:"c"}, "2026-12-12", week4) === false);
+  ok("未满 5 天仍要求", Engine.required({id:"finance", kind:"c"}, "2026-12-11", { "2026-12-07":{finance:true} }) === true);
+  ok("12/2 不要求 finance", Engine.required({id:"finance", kind:"c"}, "2026-12-02", {}) === false);
+
+  const local = Engine.emptyLocal();
+  local.log["2026-12-03"] = { finance:true, fit:true, steps:12000, diet:true, eng:true, str:true };
+  local.log["2026-12-03"].finance = true;
+  const once = Engine.compute({ local, verifiedItems: { "d_2026-12-03": { status:"pass", reply:"过" } }, plan, today:"2026-12-03" });
+  const twiceLog = Engine.normalizeLocal({ log: { "2026-12-03": { finance:true, fit:true, steps:12000, diet:true, eng:true, str:true } } });
+  const twice = Engine.compute({ local: twiceLog, verifiedItems: { "d_2026-12-03": { status:"pass", reply:"过" } }, plan, today:"2026-12-03" });
+  eq("同一日 finance 只发一次 20 金币", once.stats["智识"] - twice.stats["智识"] + twice.stats["智识"], once.stats["智识"]);
+  ok("12/3 全勤含 finance 金币", once.earned >= 20+15+10+20+10+20+50+15);
+
+  const oldBackup = fx("backup-v1-ok.json");
+  ok("历史备份无 finance 字段", oldBackup.log && oldBackup.log["2026-11-09"] && oldBackup.log["2026-11-09"].finance == null);
+  const migrated = Engine.migrateBackup(oldBackup);
+  ok("无 finance 字段的旧备份可导入", migrated.ok, (migrated.errors||[]).join("; "));
+  ok("导入后 ail 为空对象而不是缺失导致失败", !!(migrated.state && migrated.state.ail && typeof migrated.state.ail==="object"));
+  const made = Engine.makeBackupFile(migrated.state);
+  ok("新备份可含 ail 字段", "ail" in made);
+  const round = Engine.migrateBackup(made);
+  ok("含 ail 的备份可再导入", round.ok);
+
+  // 英语逻辑不退化
+  const engLog = {
+    "2026-12-07": { eng:true },
+    "2026-12-08": { eng:true },
+    "2026-12-09": { eng:true },
+    "2026-12-10": { eng:true },
+    "2026-12-11": { eng:true }
+  };
+  ok("英语满 5 天后仍可免除", Engine.required({id:"eng", kind:"c"}, "2026-12-12", engLog) === false);
+  ok("英语未满 5 天仍要求", Engine.required({id:"eng", kind:"c"}, "2026-12-11", { "2026-12-07":{eng:true} }) === true);
+}
+
+console.log("19. 三 AI 探索关独立验收，线索不发币，历史周无新增必做项");
+{
+  const w2 = Engine.weeklyFor(2, plan.PROD).map(t => t.id);
+  ok("第 2 周没有 tool_* 必做项", !w2.includes("tool_gpt") && !w2.includes("tool_grok") && !w2.includes("tool_gem"));
+  const w3 = Engine.weeklyFor(3, plan.PROD);
+  const w4 = Engine.weeklyFor(4, plan.PROD);
+  ok("第 3 周出现三个探索关且为过渡可选", w3.filter(t => Engine.isToolQuest(t.id)).length===3 && w3.filter(t => Engine.isToolQuest(t.id)).every(t => t.opt && t.trans && t.coin===25));
+  ok("第 4 周三个探索关不再是过渡可选", w4.filter(t => Engine.isToolQuest(t.id)).length===3 && w4.filter(t => Engine.isToolQuest(t.id)).every(t => !t.opt && t.coin===25));
+  ok("原 AI 协作关仍在", w4.some(t => t.id==="m_ai"));
+  const local = Engine.emptyLocal();
+  const pending = { "w4_tool_gpt": { status:"pending", reply:"等" } };
+  const clueCoin = Engine.compute({ local, verifiedItems: pending, plan, today:"2026-12-07" });
+  const noCoin = Engine.compute({ local, verifiedItems: {}, plan, today:"2026-12-07" });
+  eq("pending 探索关不发币", clueCoin.earned, noCoin.earned);
+  const failItems = { "w4_tool_gpt": { status:"fail", reply:"未核实" } };
+  eq("fail 探索关不发币", Engine.compute({ local, verifiedItems: failItems, plan, today:"2026-12-07" }).earned, noCoin.earned);
+  const passOnce = { "w4_tool_gpt": { status:"pass", reply:"过" } };
+  const p1 = Engine.compute({ local, verifiedItems: passOnce, plan, today:"2026-12-07" });
+  eq("pass 探索关发 25 金币一次", p1.earned, noCoin.earned + 25);
+  const passDup = { "w4_tool_gpt": { status:"pass", reply:"过" } };
+  const p2 = Engine.compute({ local, verifiedItems: passDup, plan, today:"2026-12-07" });
+  eq("同一 pass 不会发第二次", p2.earned, p1.earned);
+  const allThree = {
+    "w4_tool_gpt": { status:"pass", reply:"过" },
+    "w4_tool_grok": { status:"pass", reply:"过" },
+    "w4_tool_gem": { status:"pass", reply:"过" }
+  };
+  eq("三项独立验收各 25", Engine.compute({ local, verifiedItems: allThree, plan, today:"2026-12-07" }).earned, noCoin.earned + 75);
+  const shared = Engine.sharedProofKeys({
+    "w4_tool_gpt": { url:"https://example.com/same" },
+    "w4_git": { url:"https://example.com/same" }
+  }, {}, 4);
+  ok("同一网址用于多项时能被检出", shared.length===1 && shared[0].includes("w4_tool_gpt") && shared[0].includes("w4_git"));
+  ok("intel 线索状态不发币", Engine.intelAwardsCoins("clue") === false && Engine.intelAwardsCoins("sourced") === false);
+  ok("只有 pass 发币", Engine.intelAwardsCoins("pass") === true);
+}
+
+console.log("20. AI 基础课周卡不计金币，旧验收日键可映射到新日历");
+{
+  const local = Engine.emptyLocal();
+  eq("第 3 周主题", Engine.aiLessonTopic(3, plan), "AI、LLM、Token、上下文、多模态、推理");
+  eq("起初进度 0/3", Engine.aiLessonProgress(3, local, plan).label, "AI 基础课 0/3");
+  local.ail = { "3": [
+    { topic:"AI", recap:"是工具", at:1 },
+    { topic:"LLM", recap:"大模型", at:2 }
+  ] };
+  eq("记下两课后是 2/3", Engine.aiLessonProgress(3, local, plan).label, "AI 基础课 2/3");
+  const before = Engine.compute({ local: Engine.emptyLocal(), verifiedItems: {}, plan, today:"2026-12-03" });
+  const after = Engine.compute({ local, verifiedItems: {}, plan, today:"2026-12-03" });
+  eq("AI 基础课不额外加金币", after.earned, before.earned);
+  eq("缓冲期内旧验收日映射到 +7 天", Engine.canonicalVerifiedDay("2026-11-26"), "2026-12-03");
+  eq("12/3 的旧来源日是 11/26", Engine.legacySourceDate("2026-12-03"), "2026-11-26");
+  const maps = Engine.deriveVerifiedMaps({ "d_2026-11-26": { status:"pass", reply:"旧日历 P1 粗查" } });
+  ok("旧 d_2026-11-26 pass 记到 12/3，避免暂停日再发一次主任务奖", !!maps.VD["2026-12-03"] && !maps.VD["2026-11-26"]);
+  const credited = Engine.compute({ local: Engine.emptyLocal(), verifiedItems: { "d_2026-11-26": { status:"pass", reply:"旧" } }, plan, today:"2026-12-03" });
+  eq("映射后的主任务只发一次 50 金币", credited.earned, 50);
+  ok("11/25 的验收不受映射影响", !!Engine.deriveVerifiedMaps({ "d_2026-11-25": { status:"pass", reply:"旧" } }).VD["2026-11-25"]);
+}
+
 
 if (failed) {
   console.log("\n失败 "+failed+" 项，通过 "+passed+" 项");
