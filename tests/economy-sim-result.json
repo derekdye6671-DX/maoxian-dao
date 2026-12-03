@@ -1,0 +1,58 @@
+{
+  "synthetic": true,
+  "notRealAcceptance": true,
+  "ranAt": "2026-12-03 上海时间",
+  "fullAttendCoin": 15,
+  "sevenStreakCoin": 60,
+  "financeCoinEnabled": 0,
+  "toolCoinEnabled": 0,
+  "window": "合成第3周有效日（11/23–25 与 12/03–06）及第4–6周（12/07–12/27）",
+  "scenarios": {
+    "S1_W3_effective_only": {
+      "earned": 1040,
+      "streak": 7,
+      "maxRun": 7,
+      "will": 165
+    },
+    "S2_four_weeks_all_actual_full": {
+      "earned": 4160,
+      "streak": 28,
+      "maxRun": 28,
+      "will": 660
+    },
+    "S3_four_weeks_with_two_protected_days": {
+      "earned": 3980,
+      "streak": 26,
+      "maxRun": 26,
+      "will": 570
+    },
+    "S4_four_weeks_with_one_ordinary_miss": {
+      "earned": 4075,
+      "streak": 17,
+      "maxRun": 17,
+      "will": 585
+    },
+    "S5_same_as_S2_plus_nine_tool_passes": {
+      "earned": 4160,
+      "sameAsS2": true
+    }
+  },
+  "counterfactual": {
+    "note": "对照：若财务按未批准的 20/次发放，仅作模拟，不启用",
+    "financeDays": 25,
+    "extraIfAwarded": 500,
+    "fullEarnedPlusFinance": 4660,
+    "toolExtraIf25": 225
+  },
+  "suggestion": {
+    "keepFull15AndSeven60": true,
+    "keepFinanceAndToolsAtZeroUntilApproved": true,
+    "recoveryStayConservative": true,
+    "notes": [
+      "全勤 15 与七连 60 保持原额，历史结算口径不变。",
+      "新增财务若按 20/次，仅本窗口就会多发 500 金币；探索若按 25/项，9 次即多 225。建议仍暂不启用，待更长周期与衣橱价格一起再批。",
+      "恢复保护日不发 15、不计入七连，比改成等效全勤更不容易通胀，也符合已批准的保守方案。",
+      "本次模拟未计入周关、BOSS 翻倍、游泳 40、复盘 30 等，只比较日常全勤与新增项。"
+    ]
+  }
+}
