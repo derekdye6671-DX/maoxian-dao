@@ -205,7 +205,7 @@ console.log("7. plan.json 仍是 12 周，来自 36 周总计划但不扩展玩�
 console.log("8. 11/26 起任务后移 7 天，缓冲期吸收旧的一日偏移，12/4 不是暂停日");
 {
   Engine.setPlan(plan);
-  eq("计划版本是 v4.4-2026-12-03", plan.version, "v4.4-2026-12-03");
+  eq("计划版本是 v4.4.1-2026-12-03", plan.version, "v4.4.1-2026-12-03");
   ok("注明来源包含 V4.4 正式学习计划", String(plan.fromPlan).includes("V4.4"));
   const buffer = ["2026-11-26","2026-11-27","2026-11-28","2026-11-29","2026-11-30","2026-12-01","2026-12-02"];
   ok("缓冲期正好 7 天", buffer.every(d => Engine.isPlanPause(d)) && Engine.PLAN_PAUSES.length === 7);
@@ -274,7 +274,7 @@ console.log("8. 11/26 起任务后移 7 天，缓冲期吸收旧的一日偏移�
 
 console.log("9. 预览存档键与正式站、旧站隔离，不自动读写它们的键");
 {
-  ok("预览版本标记", Engine.APP_VERSION === "preview-v4.4.0-20261203");
+  ok("预览版本标记", Engine.APP_VERSION === "preview-v4.4.1-20261203");
   eq("进度键是预览独立键", Engine.STORAGE_KEY, "maoxian-dao-v44-preview-v1");
   eq("导航键是预览独立键", Engine.TAB_KEY, "maoxian-dao-v44-preview-tab");
   eq("撤销快照键是预览独立键", Engine.SNAPSHOT_KEY, "maoxian-dao-v44-preview-rollback-v1");
@@ -316,7 +316,7 @@ console.log("9. 预览存档键与正式站、旧站隔离，不自动读写它�
 console.log("10. 预览 SW 只清理自己的 v44-preview 缓存，不删正式站、上一版预览或旧站缓存");
 {
   eq("清理前缀是 maoxian-dao-v44-preview-", CachePolicy.CACHE_PREFIX, "maoxian-dao-v44-preview-");
-  const current = "maoxian-dao-v44-preview-v4.4.0-20261203";
+  const current = "maoxian-dao-v44-preview-v4.4.1-20261203";
   const keys = [
     "quest-island",
     "quest-island-v1",
@@ -334,17 +334,19 @@ console.log("10. 预览 SW 只清理自己的 v44-preview 缓存，不删正式�
   ];
   const keysWithOldV44 = keys.concat([
     "maoxian-dao-v44-preview-old",
-    "maoxian-dao-v44-preview-v4.4.0-20261203"
+    "maoxian-dao-v44-preview-v4.4.0-20261203",
+    "maoxian-dao-v44-preview-v4.4.1-20261203"
   ]);
   const del = CachePolicy.cachesToDelete(keysWithOldV44, current);
   ok("会清理旧的本预览 v44 缓存", del.includes("maoxian-dao-v44-preview-old"));
+  ok("会清理上一补丁 v4.4.0 预览缓存", del.includes("maoxian-dao-v44-preview-v4.4.0-20261203"));
   ok("不会清理当前 v44 预览缓存", !del.includes(current));
   ok("不会删除上一版 v3.2 预览缓存", !del.includes("maoxian-dao-v32-preview-old") && !del.includes("maoxian-dao-v32-preview-v3.2-20261203") && !del.includes("maoxian-dao-v32-preview-v3.2.1-20261203"));
   ok("不会删除正式站 official 缓存", !del.includes("maoxian-dao-official-v2.1.4-20261128") && !del.includes("maoxian-dao-official-v2.1.3-20261128") && !del.includes("maoxian-dao-official-old"));
   ok("不会删除正式站仍使用的 preview 缓存名前缀", !del.includes("maoxian-dao-preview-v2.1.3-20261128") && !del.includes("maoxian-dao-preview-rebuild-20261127"));
   ok("不会删除旧站缓存", !del.includes("quest-island") && !del.includes("quest-island-v1") && !del.includes("quest-island-pwa-20261126"));
   ok("不会删除未带本前缀的其他缓存", !del.includes("maoxian-dao") && !del.includes("other-app-cache"));
-  eq("实际只会删旧的 v44-preview 缓存", del.sort(), ["maoxian-dao-v44-preview-old"].sort());
+  eq("实际只会删旧的 v44-preview 缓存", del.slice().sort(), ["maoxian-dao-v44-preview-old","maoxian-dao-v44-preview-v4.4.0-20261203"].slice().sort());
 }
 
 console.log("11. 快照保存失败必须中止导入，原存档不变");
@@ -890,6 +892,10 @@ console.log("19. 三 AI 探索关独立验收，线索不发币，历史周无�
   const w4 = Engine.weeklyFor(4, plan.PROD);
   ok("第 3 周出现三个探索关且为过渡可选、币值为 0", w3.filter(t => Engine.isToolQuest(t.id)).length===3 && w3.filter(t => Engine.isToolQuest(t.id)).every(t => t.opt && t.trans && t.coin===0));
   ok("第 4 周三个探索关不再是过渡可选，币值仍为 0", w4.filter(t => Engine.isToolQuest(t.id)).length===3 && w4.filter(t => Engine.isToolQuest(t.id)).every(t => !t.opt && t.coin===0));
+  ok("第 3 周内容关为可选", (w3.find(t => t.id==="content")||{}).opt === true);
+  ok("第 4 周内容关为硬性关卡", (w4.find(t => t.id==="content")||{}).opt !== true);
+  ok("第 5 周内容关为可选", (Engine.weeklyFor(5, plan.PROD).find(t => t.id==="content")||{}).opt === true);
+  ok("第 12 周内容关为可选", (Engine.weeklyFor(12, plan.PROD).find(t => t.id==="content")||{}).opt === true);
   ok("原 AI 协作关仍在", w4.some(t => t.id==="m_ai"));
   const local = Engine.emptyLocal();
   const pending = { "w4_tool_gpt": { status:"pending", reply:"等" } };
@@ -1212,9 +1218,9 @@ console.log("22. T01–T16 与 B1 四字段映射、恢复保护、隐私和历�
   ok("T15 完整备份仍含数值（仅用户主动保存）", Engine.hasFitValues(fitBackup) === true);
 
   // 版本标识
-  eq("版本标识 APP", Engine.APP_VERSION, "preview-v4.4.0-20261203");
-  eq("版本标识 PLAN 常量", Engine.PLAN_VERSION, "v4.4-2026-12-03");
-  eq("版本标识 plan.json", plan.version, "v4.4-2026-12-03");
+  eq("版本标识 APP", Engine.APP_VERSION, "preview-v4.4.1-20261203");
+  eq("版本标识 PLAN 常量", Engine.PLAN_VERSION, "v4.4.1-2026-12-03");
+  eq("版本标识 plan.json", plan.version, "v4.4.1-2026-12-03");
 }
 
 console.log("23. C3 金币经济模拟（合成数据，不是真实验收）");
@@ -1276,6 +1282,146 @@ console.log("23. C3 金币经济模拟（合成数据，不是真实验收）");
   };
   globalThis.__V44_ECONOMY__ = summary;
   ok("C3 情景 A/B/C/D 已记录", !!summary.scenarios.A_w3_effective_days && !!summary.scenarios.D_same_as_B_plus_tool_passes);
+}
+
+
+console.log("23. T17–T20：未来任务去 Claude 依赖、课程对齐、历史保护、可用工具替代；并复核双向缓存隔离");
+{
+  const OfficialCachePolicy = require(join(__dir, "fixtures/official-cache-policy.js"));
+  const OldSiteCachePolicy = require(join(__dir, "fixtures/old-site-cache-policy.js"));
+  const verified = JSON.parse(readFileSync(join(root, "verified.json"), "utf8"));
+  const kw = /Claude|claude|Anthropic|ANTHROPIC|FCC|CLAUDE\.md|\.claude\/|claude-mem|claude\s+-p/;
+  const allow = /不(再|给|要|得|必)?(要求|强制|配置|安装|调用|依赖|注册|运行|使用|发给|再用|编写)?[^。]{0,24}(Claude|claude|Anthropic|ANTHROPIC|claude-mem|CLAUDE\.md|\.claude)|已验收历史|历史产物 CLAUDE\.md|历史文件名|claude灾难日|取消[^。]{0,20}(Claude|claude|Anthropic|claude-mem)|原 Claude|已取消|已去掉|已去除|只作阅读材料|不作为必经|后移|不装服务器/;
+  const forceLeft = [];
+  function windowOf(text, idx) {
+    return String(text).slice(Math.max(0, idx - 80), Math.min(String(text).length, idx + 90));
+  }
+  function scan(label, obj, historical) {
+    const blob = JSON.stringify(obj ?? "");
+    let m;
+    const re = new RegExp(kw.source, "g");
+    while ((m = re.exec(blob))) {
+      const ctx = windowOf(blob, m.index);
+      if (historical) continue;
+      if (allow.test(ctx)) continue;
+      forceLeft.push(label + " => " + ctx.replace(/\s+/g, " ").slice(0, 180));
+    }
+  }
+  plan.DAYS.forEach((week, wi) => {
+    (week || []).forEach((d, di) => {
+      const hist = wi < 2 || (wi === 2 && di <= 2);
+      scan("DAYS W" + (wi + 1) + " d" + (di + 1), d, hist);
+    });
+  });
+  ["WEEKS", "CC", "GIT", "GPT", "GEM", "GROK"].forEach(name => {
+    (plan[name] || []).forEach((item, i) => scan(name + " W" + (i + 1), item, i <= 2));
+  });
+  ["CONTENT", "AI", "PROD", "AI_LESSONS"].forEach(name => {
+    (plan[name] || []).forEach((item, i) => scan(name + " W" + (i + 1), item, i < 2));
+  });
+  (plan.PRODUCT || []).forEach(item => scan("PRODUCT " + item.id, item, false));
+  (plan.EXTRA || []).forEach(item => {
+    const deferred = !!(item.later && (item.min || 0) >= 13);
+    scan("EXTRA " + item.id, item, false);
+    if (deferred && forceLeft.length) {
+      // deferred extras may still mention cancelled Claude paths; drop those whose context is allowed or explicitly cancelled/deferred
+      // (scanner already allows 取消/不要求; leftover forced instructions should remain in forceLeft)
+    }
+  });
+  scan("TOOLS", plan.TOOLS, false);
+  scan("TRACK_36", plan.TRACK_36, false);
+  ok("T17 未来任务没有对 Claude 或 Claude Code 的强制依赖", forceLeft.length === 0, forceLeft.slice(0, 6).join(" | "));
+
+  const titles = {
+    5: "K2",
+    6: "K3",
+    7: "文件基础",
+    8: "需求表达",
+    9: "K5",
+    10: "K4",
+    11: "PRD",
+    12: "K1"
+  };
+  Object.entries(titles).forEach(([w, hint]) => {
+    ok("T18 第 " + w + " 周标题对齐「" + hint + "」", String(plan.WEEKS[w - 1].t).includes(hint), plan.WEEKS[w - 1].t);
+  });
+  ok("T18 第 4、8、12 周仍是 Boss 周", plan.WEEKS[3].boss === true && plan.WEEKS[7].boss === true && plan.WEEKS[11].boss === true);
+  ok("T18 第 5 周不再做前置页面产品关", !String(plan.CC[4].t).includes("前置页面") && !String(plan.WEEKS[4].t).includes("产品化"));
+  ok("T18 第 6 周不再要求安装 .claude/skills 或 /口播稿", !JSON.stringify(plan.CC[5]).includes(".claude/skills") && !JSON.stringify(plan.CC[5]).includes("/口播稿"));
+  ok("T18 第 8 周不再以自编 Skill 为 Boss", !String(plan.CC[7].t).includes("写出自己的 Skill") && String(plan.CC[7].t).includes("微改动"));
+  ok("T18 第 12 周以 K1–K5 毕业而非终章 6 条或 Release", String(plan.CC[11].t).includes("K1") && !String(plan.GIT[11].t).includes("v1.0 标签"));
+  const deferredP = ["P2", "P3", "P4", "P5", "P6"].every(id => {
+    const p = plan.PRODUCT.find(x => x.id === id);
+    return p && p.week == null && Array.isArray(p.keys) && p.keys.length === 0 && p.deferred;
+  });
+  ok("T18 P2–P6 均已延期且不再绑周关", deferredP);
+  ok("T18 P1 仍保留", plan.PRODUCT.some(x => x.id === "P1" && x.ref === "E33"));
+  const futureCC = plan.CC.slice(3).map(x => JSON.stringify(x)).join("\n");
+  ok("T18 前 12 周未来关卡不强制真实 API、云函数、复杂 MCP 或商业上架",
+    !/注册模型 API 账号/.test(futureCC) && !/在云函数平台网页上建一个函数/.test(futureCC) && !/小红书上架/.test(futureCC) && !/安装 MCP 服务器/.test(futureCC));
+  ok("T18 第 5–12 周内容关为可选、第 4 周为硬性",
+    Engine.weeklyFor(4, plan.PROD).find(t => t.id === "content") && !Engine.weeklyFor(4, plan.PROD).find(t => t.id === "content").opt
+    && [3,5,6,7,8,9,10,11,12].every(w => Engine.weeklyFor(w, plan.PROD).find(t => t.id === "content")?.opt === true));
+
+  ok("T19 verified.json 条目数仍为 32", Object.keys(verified.items).length === 32);
+  ok("T19 仍有 11/25 真实验收", verified.items["d_2026-11-25"] && verified.items["d_2026-11-25"].status === "pass");
+  ok("T19 仍有第 2、3 周 Claude Code 历史验收", verified.items.w2_quest?.status === "pass" && verified.items.w3_quest?.status === "pass");
+  ok("T19 历史回复仍提及 Claude Code 成果", String(verified.items["d_2026-11-16"]?.reply || "").includes("Claude Code"));
+  ok("T19 第 2 周标题仍为历史「Claude Code 上手」", plan.WEEKS[1].t === "Claude Code 上手");
+  ok("T19 11/23–11/25 每日任务历史表述未改",
+    String(Engine.dayTask("2026-11-23", plan.DAYS).t).includes("Claude")
+    && String(Engine.dayTask("2026-11-24", plan.DAYS).t).includes("Claude Code")
+    && String(Engine.dayTask("2026-11-25", plan.DAYS).t).includes("口播稿"));
+  eq("T19 11/27 仍标注 claude灾难日", Engine.pauseLabel("2026-11-27"), "claude灾难日");
+  const histLocal = { log: {} };
+  for (const day of ["2026-11-09","2026-11-16","2026-11-23","2026-11-24","2026-11-25"]) {
+    histLocal.log[day] = { steps:12000, fit:50, food:true, stretch:true, eng:true, cc:true };
+  }
+  const withHist = Engine.compute({ local: histLocal, verifiedItems: verified.items, plan, today: "2026-11-25" });
+  const withoutHist = Engine.compute({ local: histLocal, verifiedItems: {}, plan, today: "2026-11-25" });
+  ok("T19 历史 Claude 任务奖励仍计入，未被清理扣回", withHist.earned > withoutHist.earned && withHist.earned > 0);
+
+  const paidForce = [];
+  function scanPaid(label, obj, historical) {
+    if (historical) return;
+    const blob = JSON.stringify(obj ?? "");
+    const patterns = [
+      /(?<!不)(?<!不要)(?<!无需)注册 Anthropic/,
+      /填写 ANTHROPIC_API_KEY/,
+      /把模型密钥填进/,
+      /开通 Claude Code/,
+      /必须使用 FCC/,
+      /(?<!不)安装 claude-mem/,
+      /(?<!不)(?<!不得)运行 claude -p/
+    ];
+    patterns.forEach(re => { if (re.test(blob)) paidForce.push(label + " " + re); });
+  }
+  plan.DAYS.forEach((week, wi) => week.forEach((d, di) => scanPaid("DAYS", d, wi < 2 || (wi === 2 && di <= 2))));
+  plan.CC.forEach((item, i) => scanPaid("CC W"+(i+1), item, i<=2));
+  plan.EXTRA.forEach(item => scanPaid("EXTRA "+item.id, item, false));
+  ok("T20 未来任务不强制 Anthropic/Claude 付费、密钥或新装", paidForce.length === 0, paidForce.join(" | "));
+  ok("T20 第 5–12 周任务提供现有可用工具路径",
+    ["ChatGPT", "Codex", "Grok"].every(name => JSON.stringify(plan.CC.slice(3)).includes(name) || JSON.stringify(plan.AI.slice(3)).includes(name)));
+  ok("T20 不把 FCC 当作已可用工具", !JSON.stringify(plan.CC.slice(3)).includes("FCC") && !JSON.stringify(plan.DAYS.slice(2)).includes("FCC"));
+
+  const previewCache = "maoxian-dao-v44-preview-v4.4.1-20261203";
+  const officialCurrent = "maoxian-dao-official-v2.1.4-20261128";
+  const allCaches = [
+    previewCache,
+    "maoxian-dao-v44-preview-v4.4.0-20261203",
+    officialCurrent,
+    "maoxian-dao-preview-v2.1.3-20261128",
+    "quest-island-v1-11",
+    "other-app-cache"
+  ];
+  const officialDel = OfficialCachePolicy.cachesToDelete(allCaches, officialCurrent);
+  const oldDel = OldSiteCachePolicy.cachesToDelete(allCaches, "quest-island-v1-11");
+  const previewDel = CachePolicy.cachesToDelete(allCaches, previewCache);
+  ok("预览站仍不会删除正式站或旧站缓存", !previewDel.includes(officialCurrent) && !previewDel.includes("quest-island-v1-11") && !previewDel.includes("maoxian-dao-preview-v2.1.3-20261128"));
+  ok("已知风险：正式站现行前缀会匹配并删除本预览缓存", officialDel.includes(previewCache) && officialDel.includes("maoxian-dao-v44-preview-v4.4.0-20261203"));
+  ok("已知风险：旧站现行 SW 会删除同源下本预览和正式站缓存", oldDel.includes(previewCache) && oldDel.includes(officialCurrent));
+  eq("正式站存档键仍不得被预览键替换", Engine.OFFICIAL_SITE_KEYS[0], "maoxian-dao-preview-v1");
+  ok("本预览存档键保持独立，不会写成正式站默认键", Engine.STORAGE_KEY === "maoxian-dao-v44-preview-v1" && Engine.STORAGE_KEY !== "maoxian-dao-preview-v1");
 }
 
 

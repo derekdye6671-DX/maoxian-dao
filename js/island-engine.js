@@ -5,8 +5,8 @@
   "use strict";
 
   const E = {};
-  E.APP_VERSION = "preview-v4.4.0-20261203";
-  E.PLAN_VERSION = "v4.4-2026-12-03";
+  E.APP_VERSION = "preview-v4.4.1-20261203";
+  E.PLAN_VERSION = "v4.4.1-2026-12-03";
   E.STATE_VERSION = 2;
   /* 预览站必须使用与正式站不同的存档键前缀。正式站为兼容历史预览进度仍使用 maoxian-dao-preview-*；
      本 V4.4 预览站改用 maoxian-dao-v44-preview-*，避免同 Origin 下污染正式站或上一版预览的本机进度。
@@ -75,6 +75,7 @@
     {id:"edit", kind:"t", goal:30, coin:20, stat:"创作"},
     {id:"ai",   kind:"c", coin:10, stat:"智识"}
   ];
+  /* who:"claude" 是历史兼容字段，只表示该关需要正式验收，并不要求用户使用 Claude 或 Claude Code。第 1–2 周关卡名称保留历史称呼。 */
   E.WEEKLY_OLD = [
     {id:"quest", ico:"🗝️", name:"周 Claude Code 关", coin:100, stat:"技术", who:"claude", verify:true, boss:true},
     {id:"git",   ico:"🐙", name:"周 GitHub 关",      coin:80,  stat:"技术", who:"claude", verify:true, boss:true},
@@ -319,7 +320,13 @@
       /* 历史周不新增探索关必做项；第 3 周起出现，过渡周不追罚（opt）。 */
       if (E.isToolQuest(t.id)) return w>=3;
       return true;
-    }).map(t => (w===3 && E.isToolQuest(t.id)) ? Object.assign({}, t, {opt:true, trans:true}) : t);
+    }).map(t => {
+      let out = t;
+      if (w===3 && E.isToolQuest(t.id)) out = Object.assign({}, out, {opt:true, trans:true});
+      /* V4.4：内容关仅第 4 周（首条视频）为硬性关卡；其余周为参考，不强制每周新发。 */
+      if (t.id==="content" && w!==4) out = Object.assign({}, out, {opt:true, trans: w===3});
+      return out;
+    });
   };
 
   E.emptyLocal = function emptyLocal(){
