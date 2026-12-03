@@ -1,7 +1,7 @@
 {
   "name": "十二周冒险岛",
   "short_name": "冒险岛",
-  "description": "十二周冒险岛 V3.0 预览：计划升级与日期迁移预览，非正式打卡地址",
+  "description": "十二周冒险岛 V4.4 预览：正式学习计划预览，非正式打卡地址",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

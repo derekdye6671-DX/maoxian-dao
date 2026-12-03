@@ -5,17 +5,23 @@
   "use strict";
 
   const E = {};
-  E.APP_VERSION = "preview-v3.2.1-20261203";
+  E.APP_VERSION = "preview-v4.4.0-20261203";
+  E.PLAN_VERSION = "v4.4-2026-12-03";
   E.STATE_VERSION = 2;
   /* 预览站必须使用与正式站不同的存档键前缀。正式站为兼容历史预览进度仍使用 maoxian-dao-preview-*；
-     本预览站改用 maoxian-dao-v32-preview-*，避免同 Origin 下污染正式站本机进度。
-     不得读取或改写旧站 quest-island-*，也不得读写正式站 maoxian-dao-preview-*。 */
-  E.STORAGE_KEY = "maoxian-dao-v32-preview-v1";
-  E.TAB_KEY = "maoxian-dao-v32-preview-tab";
-  E.SNAPSHOT_KEY = "maoxian-dao-v32-preview-rollback-v1";
-  E.VERIFIED_CACHE_KEY = "maoxian-dao-v32-preview-verified-v1";
+     本 V4.4 预览站改用 maoxian-dao-v44-preview-*，避免同 Origin 下污染正式站或上一版预览的本机进度。
+     不得读取或改写旧站 quest-island-*、正式站 maoxian-dao-preview-*、上一版预览 maoxian-dao-v32-preview-*。
+     旧站、正式站或上一版预览进度只能由用户主动选择备份文件后导入。 */
+  E.STORAGE_KEY = "maoxian-dao-v44-preview-v1";
+  E.TAB_KEY = "maoxian-dao-v44-preview-tab";
+  E.SNAPSHOT_KEY = "maoxian-dao-v44-preview-rollback-v1";
+  E.VERIFIED_CACHE_KEY = "maoxian-dao-v44-preview-verified-v1";
   E.OLD_SITE_KEYS = ["quest-island-v1", "quest-island-tab", "quest-island-rollback-v1"];
   E.OFFICIAL_SITE_KEYS = ["maoxian-dao-preview-v1", "maoxian-dao-preview-tab", "maoxian-dao-preview-rollback-v1", "maoxian-dao-preview-verified-v1"];
+  E.V32_PREVIEW_KEYS = ["maoxian-dao-v32-preview-v1", "maoxian-dao-v32-preview-tab", "maoxian-dao-v32-preview-rollback-v1", "maoxian-dao-v32-preview-verified-v1"];
+  E.FOREIGN_STORAGE_KEYS = E.OLD_SITE_KEYS.concat(E.OFFICIAL_SITE_KEYS, E.V32_PREVIEW_KEYS);
+  E.FULL_ATTEND_COIN = 15;
+  E.SEVEN_STREAK_COIN = 60;
   E.BACKUP_SCHEMA = "quest-island-backup/v1";
   E.CHECKINS_SCHEMA = "quest12-checkins/v1";
   E.VERIFIED_SCHEMA = "quest-island-verified/v1";
@@ -63,7 +69,7 @@
     {id:"cc",   ico:"🗝️", name:"今日主任务", kind:"v", coin:50, stat:"技术", meta:"验收 · 每天从内容、产品、技术里安排一件，按下面「今天的任务」做，把证明发给 ChatGPT 做正式验收"},
     {id:"str",  ico:"🧘", name:"睡前拉伸 20 分钟", kind:"c", coin:10, stat:"体力", meta:"打卡 · 睡前拉伸满 20 分钟"}
   ];
-  E.FINANCE = {id:"finance", ico:"💹", name:"财务/财报分析学习", kind:"c", coin:20, stat:"智识", meta:"打卡 · 约 30–45 分钟，按已有财报课程学习（正式授课、计算、复述/问答）；同一天多课不重复计次；每周至少 5 个不同日期，满 5 天后其余日子不要求该项；第 3 周过渡期（12/3–12/6）满 4 天即可"};
+  E.FINANCE = {id:"finance", ico:"💹", name:"财务/财报分析学习", kind:"c", coin:0, stat:"智识", meta:"打卡 · 30–45 分钟，按已有财报课程学习（正式授课、计算、复述/问答）；同一天多课不重复计次；每周至少 5 个不同日期，满 5 天后其余日子不要求该项；第 3 周过渡期（12/3–12/6）满 4 天即可。本期只记录学习进度，暂不发放新增财务金币"};
   E.DAILY_V3 = E.DAILY.concat([E.FINANCE]);
   E.LEGACY_EXTRA = [
     {id:"edit", kind:"t", goal:30, coin:20, stat:"创作"},
@@ -83,9 +89,9 @@
     {id:"quest", ico:"🗝️", name:"AI 编程关",  coin:100, stat:"技术", who:"claude", verify:true, boss:true},
     {id:"git",   ico:"🐙", name:"GitHub 关",       coin:100, stat:"技术", who:"claude", verify:true, boss:true},
     {id:"m_ai",  ico:"🤖", name:"AI 协作关",        coin:75,  stat:"智识", who:"claude", verify:true},
-    {id:"tool_gpt", ico:"🔎", name:"ChatGPT 情报探索", coin:25, stat:"智识", who:"claude", verify:true},
-    {id:"tool_grok", ico:"🔎", name:"Grok 情报探索", coin:25, stat:"智识", who:"claude", verify:true},
-    {id:"tool_gem", ico:"🔎", name:"Gemini 情报探索", coin:25, stat:"智识", who:"claude", verify:true},
+    {id:"tool_gpt", ico:"🔎", name:"ChatGPT 情报探索", coin:0, stat:"智识", who:"claude", verify:true},
+    {id:"tool_grok", ico:"🔎", name:"Grok 情报探索", coin:0, stat:"智识", who:"claude", verify:true},
+    {id:"tool_gem", ico:"🔎", name:"Gemini 情报探索", coin:0, stat:"智识", who:"claude", verify:true},
     {id:"prod",  ico:"📦", name:"产品关",          coin:100, stat:"智识", who:"claude", verify:true},
     {id:"swim",  ico:"🏊", name:"游泳 ≥2500 米 + 健身房 ≥2 次", coin:40, stat:"体力"},
     {id:"review",ico:"📝", name:"周复盘六行",       coin:30,  stat:"意志"}
@@ -208,15 +214,46 @@
     if (s < E.START) return 0;
     return Math.floor(E.diffDays(E.START, E.planDate(s))/7)+1;
   };
-  E.legacySourceDate = function legacySourceDate(day){
-    if (!day || day < E.addDays(E.BUFFER_START, E.TASK_SHIFT_DAYS)) return null;
-    const old = E.addDays(day, -E.TASK_SHIFT_DAYS);
-    if (old >= E.BUFFER_START && old <= E.BUFFER_END) return old;
-    return null;
-  };
-  E.canonicalVerifiedDay = function canonicalVerifiedDay(day){
-    if (day >= E.BUFFER_START && day <= E.BUFFER_END) return E.addDays(day, E.TASK_SHIFT_DAYS);
+  /* 四个字段必须分开，禁止对全部旧验收键统一加 7 天。
+     - originalPlanDate：plan.json 原始未偏移日期（12/03 起 = 新日期 - 7）
+     - officialVerifiedDay：旧正式站验收编号日期（11/26 为 -7，11/28 起为 -6，因正式站已含 11/27 暂停偏移）
+     - 新版计划日期：调用方传入的 V4.4 日历日
+     - 实际完成日期：用户提交，引擎不改写 */
+  E.originalPlanDate = function originalPlanDate(day){
+    if (!day || day <= "2026-11-25") return day;
+    if (day >= E.BUFFER_START && day <= E.BUFFER_END) return null;
+    if (day >= "2026-12-03") return E.addDays(day, -E.TASK_SHIFT_DAYS);
     return day;
+  };
+  E.officialVerifiedDay = function officialVerifiedDay(day){
+    if (!day || day <= "2026-11-25") return day;
+    if (day >= E.BUFFER_START && day <= E.BUFFER_END) return null;
+    if (day === "2026-12-03") return "2026-11-26";
+    if (day >= "2026-12-04") return E.addDays(day, -6);
+    return day;
+  };
+  E.legacySourceDate = function legacySourceDate(day){
+    return E.officialVerifiedDay(day);
+  };
+  E.canonicalVerifiedDay = function canonicalVerifiedDay(officialDay){
+    if (!officialDay || officialDay <= "2026-11-25") return officialDay;
+    if (officialDay === "2026-11-27") return officialDay;
+    if (officialDay === "2026-11-26") return "2026-12-03";
+    if (officialDay >= "2026-11-28") return E.addDays(officialDay, 6);
+    return officialDay;
+  };
+  E.dayVerifyKey = function dayVerifyKey(day){
+    if (!day || E.isPlanPause(day)) return null;
+    const official = E.officialVerifiedDay(day);
+    return official ? "d_" + official : "d_" + day;
+  };
+  E.taskIdentity = function taskIdentity(v44Date){
+    return {
+      originalPlanDate: E.originalPlanDate(v44Date),
+      officialVerifiedDay: E.officialVerifiedDay(v44Date),
+      officialVerifiedKey: E.dayVerifyKey(v44Date),
+      v44PlanDate: v44Date
+    };
   };
   E.dayTask = function dayTask(day, days){
     if (E.isPlanPause(day)) return null;
@@ -347,7 +384,11 @@
       if(!s || s.status!=="pass") continue;
       const r = s.reply || "已验收";
       let m;
-      if(m=key.match(/^d_(\d{4}-\d{2}-\d{2})$/)) maps.VD[E.canonicalVerifiedDay(m[1])]=r;
+      if(m=key.match(/^d_(\d{4}-\d{2}-\d{2})$/)){
+        if(m[1]==="2026-11-27") continue;
+        const canon = E.canonicalVerifiedDay(m[1]);
+        if(!maps.VD[canon]) maps.VD[canon]=r;
+      }
       else if(m=key.match(/^x_(E\d+)$/)) maps.VE[m[1]]=r;
       else if(m=key.match(/^t_(\w+)$/)) maps.VT[m[1]]=r;
       else if(m=key.match(/^w(\d+)_(\w+)$/)){
@@ -401,9 +442,12 @@
   E.done = function done(t, e, day, maps){
     if(t.kind==="v"){
       if(E.isPlanPause(day)) return false;
+      if(e && (e.rest_excused || e.health_excused) && E.isTaskExcused(t, day, {[day]:e})) return false;
       return !!(maps && maps.VD && maps.VD[day]);
     }
     if(!e) return false;
+    if(t.id==="fit" && e.recovery_done && !e.fit) return false;
+    if(E.isTaskExcused(t, day, {[day]:e}) && !e[t.id]) return false;
     const v = e[t.id];
     return t.kind==="t" ? (Number(v)||0)>=t.goal : !!v;
   };
@@ -444,7 +488,8 @@
     pass: "正式验收通过"
   };
   E.intelAwardsCoins = function intelAwardsCoins(status){
-    return status === "pass";
+    /* V4.4 预览：探索关只记录进度，暂不发放 25 金币。 */
+    return false;
   };
   E.aiLessonTopic = function aiLessonTopic(w, plan){
     const list = (plan || E._plan || {}).AI_LESSONS || [];
@@ -483,8 +528,26 @@
     });
   };
 
+  E.logEntry = function logEntry(day, log){ return (log||{})[day] || {}; };
+  E.isRecoveryMarked = function isRecoveryMarked(day, log){
+    const e = E.logEntry(day, log);
+    return !!(e.recovery_done || e.rest_excused || e.health_excused);
+  };
+  E.isTaskExcused = function isTaskExcused(t, day, log){
+    const e = E.logEntry(day, log);
+    const id = t && t.id;
+    if(!id) return false;
+    if(e["excuse_"+id] || e["health_excuse_"+id] || e["rest_excuse_"+id]) return true;
+    if(e.rest_excused || e.health_excused){
+      return id==="fit" || id==="steps" || id==="str" || id==="cc";
+    }
+    if(e.recovery_done && id==="fit") return true;
+    return false;
+  };
+
   E.required = function required(t, day, log){
     if(E.isPlanPause(day) && t.id==="cc") return false;
+    if(E.isTaskExcused(t, day, log)) return false;
     if(day>=E.REV && t.id==="eng" && !((log||{})[day]||{}).eng && E.engDaysInWeek(day, day, log)>=5) return false;
     if(t.id==="finance"){
       if(day<E.REV3 || E.isPlanPause(day)) return false;
@@ -495,22 +558,35 @@
 
   E.isLeave = function isLeave(day, log){ return !!((log||{})[day] && (log||{})[day].leave); };
 
-  /* 暂停日可桥接连续全勤，但不是自动请假，也不算普通全勤。 */
-  E.isStreakBridge = function isStreakBridge(day, log){
-    return E.isPlanPause(day) || E.isLeave(day, log);
+  /* 保护日：其余适用任务均完成时，恢复/休息/健康豁免可桥接连击；缓冲日仍只按暂停处理，不与恢复重复计数。 */
+  E.isProtectedDay = function isProtectedDay(day, log, maps){
+    if(E.isPlanPause(day) || E.isLeave(day, log)) return false;
+    if(!E.isRecoveryMarked(day, log)) return false;
+    const e = (log||{})[day];
+    return E.rulesFor(day).filter(t=>E.required(t, day, log)).every(t=>E.done(t, e, day, maps));
+  };
+
+  /* 暂停日、请假日、达标的恢复保护日可桥接连续全勤，但不是普通全勤。 */
+  E.isStreakBridge = function isStreakBridge(day, log, maps){
+    if(E.isPlanPause(day) || E.isLeave(day, log)) return true;
+    if(maps) return E.isProtectedDay(day, log, maps);
+    return E.isRecoveryMarked(day, log);
   };
 
   E.dayFull = function dayFull(day, log, maps){
     if(E.isPlanPause(day)) return false;
-    const e = (log||{})[day];
     if(E.isLeave(day, log)) return false;
+    if(E.isRecoveryMarked(day, log)) return false;
+    const e = (log||{})[day];
     return E.rulesFor(day).filter(t=>E.required(t, day, log)).every(t=>E.done(t, e, day, maps));
   };
 
-  /* pause=中性缓冲日；leave=请假；full=普通全勤；incomplete=普通日未全勤。暂停日即使自愿做完日常习惯也不是 full。 */
+  /* pause=中性缓冲日；leave=请假；protected=恢复保护；full=普通全勤；incomplete=普通日未全勤。 */
   E.dayAttendance = function dayAttendance(day, log, maps){
     if(E.isPlanPause(day)) return "pause";
     if(E.isLeave(day, log)) return "leave";
+    if(E.isProtectedDay(day, log, maps)) return "protected";
+    if(E.isRecoveryMarked(day, log)) return "incomplete";
     if(E.dayFull(day, log, maps)) return "full";
     return "incomplete";
   };
@@ -551,7 +627,7 @@
       const e = log[day];
       for(const t of E.rulesFor(day)) if(E.done(t,e,day,maps)) add(t.coin, t.stat);
       if(day>=E.REV) for(const t of E.LEGACY_EXTRA) if(E.done(t,e,day,maps)) add(t.coin, t.stat);
-      if(E.dayFull(day, log, maps)) add(15, "意志");
+      if(E.dayFull(day, log, maps)) add(E.FULL_ATTEND_COIN, "意志");
     }
     const bossW=[];
     for(let wk=1; wk<=12; wk++){
@@ -562,11 +638,11 @@
     }
     const days = Object.keys(log).filter(day=>E.dayFull(day, log, maps)).sort();
     let run=0, prev=null, maxRun=0;
-    const bridged=(a,b)=>{ for(let x=E.addDays(a,1); x<b; x=E.addDays(x,1)) if(!E.isStreakBridge(x, log)) return false; return true; };
-    for(const d of days){ run=(prev&&bridged(prev,d))?run+1:1; prev=d; maxRun=Math.max(maxRun,run); if(run%7===0) add(60,"意志"); }
+    const bridged=(a,b)=>{ for(let x=E.addDays(a,1); x<b; x=E.addDays(x,1)) if(!E.isStreakBridge(x, log, maps)) return false; return true; };
+    for(const d of days){ run=(prev&&bridged(prev,d))?run+1:1; prev=d; maxRun=Math.max(maxRun,run); if(run%7===0) add(E.SEVEN_STREAK_COIN,"意志"); }
     let streak=0, d=today;
-    if(!E.dayFull(d, log, maps) && !E.isStreakBridge(d, log)) d=E.addDays(d,-1);
-    while(E.dayFull(d, log, maps) || (E.isStreakBridge(d, log) && d>E.START)){ if(E.dayFull(d, log, maps)) streak++; d=E.addDays(d,-1); }
+    if(!E.dayFull(d, log, maps) && !E.isStreakBridge(d, log, maps)) d=E.addDays(d,-1);
+    while(E.dayFull(d, log, maps) || (E.isStreakBridge(d, log, maps) && d>E.START)){ if(E.dayFull(d, log, maps)) streak++; d=E.addDays(d,-1); }
     const xp=coins;
     let lv=0; while(lv+1<E.LEVELS.length && xp>=E.LEVELS[lv+1]) lv++;
     const pubs = Object.values(S.weekly).filter(e=>e&&e.pub).length + Object.keys(maps.VM).filter(w=>+w>=4 && maps.VM[w].content).length;
@@ -836,6 +912,45 @@
     return Object.assign({}, v, migrated);
   };
 
+  E.FIT_FIELDS = ["waist","weight","fat","dip","pull","push"];
+  E.hasFitValues = function hasFitValues(obj){
+    if(!obj) return false;
+    const text = typeof obj === "string" ? obj : JSON.stringify(obj);
+    if(/"(waist|weight|fat|dip|pull|push)"\s*:/.test(text) && /"(waist|weight|fat|dip|pull|push)"\s*:\s*[^n]/.test(text)){
+      /* 仅用于测试断言：完整备份允许含身体数据；脱敏导出不得含这些键的数值。 */
+    }
+    const walk = (v, inFit) => {
+      if(!v || typeof v!=="object") return false;
+      if(Array.isArray(v)) return v.some(x => walk(x, inFit));
+      for(const [k,val] of Object.entries(v)){
+        if(k==="fit" && val && typeof val==="object"){
+          for(const week of Object.values(val)){
+            if(week && typeof week==="object"){
+              for(const f of E.FIT_FIELDS){
+                if(week[f]!=null && week[f]!=="") return true;
+              }
+            }
+          }
+        }
+        if(E.FIT_FIELDS.includes(k) && val!=null && val!=="") return true;
+        if(walk(val, inFit || k==="fit")) return true;
+      }
+      return false;
+    };
+    return typeof obj === "string" ? walk((()=>{ try{return JSON.parse(obj)}catch(e){return null} })(), false) : walk(obj, false);
+  };
+  E.stripFit = function stripFit(obj){
+    const out = E.clone(obj);
+    const walk = (v) => {
+      if(!v || typeof v!=="object") return;
+      if(Array.isArray(v)){ v.forEach(walk); return; }
+      if(Object.prototype.hasOwnProperty.call(v, "fit")) delete v.fit;
+      for(const f of E.FIT_FIELDS){ if(Object.prototype.hasOwnProperty.call(v, f)) delete v[f]; }
+      Object.values(v).forEach(walk);
+    };
+    walk(out);
+    return out;
+  };
   E.makeBackupFile = function makeBackupFile(local, exportedAt){
     const s = E.normalizeLocal(local);
     return {
@@ -843,6 +958,10 @@
       exportedAt: exportedAt || new Date().toISOString(),
       log:s.log, wk:s.wk, ex:s.ex, sub:s.sub, pro:s.pro, pr:s.pr, tmp:s.tmp, fit:s.fit, ail:s.ail
     };
+  };
+  /* 给 Grok / 普通分享的导出：去掉身体数据。完整备份仍含 fit，仅用户主动保存。 */
+  E.makeSanitizedExport = function makeSanitizedExport(doc){
+    return E.stripFit(doc);
   };
 
   /* ---------- 快照 / 回滚（只存在本机，不上传） ---------- */
