@@ -272,51 +272,54 @@ console.log("8. 11/26 起任务后移 7 天，缓冲期吸收旧的一日偏移�
   eq("有效计划日仍是 84 天", tasks, 84);
 }
 
-console.log("9. 预览存档键与正式站、旧站隔离，不自动读写它们的键");
+console.log("9. 正式站沿用历史存档键，不自动读写预览站或旧站的键");
 {
-  ok("预览版本标记", Engine.APP_VERSION === "preview-v4.4.1-20261203");
-  eq("进度键是预览独立键", Engine.STORAGE_KEY, "maoxian-dao-v44-preview-v1");
-  eq("导航键是预览独立键", Engine.TAB_KEY, "maoxian-dao-v44-preview-tab");
-  eq("撤销快照键是预览独立键", Engine.SNAPSHOT_KEY, "maoxian-dao-v44-preview-rollback-v1");
-  eq("验收缓存键是预览独立键", Engine.VERIFIED_CACHE_KEY, "maoxian-dao-v44-preview-verified-v1");
+  ok("正式版本标记", Engine.APP_VERSION === "official-v4.4.1-20261203");
+  eq("进度键仍是正式历史键", Engine.STORAGE_KEY, "maoxian-dao-preview-v1");
+  eq("导航键仍是正式历史键", Engine.TAB_KEY, "maoxian-dao-preview-tab");
+  eq("撤销快照键仍是正式历史键", Engine.SNAPSHOT_KEY, "maoxian-dao-preview-rollback-v1");
+  eq("验收缓存键仍是正式历史键", Engine.VERIFIED_CACHE_KEY, "maoxian-dao-preview-verified-v1");
   eq("旧站键名单完整", Engine.OLD_SITE_KEYS, ["quest-island-v1", "quest-island-tab", "quest-island-rollback-v1"]);
   eq("正式站键名单完整", Engine.OFFICIAL_SITE_KEYS, ["maoxian-dao-preview-v1", "maoxian-dao-preview-tab", "maoxian-dao-preview-rollback-v1", "maoxian-dao-preview-verified-v1"]);
-  ok("预览键不在旧站或正式站名单里", !Engine.OLD_SITE_KEYS.includes(Engine.STORAGE_KEY) && !Engine.OFFICIAL_SITE_KEYS.includes(Engine.STORAGE_KEY));
+  ok("正式站进度键就是历史键，不是预览专用键", Engine.OFFICIAL_SITE_KEYS.includes(Engine.STORAGE_KEY) && Engine.STORAGE_KEY !== "maoxian-dao-v44-preview-v1");
+  ok("预览专用键被列为外站键", Engine.V44_PREVIEW_KEYS.includes("maoxian-dao-v44-preview-v1") && Engine.FOREIGN_STORAGE_KEYS.includes("maoxian-dao-v44-preview-v1"));
   const storage = memoryStorage();
   const oldProgress = JSON.stringify({secret:"old-site-should-stay"});
-  const officialProgress = JSON.stringify({secret:"official-should-stay"});
+  const v44Progress = JSON.stringify({secret:"v44-preview-should-stay"});
+  const existingOfficial = Engine.emptyLocal();
+  existingOfficial.log["2026-11-09"] = { steps:12000, fit:50 };
   storage.setItem("quest-island-v1", oldProgress);
   storage.setItem("quest-island-tab", "today");
   storage.setItem("quest-island-rollback-v1", JSON.stringify({keep:true}));
-  storage.setItem("maoxian-dao-preview-v1", officialProgress);
-  storage.setItem("maoxian-dao-preview-tab", "adventure");
-  storage.setItem("maoxian-dao-preview-rollback-v1", JSON.stringify({official:true}));
-  storage.setItem("maoxian-dao-preview-verified-v1", JSON.stringify({official:true}));
+  storage.setItem("maoxian-dao-v44-preview-v1", v44Progress);
+  storage.setItem("maoxian-dao-v44-preview-rollback-v1", JSON.stringify({v44:true}));
+  storage.setItem("maoxian-dao-v32-preview-v1", JSON.stringify({secret:"v32-should-stay"}));
+  ok("先写入正式历史键成功", Engine.writeLocalToStorage(storage, existingOfficial) === true);
   const read = Engine.readLocalFromStorage(storage);
-  ok("读取预览存档时旧键仍在", storage.getItem("quest-island-v1") === oldProgress);
-  ok("读取预览存档时正式站进度键仍在", storage.getItem("maoxian-dao-preview-v1") === officialProgress);
-  ok("空的预览键不会把正式站或旧站进度当成预览进度", !read.state.log || !Object.keys(read.state.log).length);
+  ok("读取正式存档时能看到原进度", !!(read.state.log && read.state.log["2026-11-09"] && read.state.log["2026-11-09"].steps===12000));
+  ok("读取正式存档时旧站键仍在", storage.getItem("quest-island-v1") === oldProgress);
+  ok("读取正式存档时预览专用键仍在", storage.getItem("maoxian-dao-v44-preview-v1") === v44Progress);
   const local = Engine.emptyLocal();
   local.log["2026-11-09"] = { steps:12000, fit:50 };
-  storage.setItem("maoxian-dao-v32-preview-v1", JSON.stringify({secret:"v32-should-stay"}));
-  ok("写入预览存档成功", Engine.writeLocalToStorage(storage, local) === true);
+  local.log["2026-11-10"] = { steps:12000, fit:50 };
+  ok("再次写入正式存档成功", Engine.writeLocalToStorage(storage, local) === true);
   ok("写入后旧站进度键一字未改", storage.getItem("quest-island-v1") === oldProgress);
-  ok("写入后正式站进度键一字未改", storage.getItem("maoxian-dao-preview-v1") === officialProgress);
+  ok("写入后预览专用键一字未改", storage.getItem("maoxian-dao-v44-preview-v1") === v44Progress);
   ok("写入后上一版预览进度键一字未改", storage.getItem("maoxian-dao-v32-preview-v1") === JSON.stringify({secret:"v32-should-stay"}));
-  ok("新进度写在预览独立键里", !!storage.getItem("maoxian-dao-v44-preview-v1"));
+  ok("新进度写在正式历史键里", !!storage.getItem("maoxian-dao-preview-v1"));
   const imported = Engine.applyImport(storage, fx("backup-v1-ok.json"), local);
   ok("导入成功", imported.ok, (imported.errors||[]).join("; "));
   ok("导入后旧站进度键仍一字未改", storage.getItem("quest-island-v1") === oldProgress);
-  ok("导入后正式站进度键仍一字未改", storage.getItem("maoxian-dao-preview-v1") === officialProgress);
-  ok("导入快照写在预览键", !!storage.getItem("maoxian-dao-v44-preview-rollback-v1"));
+  ok("导入后预览专用键仍一字未改", storage.getItem("maoxian-dao-v44-preview-v1") === v44Progress);
+  ok("导入快照写在正式历史回滚键", !!storage.getItem("maoxian-dao-preview-rollback-v1"));
   ok("导入未写入旧站回滚键", storage.getItem("quest-island-rollback-v1") === JSON.stringify({keep:true}));
-  ok("导入未写入正式站回滚键", storage.getItem("maoxian-dao-preview-rollback-v1") === JSON.stringify({official:true}));
+  ok("导入未写入预览回滚键", storage.getItem("maoxian-dao-v44-preview-rollback-v1") === JSON.stringify({v44:true}));
 }
 
-console.log("10. 预览 SW 只清理自己的 v44-preview 缓存，不删正式站、上一版预览或旧站缓存");
+console.log("10. 正式站 SW 只清理自己的 official 缓存，不删预览站、上一版预览或旧站缓存");
 {
-  eq("清理前缀是 maoxian-dao-v44-preview-", CachePolicy.CACHE_PREFIX, "maoxian-dao-v44-preview-");
-  const current = "maoxian-dao-v44-preview-v4.4.1-20261203";
+  eq("清理前缀是 maoxian-dao-official-", CachePolicy.CACHE_PREFIX, "maoxian-dao-official-");
+  const current = "maoxian-dao-official-v4.4.1-20261203";
   const keys = [
     "quest-island",
     "quest-island-v1",
@@ -327,26 +330,24 @@ console.log("10. 预览 SW 只清理自己的 v44-preview 缓存，不删正式�
     "maoxian-dao-official-old",
     "maoxian-dao-official-v2.1.3-20261128",
     "maoxian-dao-official-v2.1.4-20261128",
+    current,
     "maoxian-dao-v32-preview-old",
     "maoxian-dao-v32-preview-v3.2-20261203",
     "maoxian-dao-v32-preview-v3.2.1-20261203",
-    "other-app-cache"
-  ];
-  const keysWithOldV44 = keys.concat([
     "maoxian-dao-v44-preview-old",
     "maoxian-dao-v44-preview-v4.4.0-20261203",
-    "maoxian-dao-v44-preview-v4.4.1-20261203"
-  ]);
-  const del = CachePolicy.cachesToDelete(keysWithOldV44, current);
-  ok("会清理旧的本预览 v44 缓存", del.includes("maoxian-dao-v44-preview-old"));
-  ok("会清理上一补丁 v4.4.0 预览缓存", del.includes("maoxian-dao-v44-preview-v4.4.0-20261203"));
-  ok("不会清理当前 v44 预览缓存", !del.includes(current));
+    "maoxian-dao-v44-preview-v4.4.1-20261203",
+    "other-app-cache"
+  ];
+  const del = CachePolicy.cachesToDelete(keys, current);
+  ok("会清理旧正式站 official 缓存", del.includes("maoxian-dao-official-old") && del.includes("maoxian-dao-official-v2.1.4-20261128") && del.includes("maoxian-dao-official-v2.1.3-20261128"));
+  ok("不会清理当前正式站缓存", !del.includes(current));
+  ok("不会删除本轮预览 v44 缓存", !del.includes("maoxian-dao-v44-preview-old") && !del.includes("maoxian-dao-v44-preview-v4.4.0-20261203") && !del.includes("maoxian-dao-v44-preview-v4.4.1-20261203"));
   ok("不会删除上一版 v3.2 预览缓存", !del.includes("maoxian-dao-v32-preview-old") && !del.includes("maoxian-dao-v32-preview-v3.2-20261203") && !del.includes("maoxian-dao-v32-preview-v3.2.1-20261203"));
-  ok("不会删除正式站 official 缓存", !del.includes("maoxian-dao-official-v2.1.4-20261128") && !del.includes("maoxian-dao-official-v2.1.3-20261128") && !del.includes("maoxian-dao-official-old"));
-  ok("不会删除正式站仍使用的 preview 缓存名前缀", !del.includes("maoxian-dao-preview-v2.1.3-20261128") && !del.includes("maoxian-dao-preview-rebuild-20261127"));
+  ok("不会删除历史正式 preview 缓存名", !del.includes("maoxian-dao-preview-v2.1.3-20261128") && !del.includes("maoxian-dao-preview-rebuild-20261127"));
   ok("不会删除旧站缓存", !del.includes("quest-island") && !del.includes("quest-island-v1") && !del.includes("quest-island-pwa-20261126"));
   ok("不会删除未带本前缀的其他缓存", !del.includes("maoxian-dao") && !del.includes("other-app-cache"));
-  eq("实际只会删旧的 v44-preview 缓存", del.slice().sort(), ["maoxian-dao-v44-preview-old","maoxian-dao-v44-preview-v4.4.0-20261203"].slice().sort());
+  eq("实际只会删旧的 official 缓存", del.slice().sort(), ["maoxian-dao-official-old","maoxian-dao-official-v2.1.3-20261128","maoxian-dao-official-v2.1.4-20261128"].slice().sort());
 }
 
 console.log("11. 快照保存失败必须中止导入，原存档不变");
@@ -1142,13 +1143,14 @@ console.log("22. T01–T16 与 B1 四字段映射、恢复保护、隐私和历�
   // T08 导入旧备份不破坏、不读写外站键
   const storage = memoryStorage();
   storage.setItem("quest-island-v1", "OLD");
-  storage.setItem("maoxian-dao-preview-v1", "OFFICIAL");
+  storage.setItem("maoxian-dao-v44-preview-v1", "V44");
   storage.setItem("maoxian-dao-v32-preview-v1", "V32");
   const imp = Engine.applyImport(storage, fx("backup-v1-ok.json"), Engine.emptyLocal());
   ok("T08 合成旧备份导入成功", imp.ok, (imp.errors||[]).join("; "));
   eq("T08 导入不改旧站键", storage.getItem("quest-island-v1"), "OLD");
-  eq("T08 导入不改正式站键", storage.getItem("maoxian-dao-preview-v1"), "OFFICIAL");
+  eq("T08 导入不改本轮预览键", storage.getItem("maoxian-dao-v44-preview-v1"), "V44");
   eq("T08 导入不改上一版预览键", storage.getItem("maoxian-dao-v32-preview-v1"), "V32");
+  ok("T08 导入写入正式历史键", !!storage.getItem("maoxian-dao-preview-v1") && storage.getItem("maoxian-dao-preview-v1") !== "V44");
   const bad = Engine.applyImport(storage, "{not json", Engine.readLocalFromStorage(storage).state);
   ok("T08 损坏导入失败且原进度仍在", bad.ok===false && !!Engine.readLocalFromStorage(storage).state.log["2026-11-09"]);
 
@@ -1218,7 +1220,7 @@ console.log("22. T01–T16 与 B1 四字段映射、恢复保护、隐私和历�
   ok("T15 完整备份仍含数值（仅用户主动保存）", Engine.hasFitValues(fitBackup) === true);
 
   // 版本标识
-  eq("版本标识 APP", Engine.APP_VERSION, "preview-v4.4.1-20261203");
+  eq("版本标识 APP", Engine.APP_VERSION, "official-v4.4.1-20261203");
   eq("版本标识 PLAN 常量", Engine.PLAN_VERSION, "v4.4.1-2026-12-03");
   eq("版本标识 plan.json", plan.version, "v4.4.1-2026-12-03");
 }
@@ -1405,23 +1407,26 @@ console.log("23. T17–T20：未来任务去 Claude 依赖、课程对齐、历�
   ok("T20 不把 FCC 当作已可用工具", !JSON.stringify(plan.CC.slice(3)).includes("FCC") && !JSON.stringify(plan.DAYS.slice(2)).includes("FCC"));
 
   const previewCache = "maoxian-dao-v44-preview-v4.4.1-20261203";
-  const officialCurrent = "maoxian-dao-official-v2.1.4-20261128";
+  const officialCurrent = "maoxian-dao-official-v4.4.1-20261203";
+  const officialOld = "maoxian-dao-official-v2.1.4-20261128";
   const allCaches = [
     previewCache,
     "maoxian-dao-v44-preview-v4.4.0-20261203",
     officialCurrent,
+    officialOld,
     "maoxian-dao-preview-v2.1.3-20261128",
     "quest-island-v1-11",
     "other-app-cache"
   ];
-  const officialDel = OfficialCachePolicy.cachesToDelete(allCaches, officialCurrent);
+  const legacyOfficialDel = OfficialCachePolicy.cachesToDelete(allCaches, officialOld);
+  const newOfficialDel = CachePolicy.cachesToDelete(allCaches, officialCurrent);
   const oldDel = OldSiteCachePolicy.cachesToDelete(allCaches, "quest-island-v1-11");
-  const previewDel = CachePolicy.cachesToDelete(allCaches, previewCache);
-  ok("预览站仍不会删除正式站或旧站缓存", !previewDel.includes(officialCurrent) && !previewDel.includes("quest-island-v1-11") && !previewDel.includes("maoxian-dao-preview-v2.1.3-20261128"));
-  ok("已知风险：正式站现行前缀会匹配并删除本预览缓存", officialDel.includes(previewCache) && officialDel.includes("maoxian-dao-v44-preview-v4.4.0-20261203"));
-  ok("已知风险：旧站现行 SW 会删除同源下本预览和正式站缓存", oldDel.includes(previewCache) && oldDel.includes(officialCurrent));
-  eq("正式站存档键仍不得被预览键替换", Engine.OFFICIAL_SITE_KEYS[0], "maoxian-dao-preview-v1");
-  ok("本预览存档键保持独立，不会写成正式站默认键", Engine.STORAGE_KEY === "maoxian-dao-v44-preview-v1" && Engine.STORAGE_KEY !== "maoxian-dao-preview-v1");
+  ok("新正式站不会删除预览站或旧站缓存", !newOfficialDel.includes(previewCache) && !newOfficialDel.includes("maoxian-dao-v44-preview-v4.4.0-20261203") && !newOfficialDel.includes("quest-island-v1-11") && !newOfficialDel.includes("maoxian-dao-preview-v2.1.3-20261128"));
+  ok("新正式站只会清理旧 official 缓存", newOfficialDel.includes(officialOld) && !newOfficialDel.includes(officialCurrent));
+  ok("历史正式站过宽前缀确实会匹配预览缓存（对照夹具）", legacyOfficialDel.includes(previewCache) && legacyOfficialDel.includes("maoxian-dao-v44-preview-v4.4.0-20261203"));
+  ok("已知风险：旧站现行 SW 仍会删除同源下本预览和正式站缓存", oldDel.includes(previewCache) && oldDel.includes(officialCurrent));
+  eq("正式站默认存档键仍是历史键", Engine.STORAGE_KEY, "maoxian-dao-preview-v1");
+  ok("正式站默认存档不是预览专用键", Engine.STORAGE_KEY !== "maoxian-dao-v44-preview-v1");
 }
 
 

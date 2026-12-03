@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>冒险岛</title>
-<meta name="description" content="十二周冒险岛 V4.4 预览：正式学习计划预览，非正式打卡地址。">
-<meta name="app-version" content="preview-v4.4.1-20261203">
+<meta name="description" content="十二周冒险岛正式版：每日打卡、任务验收、金币和等级。旧版仍保留在另一地址。">
+<meta name="app-version" content="official-v4.4.1-20261203">
 <meta name="theme-color" content="#F3F7F3">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192-v2.png">
@@ -430,8 +430,8 @@ input,textarea,select{overflow-wrap:normal;word-break:normal;word-wrap:normal}
   <div class="verified-banner" id="verifiedBanner" hidden role="status"></div>
   <header class="top">
     <div>
-      <div class="heading-row"><h1>十二周冒险岛 <span class="preview-tag">预览 V4.4</span></h1><button class="chip exp" id="refresh" aria-label="刷新验收结果">🔄 刷新验收</button></div>
-      <div class="sub" id="subline">2026.11.09 – 2027.02.07 · V4.4 预览站，非正式打卡地址 · 用已验证可用的 AI 编程工具、ChatGPT、Gemini、Grok Bot 和 GitHub 做出以前做不到的事<span id="planver"></span></div>
+      <div class="heading-row"><h1>十二周冒险岛 <span class="preview-tag">正式版 V4.4.1</span></h1><button class="chip exp" id="refresh" aria-label="刷新验收结果">🔄 刷新验收</button></div>
+      <div class="sub" id="subline">2026.11.09 – 2027.02.07 · 正式版 V4.4.1 · 用已验证可用的 AI 编程工具、ChatGPT、Gemini、Grok Bot 和 GitHub 做出以前做不到的事<span id="planver"></span></div>
     </div>
     <div class="wallet">
       <span class="chip level" id="lnum">LV 1</span>
@@ -513,7 +513,7 @@ input,textarea,select{overflow-wrap:normal;word-break:normal;word-wrap:normal}
 
   <section class="panel" data-tab="me">
     <h2>数据与同步</h2>
-    <p class="note" style="margin:0 0 12px">这里是每日打卡的 V4.4 预览站，非正式打卡地址。打卡、衣橱、已花金币只存在这台设备的浏览器里（本预览独立键 maoxian-dao-v44-preview-v1，与正式站、上一版预览和旧站隔离），导入时也不会上传到任何服务器，更不会去读或改旧站的本地存档。换手机或清理浏览器之前，先点「备份」。要把旧站进度同步过来，只能由你自己选择备份文件后导入。正式验收结果存在网上，点「刷新验收」就能拿到；如果网上的清单格式有问题但本机有上次有效记录，会继续用缓存并标明来源；若首次使用且没有任何有效缓存，会显示验收数据不可用，不会把空清单算成正式结果，也不会把不完整的金币、经验或等级显示成最终数值。断网时如果只读到 Service Worker 里的过期验收清单，不会把它当成网上最新记录，也不会用它覆盖本机更新的有效缓存。验收数据不可用时，暂时不能「导出给 Grok」，但「备份到文件」仍可用。导入前会先完整检查文件，并必须先成功保存撤销快照，失败则中止、原存档不动。导入后可以用「撤销这次导入」回到导入前的状态。</p>
+    <p class="note" style="margin:0 0 12px">这里是每日打卡的正式版。打卡、衣橱、已花金币只存在这台设备的浏览器里（独立键 maoxian-dao-preview-v1，为接上原正式站已有进度而保持这一键名，不使用预览专用键），导入时也不会上传到任何服务器，更不会去读或改旧站的本地存档。换手机或清理浏览器之前，先点「备份」。要把旧站进度同步过来，只能由你自己选择备份文件后导入。正式验收结果存在网上，点「刷新验收」就能拿到；如果网上的清单格式有问题但本机有上次有效记录，会继续用缓存并标明来源；若首次使用且没有任何有效缓存，会显示验收数据不可用，不会把空清单算成正式结果，也不会把不完整的金币、经验或等级显示成最终数值。断网时如果只读到 Service Worker 里的过期验收清单，不会把它当成网上最新记录，也不会用它覆盖本机更新的有效缓存。验收数据不可用时，暂时不能「导出给 Grok」，但「备份到文件」仍可用。导入前会先完整检查文件，并必须先成功保存撤销快照，失败则中止、原存档不动。导入后可以用「撤销这次导入」回到导入前的状态。</p>
     <div class="tools">
       <button class="tbtn" id="backupBtn">💾 备份到文件</button>
       <label class="tbtn" for="restoreFile">📂 导入备份</label>
@@ -526,8 +526,8 @@ input,textarea,select{overflow-wrap:normal;word-break:normal;word-wrap:normal}
   </section>
 
   <section class="panel" data-tab="me">
-    <h2>版本与 36 周路线 <small>预览 V4.4 · 非正式打卡地址</small></h2>
-    <p class="note">应用版本 <b>preview-v4.4.1-20261203</b>，计划版本 <b>v4.4.1-2026-12-03</b>，离线缓存 <b>maoxian-dao-v44-preview-v4.4.1-20261203</b>。三者含义一致。本站不改正式站 main，也不读写正式站或旧站的本机存档。全勤奖励 15 金币，七连奖励 60 金币。新增财务和三 AI 探索只记进度，暂不发金币。</p>
+    <h2>版本与 36 周路线 <small>正式版 V4.4.1</small></h2>
+    <p class="note">应用版本 <b>official-v4.4.1-20261203</b>，计划版本 <b>v4.4.1-2026-12-03</b>，离线缓存 <b>maoxian-dao-official-v4.4.1-20261203</b>。四者（徽章、应用、计划、缓存）含义一致。本机存档键仍为 <b>maoxian-dao-preview-*</b>，不使用预览专用键。全勤奖励 15 金币，七连奖励 60 金币。新增财务和三 AI 探索只记进度，暂不发金币。</p>
     <div class="track36" id="track36"></div>
     <p class="note">W12 毕业看 K1–K5 是否全部 Lv4、综合评分是否 ≥75、有无未纠正的高风险错误，优先用同一个微项目取证；不要求本周上架或凑满 9 条视频。视频 4–6 条只是参考节奏。</p>
   </section>
@@ -704,7 +704,7 @@ function weeklyOK(t,w){const e=S.weekly[w]||{};if(t.who==="claude")return !!clau
 
 /* ---------- 数据 ----------
    打卡、衣橱、提交记录：只存在这台设备的浏览器里（localStorage）
-   本预览站使用独立键 maoxian-dao-v44-preview-*，不得读取或改写正式站 maoxian-dao-preview-*、上一版预览 maoxian-dao-v32-preview-*，也不得读写旧站 quest-island-*。
+   正式站继续使用独立键 maoxian-dao-preview-*（与历史正式进度兼容），不得读取或改写预览站 maoxian-dao-v44-preview-*、上一版预览 maoxian-dao-v32-preview-*，也不得读写旧站 quest-island-*。
    旧站或正式站数据只能由用户主动选择备份文件后导入。
    plan.json      计划，放在仓库里
    verified.json  验收清单，放在仓库里，验收通过后更新；只有任务编号和一句结论

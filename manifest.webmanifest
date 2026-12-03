@@ -1,7 +1,7 @@
 {
   "name": "十二周冒险岛",
   "short_name": "冒险岛",
-  "description": "十二周冒险岛 V4.4 预览：正式学习计划预览，非正式打卡地址",
+  "description": "十二周冒险岛正式版：每日打卡、任务验收、金币和等级",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
