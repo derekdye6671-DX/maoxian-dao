@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>冒险岛</title>
 <meta name="description" content="十二周冒险岛 V3.0 预览：计划升级与日期迁移预览，非正式打卡地址。">
-<meta name="app-version" content="preview-v3.2-20261203">
+<meta name="app-version" content="preview-v3.2.1-20261203">
 <meta name="theme-color" content="#F3F7F3">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192-v2.png">
@@ -189,8 +189,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--xp);outline-off
 .card.locked .cap{color:var(--muted)}
 .card.new{box-shadow:0 0 0 3px var(--gold)}
 .ov[hidden]{display:none}
-.ov{position:fixed;inset:0;background:rgba(10,14,20,.72);display:grid;place-items:center;z-index:30;padding:16px}
-.ov-box{background:var(--panel);border-radius:18px;max-width:340px;width:100%;overflow:hidden;text-align:center;animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
+.ov{position:fixed;inset:0;background:rgba(10,14,20,.72);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;z-index:30;padding:16px;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.ov-box{background:var(--panel);border-radius:18px;max-width:340px;width:100%;overflow:hidden;text-align:center;animation:pop .5s cubic-bezier(.2,1.4,.4,1);margin-top:auto;margin-bottom:auto;flex:0 0 auto}
 .ov-box img{display:block;width:100%;aspect-ratio:9/16;max-height:62vh;object-fit:cover;object-position:top}
 .ov-box .t{font-family:var(--f-display);font-size:26px;color:var(--gold);margin-top:10px}
 .ov-box p{margin:4px 16px 0;color:var(--muted);font-size:13px}
@@ -346,8 +346,9 @@ summary{cursor:pointer;min-width:44px;min-height:44px;align-content:center}
 .preview-note{margin:0 0 10px;padding:8px 10px;border-radius:10px;background:var(--gold-soft);color:var(--gold-ink);font-size:12px}
 
 .rules,.crit,.vnote,.rrow,.ov-box{overflow-wrap:anywhere}
+input,textarea,select{overflow-wrap:normal;word-break:normal;word-wrap:normal}
 .rrow input[type=text]{min-height:44px}.rrow .badge.ready{min-width:44px;min-height:44px}
-.ov-box.fm{max-height:calc(100dvh - 32px);overflow:auto}
+.ov-box.fm{overflow:visible;max-height:none}
 .ov-box button{background:var(--brand-strong)}
 @media (max-width:820px){
   .herop{grid-template-columns:28% minmax(0,1fr)}
@@ -390,7 +391,7 @@ summary{cursor:pointer;min-width:44px;min-height:44px;align-content:center}
 .image-viewer h2{font-size:18px}.image-viewer button{font:inherit;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--surface-soft);color:var(--ink)}
 #imageViewerArt{width:min(100%,calc(70vh * 9 / 16));margin:auto}
 #imageViewerArt .image-shell{max-height:70vh}#imageViewerRetry{display:block;margin:12px auto 0}
-#ov .ov-box{max-height:calc(100dvh - 32px);overflow:auto}#ovart{width:min(100%,calc(65vh * 9 / 16));margin:auto}#ovart img{max-height:none;object-fit:contain}
+#ov .ov-box{max-height:none;overflow:visible}#ovart{width:min(100%,calc(65vh * 9 / 16));margin:auto}#ovart img{max-height:min(62vh, calc(100dvh - 160px));object-fit:contain}
 .import-banner{margin:0 0 12px;padding:12px 14px;border-radius:12px;font-size:13px;line-height:1.55;background:var(--brand-soft);color:var(--ink);border:1px solid var(--brand)}
 .import-banner[hidden],#undoImportBtn[hidden],.verified-banner[hidden]{display:none!important}
 .verified-banner{margin:0 0 12px;padding:12px 14px;border-radius:12px;font-size:13px;line-height:1.55}
@@ -1328,7 +1329,8 @@ function currentVerifiedMemory(){
 function lastGoodVerified(){
   return E.loadVerifiedCache(localStorage) || currentVerifiedMemory();
 }
-async function fetchVerified(manual){
+async function fetchVerified(manual, opts){
+  const preserve=!!(opts&&opts.preserveEditing);
   const cached=E.loadVerifiedCache(localStorage);
   const memory=currentVerifiedMemory();
   try{
@@ -1341,23 +1343,23 @@ async function fetchVerified(manual){
     if(planReady){
       if(state.available){
         const after=compute();
-        if(lastPass!==null&&before&&after.coins>before.coins)celebrate(before,`已验收，+${after.coins-before.coins} 🪙`);
-        else{
+        if(!preserve && lastPass!==null&&before&&after.coins>before.coins)celebrate(before,`已验收，+${after.coins-before.coins} 🪙`);
+        else if(!preserve){
           render();
           if(manual && state.status===E.VERIFIED_STATUS.REMOTE) toast(d.updatedAt?"验收清单已更新到 "+d.updatedAt.slice(5,16).replace("T"," "):"已刷新");
           else if(state.status===E.VERIFIED_STATUS.CACHE && (manual || stale)) toast(state.message||state.sourceLabel);
         }
-      }else{
+      }else if(!preserve){
         render();
         if(manual) toast(state.sourceLabel);
       }
-    }else if(manual) toast(state.status===E.VERIFIED_STATUS.REMOTE?"已刷新":(state.message||state.sourceLabel));
+    }else if(manual && !preserve) toast(state.status===E.VERIFIED_STATUS.REMOTE?"已刷新":(state.message||state.sourceLabel));
     lastPass=rewardsReady()?compute().coins:null;
   }catch(e){
     const state=E.resolveVerifiedLoad({ networkError:true, error:"没连上网，验收清单暂时读不到", cached, memory });
     applyVerifiedState(state);
-    if(planReady) render();
-    if(manual) toast(state.status===E.VERIFIED_STATUS.CACHE?(state.message||state.sourceLabel):state.sourceLabel);
+    if(planReady && !preserve) render();
+    if(manual && !preserve) toast(state.status===E.VERIFIED_STATUS.CACHE?(state.message||state.sourceLabel):state.sourceLabel);
     lastPass=rewardsReady()?compute().coins:null;
   }
 }
@@ -1383,10 +1385,23 @@ document.querySelector(".tabbar").addEventListener("click",ev=>{const b=ev.targe
   if(planReady&&ensureP1())saveLocal();
   derive();if(planReady)render();
   setSave(storageOK?"数据存在本机":"未能存在本机");
-  /* 同一部手机上可能同时开着桌面 App 和浏览器标签：回到页面时先重新读一次本机数据，免得旧窗口把新数据盖掉 */
+  /* 同一部手机上可能同时开着桌面 App 和浏览器标签：回到页面时先重新读一次本机数据，免得旧窗口把新数据盖掉。
+     若正在输入或刚触发粘贴，不要重绘 DOM，以免焦点和剪贴板插入被冲掉。 */
   const reload=()=>{loadLocal();if(repairDup())saveLocal();derive();if(planReady)render()};
-  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){reload();fetchVerified(false)}});
-  window.addEventListener("storage",ev=>{if(ev.key===KEY)reload()});
+  let pasteInProgress=false;
+  const editingNow=()=>E.shouldDeferDomReload(document.activeElement, pasteInProgress);
+  const refreshOnReturn=()=>{
+    if(editingNow()){fetchVerified(false,{preserveEditing:true});return}
+    reload();
+    fetchVerified(false);
+  };
+  document.addEventListener("paste",ev=>{
+    pasteInProgress=true;
+    setTimeout(()=>{pasteInProgress=false},1500);
+    E.handlePasteEvent(ev);
+  },true);
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible") refreshOnReturn()});
+  window.addEventListener("storage",ev=>{if(ev.key!==KEY)return; if(editingNow())return; reload()});
   if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 })();
 

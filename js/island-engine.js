@@ -5,7 +5,7 @@
   "use strict";
 
   const E = {};
-  E.APP_VERSION = "preview-v3.2-20261203";
+  E.APP_VERSION = "preview-v3.2.1-20261203";
   E.STATE_VERSION = 2;
   /* 预览站必须使用与正式站不同的存档键前缀。正式站为兼容历史预览进度仍使用 maoxian-dao-preview-*；
      本预览站改用 maoxian-dao-v32-preview-*，避免同 Origin 下污染正式站本机进度。
@@ -1252,6 +1252,114 @@
     if(!written) return { ok:false, errors:["找到了快照，但没能写回这台设备"] };
     E.clearSnapshot(storage);
     return { ok:true, errors:[], state: E.normalizeLocal(snap.previous), snapshot:snap };
+  };
+
+
+  /* 手机端长按「粘贴」时，若输入框在 position:fixed 且自身滚动、或继承 overflow-wrap:anywhere，
+     WebKit 可能弹出菜单却插不进文字。这里提供与页面无关的插入实现，供页面监听 paste 时调用。 */
+  E.PASTEABLE_INPUT_TYPES = { text:1, search:1, url:1, email:1, tel:1, password:1, number:1, "":1 };
+  E.isEditableTextField = function isEditableTextField(el){
+    if(!el) return false;
+    if(el.disabled || el.readOnly || el.readonly) return false;
+    const tag = String(el.tagName || "").toUpperCase();
+    if(tag === "TEXTAREA") return true;
+    if(tag !== "INPUT") return false;
+    const type = String(el.type || "text").toLowerCase();
+    return !!E.PASTEABLE_INPUT_TYPES[type];
+  };
+  E.shouldDeferDomReload = function shouldDeferDomReload(activeEl, pasteInProgress){
+    return !!pasteInProgress || E.isEditableTextField(activeEl);
+  };
+  E.isPartialNumber = function isPartialNumber(s){
+    return s === "" || /^-?\d*\.?\d*$/.test(String(s));
+  };
+  E.sanitizeNumberInsert = function sanitizeNumberInsert(before, insert, after){
+    before = String(before || "");
+    after = String(after || "");
+    insert = insert == null ? "" : String(insert);
+    if(E.isPartialNumber(before + insert + after)) return insert;
+    const filtered = insert.replace(/[^\d.-]/g, "");
+    if(E.isPartialNumber(before + filtered + after)) return filtered;
+    let out = "";
+    for(const ch of filtered){
+      if(E.isPartialNumber(before + out + ch + after)) out += ch;
+    }
+    return out;
+  };
+  E.fieldMaxLength = function fieldMaxLength(el){
+    if(!el) return Infinity;
+    let raw = el.maxLength;
+    if(raw == null && typeof el.getAttribute === "function") raw = el.getAttribute("maxlength");
+    const n = Number(raw);
+    if(!Number.isFinite(n) || n < 0) return Infinity;
+    return n;
+  };
+  E.readClipboardText = function readClipboardText(ev){
+    const data = ev && ev.clipboardData;
+    if(!data || typeof data.getData !== "function") return { ok:false, text:"" };
+    let text = "";
+    try { text = data.getData("text/plain") || data.getData("text") || ""; }
+    catch(e){ return { ok:false, text:"" }; }
+    return { ok:true, text: String(text) };
+  };
+  E.dispatchFieldInputEvents = function dispatchFieldInputEvents(el, inserted){
+    if(!el || typeof el.dispatchEvent !== "function") return;
+    const fire = function(name, Ctor, opts){
+      let ev = null;
+      try { if(typeof Ctor === "function") ev = new Ctor(name, opts); }
+      catch(e){}
+      if(!ev){
+        try { ev = new Event(name, { bubbles:true, cancelable:true }); }
+        catch(e){}
+      }
+      if(ev) el.dispatchEvent(ev);
+    };
+    const InputCtor = (typeof InputEvent === "function") ? InputEvent : (typeof Event === "function" ? Event : null);
+    fire("input", InputCtor, { bubbles:true, cancelable:true, inputType:"insertFromPaste", data: inserted == null ? null : String(inserted) });
+    fire("change", typeof Event === "function" ? Event : null, { bubbles:true, cancelable:true });
+  };
+  E.insertTextInField = function insertTextInField(el, insert){
+    if(!E.isEditableTextField(el)) return { applied:false, reason:"not-editable" };
+    insert = insert == null ? "" : String(insert);
+    const tag = String(el.tagName || "").toUpperCase();
+    const type = tag === "INPUT" ? String(el.type || "text").toLowerCase() : "textarea";
+    const value = el.value == null ? "" : String(el.value);
+    let start = el.selectionStart;
+    let end = el.selectionEnd;
+    if(!isNum(start) || !isNum(end)){
+      start = value.length;
+      end = value.length;
+    }
+    if(start > end){ const tmp = start; start = end; end = tmp; }
+    start = Math.max(0, Math.min(value.length, start));
+    end = Math.max(0, Math.min(value.length, end));
+    const before = value.slice(0, start);
+    const after = value.slice(end);
+    if(type === "number"){
+      insert = E.sanitizeNumberInsert(before, insert, after);
+    }
+    const max = E.fieldMaxLength(el);
+    const room = max - (before.length + after.length);
+    if(room < insert.length) insert = insert.slice(0, Math.max(0, room));
+    const next = before + insert + after;
+    if(type === "number" && !E.isPartialNumber(next)) return { applied:false, reason:"invalid-number", value:value };
+    el.value = next;
+    const caret = before.length + insert.length;
+    try {
+      if(typeof el.setSelectionRange === "function") el.setSelectionRange(caret, caret);
+      else { el.selectionStart = caret; el.selectionEnd = caret; }
+    } catch(e){}
+    E.dispatchFieldInputEvents(el, insert);
+    return { applied:true, value:next, caret:caret, inserted:insert };
+  };
+  E.handlePasteEvent = function handlePasteEvent(ev, target){
+    const el = target || (ev && (ev.target || ev.srcElement));
+    if(!E.isEditableTextField(el)) return { applied:false, reason:"not-editable" };
+    const clip = E.readClipboardText(ev);
+    if(!clip.ok) return { applied:false, reason:"no-clipboard" };
+    const result = E.insertTextInField(el, clip.text);
+    if(result.applied && ev && typeof ev.preventDefault === "function") ev.preventDefault();
+    return result;
   };
 
   root.IslandEngine = E;

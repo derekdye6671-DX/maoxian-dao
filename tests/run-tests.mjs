@@ -274,7 +274,7 @@ console.log("8. 11/26 起任务后移 7 天，缓冲期吸收旧的一日偏移�
 
 console.log("9. 预览存档键与正式站、旧站隔离，不自动读写它们的键");
 {
-  ok("预览版本标记", Engine.APP_VERSION === "preview-v3.2-20261203");
+  ok("预览版本标记", Engine.APP_VERSION === "preview-v3.2.1-20261203");
   eq("进度键是预览独立键", Engine.STORAGE_KEY, "maoxian-dao-v32-preview-v1");
   eq("导航键是预览独立键", Engine.TAB_KEY, "maoxian-dao-v32-preview-tab");
   eq("撤销快照键是预览独立键", Engine.SNAPSHOT_KEY, "maoxian-dao-v32-preview-rollback-v1");
@@ -314,7 +314,7 @@ console.log("9. 预览存档键与正式站、旧站隔离，不自动读写它�
 console.log("10. 预览 SW 只清理自己的 v32-preview 缓存，不删正式站或旧站缓存");
 {
   eq("清理前缀是 maoxian-dao-v32-preview-", CachePolicy.CACHE_PREFIX, "maoxian-dao-v32-preview-");
-  const current = "maoxian-dao-v32-preview-v3.2-20261203";
+  const current = "maoxian-dao-v32-preview-v3.2.1-20261203";
   const keys = [
     "quest-island",
     "quest-island-v1",
@@ -327,16 +327,19 @@ console.log("10. 预览 SW 只清理自己的 v32-preview 缓存，不删正式�
     "maoxian-dao-official-v2.1.4-20261128",
     "maoxian-dao-v32-preview-old",
     "maoxian-dao-v32-preview-v3.2-20261203",
+    "maoxian-dao-v32-preview-v3.2.1-20261203",
     "other-app-cache"
   ];
   const del = CachePolicy.cachesToDelete(keys, current);
   ok("会清理旧的本预览缓存", del.includes("maoxian-dao-v32-preview-old"));
+  ok("会清理上一版 v3.2 预览缓存", del.includes("maoxian-dao-v32-preview-v3.2-20261203"));
+
   ok("不会清理当前预览缓存", !del.includes(current));
   ok("不会删除正式站 official 缓存", !del.includes("maoxian-dao-official-v2.1.4-20261128") && !del.includes("maoxian-dao-official-v2.1.3-20261128") && !del.includes("maoxian-dao-official-old"));
   ok("不会删除正式站仍使用的 preview 缓存名前缀", !del.includes("maoxian-dao-preview-v2.1.3-20261128") && !del.includes("maoxian-dao-preview-rebuild-20261127"));
   ok("不会删除旧站缓存", !del.includes("quest-island") && !del.includes("quest-island-v1") && !del.includes("quest-island-pwa-20261126"));
   ok("不会删除未带本前缀的其他缓存", !del.includes("maoxian-dao") && !del.includes("other-app-cache"));
-  eq("实际只会删旧的 v32-preview 缓存", del.sort(), ["maoxian-dao-v32-preview-old"].sort());
+  eq("实际只会删旧的 v32-preview 缓存", del.sort(), ["maoxian-dao-v32-preview-old", "maoxian-dao-v32-preview-v3.2-20261203"].sort());
 }
 
 console.log("11. 快照保存失败必须中止导入，原存档不变");
@@ -930,6 +933,84 @@ console.log("20. AI 基础课周卡不计金币，旧验收日键可映射到新
   const credited = Engine.compute({ local: Engine.emptyLocal(), verifiedItems: { "d_2026-11-26": { status:"pass", reply:"旧" } }, plan, today:"2026-12-03" });
   eq("映射后的主任务只发一次 50 金币", credited.earned, 50);
   ok("11/25 的验收不受映射影响", !!Engine.deriveVerifiedMaps({ "d_2026-11-25": { status:"pass", reply:"旧" } }).VD["2026-11-25"]);
+}
+
+
+console.log("21. 粘贴插入尊重选区、字数上限和数字约束，只读框不改");
+{
+  function field(opts){
+    const evs = [];
+    const el = {
+      tagName: opts.tag || "INPUT",
+      type: opts.type || "text",
+      value: opts.value || "",
+      disabled: !!opts.disabled,
+      readOnly: !!opts.readOnly,
+      maxLength: opts.maxLength == null ? -1 : opts.maxLength,
+      selectionStart: opts.start == null ? (opts.value || "").length : opts.start,
+      selectionEnd: opts.end == null ? (opts.value || "").length : opts.end,
+      setSelectionRange(a, b){ this.selectionStart=a; this.selectionEnd=b; },
+      dispatchEvent(ev){ evs.push(ev && ev.type); return true; }
+    };
+    el._events = evs;
+    return el;
+  }
+  const mid = field({ value:"你好世界", start:2, end:2 });
+  const r1 = Engine.insertTextInField(mid, "，");
+  ok("中间插入成功", r1.applied === true && r1.value === "你好，世界" && r1.caret === 3);
+  ok("插入后派发 input 和 change", mid._events.includes("input") && mid._events.includes("change"));
+
+  const sel = field({ value:"abcXYZ", start:3, end:6 });
+  const r2 = Engine.insertTextInField(sel, "123");
+  eq("替换选区", r2.value, "abc123");
+
+  const cap = field({ value:"abcd", start:4, end:4, maxLength:6 });
+  const r3 = Engine.insertTextInField(cap, "EFGH");
+  eq("超过 maxlength 只插入剩余名额", r3.value, "abcdEF");
+
+  const ro = field({ value:"keep", readOnly:true });
+  ok("只读框不插入", Engine.insertTextInField(ro, "x").applied === false && ro.value === "keep");
+  const dis = field({ value:"keep", disabled:true });
+  ok("禁用框不插入", Engine.insertTextInField(dis, "x").applied === false && dis.value === "keep");
+
+  const num = field({ type:"number", value:"12", start:2, end:2 });
+  const r4 = Engine.insertTextInField(num, "3a.5");
+  ok("数字框过滤非法字符后可插入", r4.applied === true && r4.value === "123.5");
+  const numBad = field({ type:"number", value:"1", start:1, end:1 });
+  const r5 = Engine.insertTextInField(numBad, "abc");
+  ok("纯字母贴进数字框不改变原值或只插入空串", numBad.value === "1" || r5.inserted === "");
+
+  const url = field({ type:"url", value:"https://", start:8, end:8 });
+  const r6 = Engine.insertTextInField(url, "example.com/a");
+  eq("url 框按文本插入", r6.value, "https://example.com/a");
+
+  let prevented = false;
+  const pasteTarget = field({ value:"", start:0, end:0, maxLength:10 });
+  const ev = {
+    target: pasteTarget,
+    clipboardData: { getData: t => (t === "text/plain" || t === "text") ? "hello" : "" },
+    preventDefault(){ prevented = true; }
+  };
+  const r7 = Engine.handlePasteEvent(ev);
+  ok("paste 事件写入剪贴板文字", r7.applied === true && pasteTarget.value === "hello");
+  ok("成功插入时 preventDefault，避免浏览器再插一次", prevented === true);
+
+  let prevented2 = false;
+  const ev2 = {
+    target: field({ value:"x" }),
+    preventDefault(){ prevented2 = true; }
+  };
+  const r8 = Engine.handlePasteEvent(ev2);
+  ok("没有 clipboardData 时不擅自插入", r8.applied === false && r8.reason === "no-clipboard");
+  ok("没有 clipboardData 时不 preventDefault", prevented2 === false);
+
+  const ta = field({ tag:"TEXTAREA", value:"A", start:1, end:1, maxLength:4 });
+  eq("textarea 同样受 maxlength 限制", Engine.insertTextInField(ta, "BCDE").value, "ABCD");
+
+  ok("正在编辑时应推迟重绘", Engine.shouldDeferDomReload(field({ value:"a" }), false) === true);
+  ok("粘贴进行中即使焦点离开也推迟重绘", Engine.shouldDeferDomReload(null, true) === true);
+  ok("只读焦点不推迟重绘", Engine.shouldDeferDomReload(field({ value:"a", readOnly:true }), false) === false);
+  ok("无焦点且未在粘贴时不推迟", Engine.shouldDeferDomReload(null, false) === false);
 }
 
 
