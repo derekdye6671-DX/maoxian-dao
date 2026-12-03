@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>冒险岛</title>
-<meta name="description" content="十二周冒险岛 V3.0 预览：计划升级与日期迁移预览，非正式打卡地址。">
-<meta name="app-version" content="preview-v3.2.1-20261203">
+<meta name="description" content="十二周冒险岛 V4.4 预览：正式学习计划预览，非正式打卡地址。">
+<meta name="app-version" content="preview-v4.4.0-20261203">
 <meta name="theme-color" content="#F3F7F3">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192-v2.png">
@@ -13,7 +13,24 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="冒险岛">
-<style>body{margin:0}[hidden]{display:none!important}</style>
+<style>body{margin:0}[hidden]{display:none!important}
+.recovery-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 0}
+.recovery-row .linkbtn.on{background:var(--gold-soft);color:var(--gold-ink);font-weight:700}
+.week-groups{display:grid;gap:10px}
+.week-group{border:1px solid var(--line);border-radius:12px;padding:10px}
+.week-group>h3{margin:0 0 8px;font-size:14px}
+.intel-lines{display:grid;gap:4px;font-size:13px}
+.intel-lines .line{padding:4px 0;border-bottom:1px solid var(--line)}
+.intel-lines .line:last-child{border-bottom:0}
+.track36{display:grid;gap:8px;margin:12px 0}
+.track36 .row{padding:8px 10px;border-radius:10px;background:var(--gold-soft)}
+@media (max-width:640px){
+  .task{grid-template-columns:36px 1fr auto;align-items:start}
+  .week-groups{gap:8px}
+  .preview-tag{font-size:11px}
+  h1{font-size:20px}
+}
+</style>
 </head>
 <body>
 <style>
@@ -413,8 +430,8 @@ input,textarea,select{overflow-wrap:normal;word-break:normal;word-wrap:normal}
   <div class="verified-banner" id="verifiedBanner" hidden role="status"></div>
   <header class="top">
     <div>
-      <div class="heading-row"><h1>十二周冒险岛 <span class="preview-tag">预览 V3.0</span></h1><button class="chip exp" id="refresh" aria-label="刷新验收结果">🔄 刷新验收</button></div>
-      <div class="sub" id="subline">2026.11.09 – 2027.02.07 · 预览站，非正式打卡地址 · 用已验证可用的 AI 编程工具、ChatGPT、Gemini、Grok Bot 和 GitHub 做出以前做不到的事<span id="planver"></span></div>
+      <div class="heading-row"><h1>十二周冒险岛 <span class="preview-tag">预览 V4.4</span></h1><button class="chip exp" id="refresh" aria-label="刷新验收结果">🔄 刷新验收</button></div>
+      <div class="sub" id="subline">2026.11.09 – 2027.02.07 · V4.4 预览站，非正式打卡地址 · 用已验证可用的 AI 编程工具、ChatGPT、Gemini、Grok Bot 和 GitHub 做出以前做不到的事<span id="planver"></span></div>
     </div>
     <div class="wallet">
       <span class="chip level" id="lnum">LV 1</span>
@@ -445,6 +462,13 @@ input,textarea,select{overflow-wrap:normal;word-break:normal;word-wrap:normal}
       <div id="tasks"></div>
       <div class="combo" id="combo"></div>
       <button class="linkbtn" id="leave">这天请假</button>
+      <div id="recoveryRow" class="recovery-row" hidden>
+        <span class="note">恢复保护：</span>
+        <button type="button" class="linkbtn" data-rec="recovery_done">轻恢复</button>
+        <button type="button" class="linkbtn" data-rec="rest_excused">主动休息</button>
+        <button type="button" class="linkbtn" data-rec="health_excused">健康豁免</button>
+        <button type="button" class="linkbtn" data-rec="">清除恢复标记</button>
+      </div>
     </section>
   </div>
 
@@ -489,7 +513,7 @@ input,textarea,select{overflow-wrap:normal;word-break:normal;word-wrap:normal}
 
   <section class="panel" data-tab="me">
     <h2>数据与同步</h2>
-    <p class="note" style="margin:0 0 12px">这里是每日打卡的正式版。打卡、衣橱、已花金币只存在这台设备的浏览器里（独立键 maoxian-dao-preview-v1，为接上预览站已有进度而保持这一键名），导入时也不会上传到任何服务器，更不会去读或改旧站的本地存档。换手机或清理浏览器之前，先点「备份」。要把旧站进度同步过来，只能由你自己选择备份文件后导入。正式验收结果存在网上，点「刷新验收」就能拿到；如果网上的清单格式有问题但本机有上次有效记录，会继续用缓存并标明来源；若首次使用且没有任何有效缓存，会显示验收数据不可用，不会把空清单算成正式结果，也不会把不完整的金币、经验或等级显示成最终数值。断网时如果只读到 Service Worker 里的过期验收清单，不会把它当成网上最新记录，也不会用它覆盖本机更新的有效缓存。验收数据不可用时，暂时不能「导出给 Grok」，但「备份到文件」仍可用。导入前会先完整检查文件，并必须先成功保存撤销快照，失败则中止、原存档不动。导入后可以用「撤销这次导入」回到导入前的状态。</p>
+    <p class="note" style="margin:0 0 12px">这里是每日打卡的 V4.4 预览站，非正式打卡地址。打卡、衣橱、已花金币只存在这台设备的浏览器里（本预览独立键 maoxian-dao-v44-preview-v1，与正式站、上一版预览和旧站隔离），导入时也不会上传到任何服务器，更不会去读或改旧站的本地存档。换手机或清理浏览器之前，先点「备份」。要把旧站进度同步过来，只能由你自己选择备份文件后导入。正式验收结果存在网上，点「刷新验收」就能拿到；如果网上的清单格式有问题但本机有上次有效记录，会继续用缓存并标明来源；若首次使用且没有任何有效缓存，会显示验收数据不可用，不会把空清单算成正式结果，也不会把不完整的金币、经验或等级显示成最终数值。断网时如果只读到 Service Worker 里的过期验收清单，不会把它当成网上最新记录，也不会用它覆盖本机更新的有效缓存。验收数据不可用时，暂时不能「导出给 Grok」，但「备份到文件」仍可用。导入前会先完整检查文件，并必须先成功保存撤销快照，失败则中止、原存档不动。导入后可以用「撤销这次导入」回到导入前的状态。</p>
     <div class="tools">
       <button class="tbtn" id="backupBtn">💾 备份到文件</button>
       <label class="tbtn" for="restoreFile">📂 导入备份</label>
@@ -499,6 +523,13 @@ input,textarea,select{overflow-wrap:normal;word-break:normal;word-wrap:normal}
     </div>
     <p class="note" id="exportHint" hidden>验收数据不可用时，暂时不能「导出给 Grok」，以免把未知的验收状态写成未完成。本机打卡仍可点「备份到文件」。</p>
     <div class="import-banner" id="importBanner" hidden></div>
+  </section>
+
+  <section class="panel" data-tab="me">
+    <h2>版本与 36 周路线 <small>预览 V4.4 · 非正式打卡地址</small></h2>
+    <p class="note">应用版本 <b>preview-v4.4.0-20261203</b>，计划版本 <b>v4.4-2026-12-03</b>，离线缓存 <b>maoxian-dao-v44-preview-v4.4.0-20261203</b>。三者含义一致。本站不改正式站 main，也不读写正式站或旧站的本机存档。全勤奖励 15 金币，七连奖励 60 金币。新增财务和三 AI 探索只记进度，暂不发金币。</p>
+    <div class="track36" id="track36"></div>
+    <p class="note">W12 毕业看 K1–K5 是否全部 Lv4、综合评分是否 ≥75、有无未纠正的高风险错误，优先用同一个微项目取证；不要求本周上架或凑满 9 条视频。视频 4–6 条只是参考节奏。</p>
   </section>
 
   <section class="panel" data-tab="me">
@@ -536,7 +567,8 @@ input,textarea,select{overflow-wrap:normal;word-break:normal;word-wrap:normal}
       <li>GitHub 主页作品集 + <b>可售卖的产品 v1.0</b>（重点项目，必须完成）：在本网页基础上做出 AI 前置评估、两种目标模板、补打卡和回归模式、进度预警、激活码，3 个真实用户试用并在小红书上架（第 5 周前置页面 / 第 7 周大纲和定价 / 第 11 周收尾 / 第 12 周发布）</li>
     </ol>
     <p class="note" style="margin-top:10px">每件作品验收都问 5 个问题：解决了什么问题？从哪启动、准备什么输入？怎么判断结果对不对？出错怎么停下、保护原件、恢复？换一份数据还能照说明再做一次吗？</p>
-    <p class="note" style="margin-top:6px">视频是可选的过程记录，12 周建议 4–6 条，不是过关条件。</p>
+    <p class="note" style="margin-top:6px">视频是可选的过程记录，12 周 4–6 条仅供参考，不是每周必须一条，也不是过关条件。</p>
+    <p class="note" style="margin-top:6px">V4.4 对尚未执行的任务已调整：第 4 周 Boss 改为首条视频 + 提示词实践（一键 PPT 延期）；第 12 周 Boss 改为 K1–K5 能力毕业，产品上架延期。已完成、已验收的历史记录不改写。</p>
     </details>
   </section>
 
@@ -546,7 +578,7 @@ input,textarea,select{overflow-wrap:normal;word-break:normal;word-wrap:normal}
     <div class="rules">
       <div><b>🧭 第一原则</b>把「学多少技术」让位于「你能否独立用起来」。凡是要敲命令的步骤都由已验证可用的 AI 编程工具执行，你看懂并批准；不要求必须使用 Claude Code。你要会的是启动工具、准备输入、判断结果、出错时停下并恢复。</div>
       <div><b>📦 放哪个仓库</b>作品、脚本、网页放 xiaoxuanzi-channel（公开）；计划、进度、交接放 ai-12week-lab（私有）。任务里没特别说明的「仓库」都指 xiaoxuanzi-channel。真实健康数据、工作资料不进任何仓库，练习用模拟数据。</div>
-      <div><b>📋 每日习惯</b>晨练（100 个简易波比 + 一组自重力量，两项都做完；去健身房的日子可用健身房训练代替）、12000 步、控制饮食、ChatGPT 英语、今日主任务、睡前拉伸 20 分钟（第 3 周 11/23 起；之前的日子按当时的 5 项结算）。2026-12-03 起新增第 7 项「财务/财报分析学习」（20 金币，智识），历史日期不追溯增加必做项。</div>
+      <div><b>📋 每日习惯</b>晨练（100 个简易波比 + 一组自重力量，两项都做完；去健身房的日子可用健身房训练代替）、12000 步、控制饮食、ChatGPT 英语、今日主任务、睡前拉伸 20 分钟（第 3 周 11/23 起；之前的日子按当时的 5 项结算）。2026-12-03 起新增第 7 项「财务/财报分析学习」（只记录进度，暂不发放新增财务金币），历史日期不追溯增加必做项。第 3 周过渡期满 4 个有效日即可。</div>
       <div><b>🦵 酸痛日</b>可以用不少于 1 小时的健步走代替力量；步数仍要满 12000，波比能做还是做。</div>
       <div><b>🗝️ 今日主任务</b>原「主技术块」。每天从内容、产品、技术里安排一件：第 3、4 周按计划里的每日安排，第 5 周起每周日复盘时由助手协助排出下一周。提交当天成果，验收通过后才发 50 金币，未验收不算全勤。</div>
       <div><b>🗣️ 英语</b>每周至少 5 天。这周已经练满 5 天后，其余日子不练英语也不影响全勤。</div>
@@ -647,12 +679,20 @@ function dayTask(day){return E.dayTask(day, DAYS)}
 function taskBox(T,coin){const steps=Array.isArray(T.s)?T.s:[T.s];return `<div class="q"><b>${esc(T.t)}</b></div><details class="steps"><summary>具体步骤（${steps.length} 步）</summary><ol>${steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></details><div class="vnote">📦 交付：${esc(T.d)}<br>📎 验收证明：${esc(T.p)}</div>`}
 function done(t,e,day){return E.done(t,e,day,{V,VG,VD,VM,VE,VT})}
 function engDaysInWeek(day,exclude){return E.engDaysInWeek(day,exclude,S.log)}
-function dayVerifyKey(day){return "d_"+day}
+function dayVerifyKey(day){return E.dayVerifyKey(day) || (E.isPlanPause(day)?null:("d_"+day))}
 function subOfDay(day){
-  const keys=["d_"+day];
-  const legacy=E.legacySourceDate(day);
-  if(legacy) keys.push("d_"+legacy);
-  for(const k of keys){const s=subOf(k); if(s) return s;}
+  const keys=[];
+  const official=dayVerifyKey(day);
+  if(official) keys.push(official);
+  if(!E.isPlanPause(day)) keys.push("d_"+day);
+  const mapped=E.officialVerifiedDay(day);
+  if(mapped) keys.push("d_"+mapped);
+  const seen=new Set();
+  for(const k of keys){
+    if(!k || seen.has(k)) continue;
+    seen.add(k);
+    const s=subOf(k); if(s) return s;
+  }
   return null;
 }
 function required(t,day){return E.required(t,day,S.log)}
@@ -666,7 +706,7 @@ function weeklyOK(t,w){const e=S.weekly[w]||{};if(t.who==="claude")return !!clau
 
 /* ---------- 数据 ----------
    打卡、衣橱、提交记录：只存在这台设备的浏览器里（localStorage）
-   本预览站使用独立键 maoxian-dao-v32-preview-*，不得读取或改写正式站 maoxian-dao-preview-*，也不得读写旧站 quest-island-*。
+   本预览站使用独立键 maoxian-dao-v44-preview-*，不得读取或改写正式站 maoxian-dao-preview-*、上一版预览 maoxian-dao-v32-preview-*，也不得读写旧站 quest-island-*。
    旧站或正式站数据只能由用户主动选择备份文件后导入。
    plan.json      计划，放在仓库里
    verified.json  验收清单，放在仓库里，验收通过后更新；只有任务编号和一句结论
@@ -1003,6 +1043,12 @@ function render(){
   if(wallet) wallet.classList.toggle("rewards-unavailable", !view.trusted);
   setVerifiedBanner();
   renderTmp();
+  const track=document.getElementById("track36");
+  if(track){
+    const rows=(E.getPlan()&&E.getPlan().TRACK_36)||[];
+    track.innerHTML=rows.map(r=>`<div class="row"><b>${esc(r.w)} · ${esc(r.title)}</b><br>${esc(r.focus)}</div>`).join("")||`<div class="note">36 周路线见正式学习计划。</div>`;
+  }
+
   document.getElementById("coins").textContent=view.coinsText;
   document.getElementById("xp").textContent=view.xpText;
   document.getElementById("streak").textContent=view.streakText;
@@ -1049,18 +1095,20 @@ function render(){
     const ok=done(t,e,viewDate);
     const dis=(locked||!canWrite)?"disabled":"";
     const sd=subOfDay(viewDate);
+    const vkey=dayVerifyKey(viewDate)||("d_"+viewDate);
     const ctl=t.kind==="v"
-      ?(ok?`<span class="vok">已验收 ✓</span>`:sd&&sd.status==="pending"?`<button class="vbtn pend" data-copy="d_${viewDate}">📋 复制申请</button>`:`<button class="vbtn" data-open="d_${viewDate}|day|${viewDate}|${weekOf(viewDate)}" ${dis}>${sd&&sd.status==="fail"?"重新提交":"提交验收"}</button>`)
+      ?(ok?`<span class="vok">已验收 ✓</span>`:sd&&sd.status==="pending"?`<button class="vbtn pend" data-copy="${vkey}">📋 复制申请</button>`:`<button class="vbtn" data-open="${vkey}|day|${viewDate}|${weekOf(viewDate)}" ${dis}>${sd&&sd.status==="fail"?"重新提交":"提交验收"}</button>`)
       :t.kind==="t"
       ?`<div class="timer"><input id="in-${t.id}" type="number" min="0" max="100000" inputmode="numeric" value="${e[t.id]||""}" placeholder="0" aria-label="${t.name}" class="wide ${ok?"met":""}" ${dis}><span>${t.unit}</span></div>`
       :`<button class="check ${ok?"on":""}" data-c="${t.id}" aria-pressed="${ok}" aria-label="${t.name}" ${dis}>✓</button>`;
     let extra="";
-    if(t.id==="cc"){const D=old?null:dayTask(viewDate);extra=(D?`<details class="ccd"><summary>今天的步骤和验收证明 ›</summary><div class="step">${esc(D.s)}${D.p?`<br>📎 验收证明：${esc(D.p)}`:""}</div></details>`:"")+subNote(subOfDay(viewDate));}
+    if(t.id==="cc"){const D=old?null:dayTask(viewDate);const ident=E.taskIdentity(viewDate);const identNote=ident.officialVerifiedKey?`<div class="meta">验收编号 ${esc(ident.officialVerifiedKey)}（新版计划日 ${esc(ident.v44PlanDate)}${ident.originalPlanDate?"，原始计划日 "+ident.originalPlanDate:""}）。实际完成日期以你提交为准，不会被改写成编号日期。</div>`:"";extra=(D?`<details class="ccd"><summary>今天的步骤和验收证明 ›</summary><div class="step">${esc(D.s)}${D.p?`<br>📎 验收证明：${esc(D.p)}`:""}</div></details>`:"")+identNote+subNote(subOfDay(viewDate));}
     if(t.id==="eng"&&!old) extra=`<div class="meta">本周已练 ${engN} / 5 天${!e.eng&&engDaysInWeek(viewDate,viewDate)>=5?"，今天不练也不影响全勤":""}</div>`;
     if(t.id==="finance"){const q=E.financeQuota(viewDate), n=E.financeDaysInWeek(viewDate,null,S.log); extra=`<div class="meta">${E.financeProgressLabel(viewDate,S.log)}${!e.finance&&n>=q?"，今天不学也不影响全勤":""}</div>`}
     const full=t.meta.replace(/^(打卡|计数|验收) · /,"");
     const short=t.id==="cc"&&!old&&dayTask(viewDate)?"今天："+dayTask(viewDate).t:(full.split(/[；，,（(]/)[0]);
-    return `<div class="task ${ok?"is-complete":""}"><div class="ico">${t.ico}</div><div style="min-width:0"><div class="name">${t.name}<span class="tag ${t.kind}">${{t:"计数",c:"打卡",v:"验收"}[t.kind]}</span> <span class="note">+${t.coin} 🪙</span> ${t.kind!=="v"?`<span class="task-state">${ok?(t.kind==="t"?"已达标":"已完成"):t.kind==="t"&&Number(e[t.id])>0?"进行中":"待完成"}</span>`:""}</div><div class="short">${esc(short)}</div>${extra}<details><summary>详情 ›</summary><div class="meta">${esc(full)}</div></details></div>${ctl}</div>`;
+    const coinLabel=t.coin?`+${t.coin} 🪙`:"只记进度，暂不发金币";
+    return `<div class="task ${ok?"is-complete":""}"><div class="ico">${t.ico}</div><div style="min-width:0"><div class="name">${t.name}<span class="tag ${t.kind}">${{t:"计数",c:"打卡",v:"验收"}[t.kind]}</span> <span class="note">${coinLabel}</span> ${t.kind!=="v"?`<span class="task-state">${ok?(t.kind==="t"?"已达标":"已完成"):t.kind==="t"&&Number(e[t.id])>0?"进行中":"待完成"}</span>`:""}</div><div class="short">${esc(short)}</div>${extra}<details><summary>详情 ›</summary><div class="meta">${esc(full)}</div></details></div>${ctl}</div>`;
   }).join("");
   const req=rulesFor(viewDate).filter(t=>required(t,viewDate));
   const n=req.filter(t=>done(t,S.log[viewDate],viewDate)).length;
@@ -1069,19 +1117,30 @@ function render(){
   document.getElementById("dbar").style.width=(req.length?Math.round(n/req.length*100):0)+"%";
   document.getElementById("dcount").textContent=`${n} / ${req.length} 已完成`;
   const paused=E.isPlanPause(viewDate);
-  cb.className="combo"+(n===req.length&&!lv&&!paused?"":" off");
+  const att=E.dayAttendance(viewDate,S.log,{V,VG,VD,VM,VE,VT});
+  cb.className="combo"+(att==="full"?"":" off");
   const needCC=req.some(t=>t.id==="cc");
-  cb.textContent=paused?"⏸ 暂停日：不计入全勤，也不发放 15 金币全勤奖励；不算任务失败，不打断连续全勤。自愿完成的日常习惯仍按单项计奖。":lv?"🛌 这天请假：不算全勤，也不打断连击":n===req.length?"🎯 全勤达成！额外 +15 金币":`应做 ${req.length} 项，已完成 ${n} 项${needCC?"；今日主任务验收后才算全勤":""}`;
+  cb.textContent=paused?"⏸ 缓冲日：不计入全勤，也不发放 15 金币全勤奖励；不算任务失败，不打断连续全勤。自愿完成的日常习惯仍按单项计奖。":att==="leave"?"🛌 这天请假：不算全勤，也不打断连击，不发当日全勤 15 金币":att==="protected"?"🛡 计划达成 / 恢复保护：连击不增加也不重置，不发当日全勤 15 金币；未做的运动不发单项金币":n===req.length?"🎯 全勤达成！额外 +15 金币":`应做 ${req.length} 项，已完成 ${n} 项${needCC?"；今日主任务验收后才算全勤":""}`;
   const lb=document.getElementById("leave");lb.textContent=lv?"取消请假":"这天请假";lb.disabled=locked||!canWrite;
+  const recRow=document.getElementById("recoveryRow");
+  if(recRow){
+    recRow.hidden=paused||viewDate<REV2;
+    const mark=e.recovery_done?"recovery_done":e.rest_excused?"rest_excused":e.health_excused?"health_excused":"";
+    recRow.querySelectorAll("[data-rec]").forEach(btn=>{
+      btn.disabled=locked||!canWrite||lv;
+      btn.classList.toggle("on", btn.getAttribute("data-rec")===mark);
+    });
+  }
 
   // weekly
   const w=Math.min(Math.max(wk,1),12), we=S.weekly[w]||{};
   const wdates=(E.weekSpan(w).label||W.d);
   document.getElementById("wklabel").textContent=`第 ${w} 周 · ${W.t}（${wdates}）${W.boss?" · ⚔️ Boss 周，两关奖励翻倍，两关都过才算打败 Boss":""}${W.hol?" · 🎄 "+W.hol:""}`;
   const desc={pub:W.v, swim:"本周游泳累计 ≥2500 米，并且去健身房 ≥2 次，两项都做到再点完成", review:"六行：做得好的 / 卡住的 / 下周改什么 / 如何更改 / 本周实际花了多少小时 / 三个模型谁做得好、谁出过错"+(W.boss?"。Boss 周加一问：这件作品值不值得做成一期视频或小产品":"")+(W.rq?"。本周复盘还要单独讨论："+W.rq.map((x,i)=>(i+1)+"）"+x).join(" "):"")};
-  document.getElementById("weekly").innerHTML=weeklyFor(w).map(t=>{
+  const cardHtml=weeklyFor(w).map(t=>{
     const coin=t.boss&&W.boss?t.coin*2:t.coin;
-    const head=`<div><span style="font-size:20px">${t.ico}</span> <b>${t.name}${t.id==="m_ai"&&W.lead?" · 主角 "+esc(W.lead):""}</b> <span class="note">+${coin} 🪙</span>${t.id==="content"||t.id==="git"?` <span class="tag v">必做</span>`:t.trans?` <span class="tag lo">第3周过渡，不追罚</span>`:""}</div>`;
+    const coinLbl=coin?`+${coin} 🪙`:"只记进度，暂不发金币";
+    const head=`<div><span style="font-size:20px">${t.ico}</span> <b>${t.name}${t.id==="m_ai"&&W.lead?" · 主角 "+esc(W.lead):""}</b> <span class="note">${coinLbl}</span>${t.id==="content"||t.id==="git"?` <span class="tag v">必做</span>`:t.trans?` <span class="tag lo">第3周过渡，不追罚</span>`:""}</div>`;
     if(srcOf(t.id)){
       const T=srcOf(t.id)[w-1], v=claudeOK(t.id,w);if(!T)return "";
       const shared=E.isToolQuest(t.id)?E.sharedProofKeys(SUB,VER,w):[];
@@ -1090,7 +1149,26 @@ function render(){
     }
     const on=!!we[t.id];
     return `<div class="wcard ${t.opt?"opt":""}">${head}<div class="q">${esc(desc[t.id])}</div><button data-w="${t.id}" class="${on?"on":""}" ${canWrite?"":"disabled"}>${on?"已完成 ✓":"完成"}</button></div>`;
-  }).join("")+aiLessonCard(w)+fitCard(w)+extraCards(w);
+  });
+  const groupOf=id=>id==="quest"||id==="git"||id==="m_ai"||id==="m_gpt"||id==="m_gem"||id==="m_grok"?"core":E.isToolQuest(id)?"intel":id==="content"||id==="prod"||id==="pub"?"output":id==="swim"||id==="review"?"habit":"other";
+  const titles={core:"基础与技术",intel:"三 AI 探索",output:"项目与输出",habit:"习惯与复盘",other:"其他"};
+  const order=["core","intel","output","habit","other"];
+  const buckets={};
+  weeklyFor(w).forEach((t,i)=>{(buckets[groupOf(t.id)]||(buckets[groupOf(t.id)]=[])).push(cardHtml[i])});
+  const intelPreview=w>=3?`<div class="intel-lines">${["tool_gpt","tool_grok","tool_gem"].map(id=>{
+    const t=weeklyFor(w).find(x=>x.id===id); if(!t) return "";
+    const ok=weeklyOK(t,w);
+    const st=ok?"已验收":(subOf("w"+w+"_"+id)?.status==="pending"?"待验收":w===3?"本周研究/速览，用户免强制实操":"待练");
+    return `<div class="line">${t.ico} ${esc(t.name)}：${st}</div>`;
+  }).join("")}</div>`:"";
+  const grouped=order.map(g=>{
+    const body=(buckets[g]||[]).join("");
+    if(!body && g!=="intel") return "";
+    if(g==="intel") return `<div class="week-group" data-group="intel"><h3>${titles.intel}</h3>${intelPreview}<details class="steps"><summary>展开探索详情</summary>${body}</details></div>`;
+    return `<div class="week-group" data-group="${g}"><h3>${titles[g]}</h3>${body}</div>`;
+  }).join("");
+  document.getElementById("weekly").innerHTML=`<div class="week-groups">${grouped}</div>`+aiLessonCard(w)+fitCard(w)+extraCards(w);
+
   document.getElementById("prodBox").innerHTML=prodCards(w);
   document.getElementById("extraBox").innerHTML=PRODUCT.length?prodBanner(w):extraBanner(w);
 
@@ -1171,7 +1249,17 @@ document.addEventListener("click",ev=>{
   if(b.id==="prev"){viewDate=addDays(viewDate,-1);render();return}
   if(b.id==="next"){viewDate=addDays(viewDate,1);render();return}
   if(b.id==="refresh"){fetchVerified(true);return}
-  if(b.id==="leave"){const d=viewDate,was=!!LOG[d]?.leave;mutate(()=>{const e=dayEntry(d);if(e.leave)delete e.leave;else e.leave=true},was?"已取消请假":"已记为请假，好好休息");return}
+  if(b.id==="leave"){const d=viewDate,was=!!LOG[d]?.leave;mutate(()=>{const e=dayEntry(d);if(e.leave)delete e.leave;else{e.leave=true;delete e.recovery_done;delete e.rest_excused;delete e.health_excused}},was?"已取消请假":"已记为请假，好好休息");return}
+  if(b.hasAttribute("data-rec")){
+    const kind=b.getAttribute("data-rec");
+    const d=viewDate;
+    mutate(()=>{
+      const e=dayEntry(d);
+      delete e.recovery_done; delete e.rest_excused; delete e.health_excused;
+      if(kind) e[kind]=true;
+    }, kind==="recovery_done"?"已记轻恢复（不记为力量训练，不发未做运动的单项金币）":kind==="rest_excused"?"已记主动休息：保护连击，不发当日全勤 15 金币":kind==="health_excused"?"已记健康豁免：保护连击，不发当日全勤 15 金币":"已清除恢复标记");
+    return;
+  }
   if(b.dataset.open){openForm(b.dataset.open);return}
   if(b.dataset.copy){copyRequest(b.dataset.copy);return}
   if(b.dataset.wd){const key=b.dataset.wd;mutate(()=>{delete SUB[key]},"已撤回提交");return}
@@ -1259,7 +1347,7 @@ function download(name,obj){
 document.getElementById("exportBtn").addEventListener("click",()=>{
   if(!planReady)return;
   if(!E.canExportCheckins(verifiedState)){toast("验收数据不可用，暂时不能导出给 Grok。本机打卡请用「备份到文件」。");return;}
-  download("quest12-checkins.json",buildExport());
+  download("quest12-checkins.json",E.makeSanitizedExport(buildExport()));
   toast("已导出 quest12-checkins.json，发给 Grok 版导入");
 });
 document.getElementById("backupBtn").addEventListener("click",()=>{download("冒险岛备份-"+todayStr()+".json",E.makeBackupFile(currentLocal()));toast("已导出备份文件，换手机时导入它")});
