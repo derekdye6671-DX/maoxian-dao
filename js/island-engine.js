@@ -114,17 +114,17 @@
   E.TITLES = ["新手村民","见习冒险者","晨练学徒","剪辑新秀","双语旅人","AI 学者","工具匠人","频道开拓者","Skill 炼金师","一人公司船长","自律骑士","十二周传奇","冒险岛之王"];
   E.EXTRA_COIN = 60;
   E.LOOKS = [
-    {id:"l1",  name:"星舰观测舱",   desc:"银色机能 · 观景舷窗", price:0, wk:1},
-    {id:"l2",  name:"丝绒指令沙龙", desc:"深红丝绒 · 指令沙发", price:300, wk:2},
-    {id:"l3",  name:"霓虹连接舱",   desc:"霓虹紧身 · 发光线缆", price:350, wk:3},
-    {id:"l4",  name:"暗夜评审席",   desc:"黑色长袍 · 审判之椅", price:400, wk:4},
-    {id:"l5",  name:"蒸汽仓库",     desc:"皮质护目 · 黄铜机器", price:450, wk:5},
-    {id:"l6",  name:"岔路魅影",     desc:"紫色长裙 · 分叉回廊", price:500, wk:6},
-    {id:"l7",  name:"夜色集市",     desc:"薄纱金饰 · 灯笼夜市", price:550, wk:7},
-    {id:"l8",  name:"密室钥匙",     desc:"锁链黑裙 · 保险库门", price:600, wk:8},
-    {id:"l9",  name:"禁书阅览室",   desc:"白衫眼镜 · 高架书架", price:700, wk:9},
-    {id:"l10", name:"霓虹网页工坊", desc:"线路外套 · 全息键盘", price:750, wk:10},
-    {id:"l11", name:"数据流光",     desc:"银色长裙 · 机房光流", price:800, wk:11},
+    {id:"l1",  name:"星舰观测舱",   desc:"银色机能 · 观景舷窗", price:300, wk:1},
+    {id:"l2",  name:"丝绒指令沙龙", desc:"深红丝绒 · 指令沙发", price:350, wk:2},
+    {id:"l3",  name:"霓虹连接舱",   desc:"霓虹紧身 · 发光线缆", price:400, wk:3},
+    {id:"l4",  name:"暗夜评审席",   desc:"黑色长袍 · 审判之椅", price:450, wk:4},
+    {id:"l5",  name:"蒸汽仓库",     desc:"皮质护目 · 黄铜机器", price:500, wk:5},
+    {id:"l6",  name:"岔路魅影",     desc:"紫色长裙 · 分叉回廊", price:550, wk:6},
+    {id:"l7",  name:"夜色集市",     desc:"薄纱金饰 · 灯笼夜市", price:600, wk:7},
+    {id:"l8",  name:"密室钥匙",     desc:"锁链黑裙 · 保险库门", price:700, wk:8},
+    {id:"l9",  name:"禁书阅览室",   desc:"白衫眼镜 · 高架书架", price:750, wk:9},
+    {id:"l10", name:"霓虹网页工坊", desc:"线路外套 · 全息键盘", price:800, wk:10},
+    {id:"l11", name:"数据流光",     desc:"银色长裙 · 机房光流", price:850, wk:11},
     {id:"l12", name:"终章加冕",     desc:"蓝金礼服 · 王座加冕", price:1000, wk:12},
     {id:"l13", name:"晨练达人",   desc:"晨练累计 30 天自动解锁", auto:x=>x.fitDays>=30, cond:"晨练 "},
     {id:"l14", name:"英语旅人",   desc:"英语累计 30 天自动解锁", auto:x=>x.engDays>=30, cond:"英语 "},
@@ -242,6 +242,7 @@
   E.originalPlanDate = function originalPlanDate(day){
     if (!day || day <= "2026-11-25") return day;
     if (day >= E.BUFFER_START && day <= E.BUFFER_END) return null;
+    if (day >= E.CYCLE_START) return day;
     if (day >= "2026-12-03") return E.addDays(day, -E.TASK_SHIFT_DAYS);
     return day;
   };
@@ -342,7 +343,7 @@
   };
   E.weeklyFor = function weeklyFor(w, prodW){
     const PW = prodW !== undefined ? prodW : ((E._plan && (E._plan.PROD || E._plan.PROD_W)) || []);
-    if (w<=2) return E.WEEKLY_OLD;
+    /* 新周期 W01–W12 都用新周任务，避免第 1–2 周沿用旧周任务并让旧验收再次加分。 */
     return E.WEEKLY_NEW.filter(t => {
       if (t.id==="prod") return !!PW[w-1];
       /* 历史周不新增探索关必做项；第 3 周起出现，过渡周不追罚（opt）。 */
@@ -428,6 +429,8 @@
       else if(m=key.match(/^x_(E\d+)$/)) maps.VE[m[1]]=r;
       else if(m=key.match(/^t_(\w+)$/)) maps.VT[m[1]]=r;
       else if(m=key.match(/^w(\d+)_(\w+)$/)){
+        /* 上一周期的周验收编号与新周期 W01–W12 相同。验收时间早于 2026-12-14 的记录只留在历史清单里，不把新周任务标成已验收。 */
+        if(typeof s.at==="number" && s.at < Date.UTC(2026,11,14)-8*3600*1000) continue;
         const w=+m[1], id=m[2];
         if(id==="quest") maps.V[w]=r;
         else if(id==="git") maps.VG[w]=r;

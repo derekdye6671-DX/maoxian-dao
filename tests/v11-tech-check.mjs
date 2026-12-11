@@ -90,7 +90,9 @@ console.log('F. theme names/prices');
 eq('l1 name', E.LOOKS[0].name, '星舰观测舱');
 eq('l12 name', E.LOOKS[11].name, '终章加冕');
 eq('l12 price', E.LOOKS[11].price, 1000);
-eq('l2 price', E.LOOKS[1].price, 300);
+eq('l1 price', E.LOOKS[0].price, 300);
+eq('l2 price', E.LOOKS[1].price, 350);
+eq('l11 price', E.LOOKS[10].price, 850);
 
 console.log('G. verify keys');
 eq('week0 key null', E.dayVerifyKey('2026-12-12'), null);

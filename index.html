@@ -746,7 +746,7 @@ function saveLocal(){
 function setSave(txt){document.getElementById("savestate").textContent=txt}
 
 /* 验收结果 = 仓库里的 verified.json（以它为准）；本机只记「已提交、等验收」 */
-function subOf(key){const v=VER[key];if(v&&(v.status==="pass"||v.status==="fail")){const mine=SUB[key];if(v.status==="fail"&&mine&&mine.at>(v.at||0))return mine;return v}return SUB[key]}
+function subOf(key){const v=VER[key];if(/^w\d+_/.test(key)&&v&&typeof v.at==="number"&&v.at < Date.UTC(2026,11,14)-8*3600*1000) return SUB[key];if(v&&(v.status==="pass"||v.status==="fail")){const mine=SUB[key];if(v.status==="fail"&&mine&&mine.at>(v.at||0))return mine;return v}return SUB[key]}
 function derive(){
   const d=E.deriveAll({local:currentLocal(),verifiedItems:VER});
   S=d.S;V=d.V;VG=d.VG;VD=d.VD;VM=d.VM;VE=d.VE;VT=d.VT;
@@ -1079,16 +1079,16 @@ function render(){
   }
 
   // day
-  const today=todayStr(), wk=weekOf(viewDate), locked=diffDays(viewDate,today)>2||diffDays(today,viewDate)>0;
+  const today=todayStr(), wk=weekOf(viewDate), advanceOpen=E.isWeek0(today)&&viewDate>today&&(E.isWeek0(viewDate)||E.isCycleDay(viewDate)), locked=diffDays(viewDate,today)>2||(diffDays(today,viewDate)>0&&!advanceOpen);
   const W=WEEKS[Math.min(Math.max(wk,1),12)-1];
   document.getElementById("dlabel").textContent=(viewDate===today?"今天 · ":"")+fmtDate(viewDate);
   document.getElementById("dweek").textContent=wk>=1&&wk<=12?`第 ${wk} 周 · ${W.t}`:(wk<1?"冒险尚未开始":"12 周已完成");
   document.getElementById("prev").disabled=diffDays(viewDate,today)>=2||viewDate<=START;
-  document.getElementById("next").disabled=viewDate>=today;
+  document.getElementById("next").disabled=viewDate>=today && !(E.isWeek0(today) && viewDate<E.CYCLE_END);
   const e=S.log[viewDate]||{};
   const old=viewDate<REV;
   const engN=engDaysInWeek(viewDate,null);
-  const week0Note=E.isWeek0(viewDate)?`<div class="pause-banner">Week 00 测试周（${esc(E.pauseLabel(viewDate))}）：可预览任务与打卡，不计正式周期积分。</div>`:"";
+  const week0Note=E.isWeek0(viewDate)?`<div class="pause-banner">Week 00 测试周（${esc(E.pauseLabel(viewDate))}）：可预览任务与打卡，不计正式周期积分。这三天可以用右箭头翻到后面的日期，提前完成后面的任务。</div>`:(advanceOpen?`<div class="pause-banner">测试阶段提前完成：这一天的任务可以现在做。完成记录记在这一天，计入新周期积分。</div>`:"");
   const pauseNote=E.isPlanPause(viewDate)?`<div class="pause-banner">这一天标注为「${esc(E.pauseLabel(viewDate))}」，属于 11/26–12/2 技术故障缓冲期（中性）：不计入普通全勤，不发放 15 金币全勤奖励，不算任务失败，也不打断连续全勤。如果自愿完成日常习惯，仍按单项奖励计算，但不能获得全勤奖励。不会把故障日自动记成打卡完成。11/27 仍保留「claude灾难日」标签，已包含在这七天之内。主任务从 12/3 起按原始顺序恢复。</div>`:"";
   document.getElementById("tasks").innerHTML=week0Note+pauseNote+(old?`<div class="note" style="padding:8px 0">这一天在修订前，按旧规则的 7 项结算，仍可在补打卡期限内补记。</div>`:viewDate<REV2?`<div class="note" style="padding:8px 0">这一天在计划 v3.1 之前，按当时的 5 项结算。</div>`:viewDate<REV3?`<div class="note" style="padding:8px 0">这一天在财务学习生效（12/3）之前，按当时的 6 项结算。</div>`:"")+rulesFor(viewDate).filter(t=>!(t.id==="cc"&&E.isPlanPause(viewDate))).map(t=>{
     const ok=done(t,e,viewDate);

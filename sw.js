@@ -2,7 +2,7 @@
 // 不得删除正式站 maoxian-dao-official-*、正式站仍使用的 maoxian-dao-preview-*、上一版预览 maoxian-dao-v32-preview-*，
 // 也不得删除旧站 quest-island 缓存。
 importScripts("js/cache-policy.js");
-const CACHE = "maoxian-dao-v44-preview-v1.1-tech-20261211";
+const CACHE = "maoxian-dao-v44-preview-v1.1-tech-20261211-advance";
 const SHELL = ["./","index.html","plan.json","verified.json","js/island-engine.js","js/cache-policy.js","manifest.webmanifest"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {
