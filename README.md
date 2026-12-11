@@ -1,24 +1,27 @@
-# 冒险岛（预览 · V1.1 技术任务）
+# 冒险岛（正式版 · V1.1 技术任务）
 
-这是冒险岛 **V1.1 新技术任务** 的独立预览，不是日常打卡正式站。请勿把这里当成正式打卡地址。
+这是冒险岛 **V1.1 新技术任务** 正式打卡站。
 
-- **本预览地址：** https://derekdye6671-dx.github.io/maoxian-dao-preview/
 - **正式站：** https://derekdye6671-dx.github.io/maoxian-dao/
-- **应用版本：** preview-v1.1-tech-20261211
-- **计划版本：** v1.1-tech-2026-12-11
-- **存档键：** maoxian-dao-v44-preview-*（与正式站 maoxian-dao-preview-* 隔离）
+- **预览站（隔离）：** https://derekdye6671-dx.github.io/maoxian-dao-preview/
+- **应用版本：** official-v1.1-tech-20261211-r2
+- **计划版本：** v1.1-tech-2026-12-11-r2
+- **离线缓存：** maoxian-dao-official-v1.1-tech-20261211-r2
+- **存档键：** maoxian-dao-preview-*（继续使用历史正式键，不使用预览专用键）
 
-## 本预览改了什么
+## 本版改了什么
 
 - 按《新 12 周技术任务清单（V1.1 配套）》替换技术类每日/每周任务。
 - Week 00：2026-12-11 至 2026-12-13，可预览、不计正式积分。
 - 正式 Week 01：2026-12-14 起，至 2027-03-07。
 - 英语、财务、健身等非技术任务内容与规则保留；新周期积分从 12/14 重新累计。
 - 历史打卡/验收/衣橱保留；旧消费不把新余额扣成负数；旧技术任务不再作为新周期可打卡加分项。
+- 新周期计入任务每项 45 金币（含财务）；全勤 15 与七连 60 在新周期不另发。
 - 周主题名与价格已按已定方案更新；隐藏款/节日特典图片未到，不上占位图。
 
-## 明确没有做的
+## 发布适配
 
-- 未改正式站仓库 maoxian-dao。
-- 未改 quest-island。
-- 未因奖励图未到而阻塞技术任务替换。
+- 以已验收预览提交 `26effee5e22eda55ae0ad701c6345d4a0092fe45` 为基线。
+- 正式标识统一为 `official-v1.1-tech-20261211-r2`，本机存档键保持 `maoxian-dao-preview-*`，Service Worker 只清理 `maoxian-dao-official-` 前缀。
+- 不把预览专用键 `maoxian-dao-v44-preview-*` 写成正式存档键。
+- 不改旧站 quest-island。

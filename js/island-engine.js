@@ -5,22 +5,22 @@
   "use strict";
 
   const E = {};
-  E.APP_VERSION = "preview-v1.1-tech-20261211-r2";
+  E.APP_VERSION = "official-v1.1-tech-20261211-r2";
   E.PLAN_VERSION = "v1.1-tech-2026-12-11-r2";
   E.STATE_VERSION = 2;
-  /* 预览站必须使用与正式站不同的存档键。正式站为兼容历史进度仍使用 maoxian-dao-preview-*；
-     本 V1.1 技术任务预览沿用 maoxian-dao-v44-preview-*，避免同 Origin 下污染正式站或上一版预览。
-     不得读取或改写旧站 quest-island-*、正式站 maoxian-dao-preview-*、上一版预览 maoxian-dao-v32-preview-*。
+  /* 正式站必须继续使用历史存档键 maoxian-dao-preview-*，以便用户打开后仍能看到原有进度。
+     不得改用预览专用键 maoxian-dao-v44-preview-*，也不得读写旧站 quest-island-*、
+     上一版预览 maoxian-dao-v32-preview-* 或本轮预览 maoxian-dao-v44-preview-*。
      其他站点进度只能由用户主动选择备份文件后导入。 */
-  E.STORAGE_KEY = "maoxian-dao-v44-preview-v1";
-  E.TAB_KEY = "maoxian-dao-v44-preview-tab";
-  E.SNAPSHOT_KEY = "maoxian-dao-v44-preview-rollback-v1";
-  E.VERIFIED_CACHE_KEY = "maoxian-dao-v44-preview-verified-v1";
+  E.STORAGE_KEY = "maoxian-dao-preview-v1";
+  E.TAB_KEY = "maoxian-dao-preview-tab";
+  E.SNAPSHOT_KEY = "maoxian-dao-preview-rollback-v1";
+  E.VERIFIED_CACHE_KEY = "maoxian-dao-preview-verified-v1";
   E.OLD_SITE_KEYS = ["quest-island-v1", "quest-island-tab", "quest-island-rollback-v1"];
   E.OFFICIAL_SITE_KEYS = ["maoxian-dao-preview-v1", "maoxian-dao-preview-tab", "maoxian-dao-preview-rollback-v1", "maoxian-dao-preview-verified-v1"];
   E.V32_PREVIEW_KEYS = ["maoxian-dao-v32-preview-v1", "maoxian-dao-v32-preview-tab", "maoxian-dao-v32-preview-rollback-v1", "maoxian-dao-v32-preview-verified-v1"];
   E.V44_PREVIEW_KEYS = ["maoxian-dao-v44-preview-v1", "maoxian-dao-v44-preview-tab", "maoxian-dao-v44-preview-rollback-v1", "maoxian-dao-v44-preview-verified-v1"];
-  E.FOREIGN_STORAGE_KEYS = E.OLD_SITE_KEYS.concat(E.OFFICIAL_SITE_KEYS, E.V32_PREVIEW_KEYS);
+  E.FOREIGN_STORAGE_KEYS = E.OLD_SITE_KEYS.concat(E.V32_PREVIEW_KEYS, E.V44_PREVIEW_KEYS);
   E.FULL_ATTEND_COIN = 15;
   E.SEVEN_STREAK_COIN = 60;
   E.TASK_COIN = 45;

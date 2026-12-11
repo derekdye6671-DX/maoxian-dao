@@ -274,7 +274,7 @@ console.log("8. 11/26 起任务后移 7 天，缓冲期吸收旧的一日偏移�
 
 console.log("9. 正式站沿用历史存档键，不自动读写预览站或旧站的键");
 {
-  ok("预览版本标记", Engine.APP_VERSION.startsWith("preview-v1.1-tech-"));
+  ok("正式版本标记", Engine.APP_VERSION.startsWith("official-v1.1-tech-"));
   eq("进度键仍是正式历史键", Engine.STORAGE_KEY, "maoxian-dao-preview-v1");
   eq("导航键仍是正式历史键", Engine.TAB_KEY, "maoxian-dao-preview-tab");
   eq("撤销快照键仍是正式历史键", Engine.SNAPSHOT_KEY, "maoxian-dao-preview-rollback-v1");
@@ -319,7 +319,7 @@ console.log("9. 正式站沿用历史存档键，不自动读写预览站或旧�
 console.log("10. 正式站 SW 只清理自己的 official 缓存，不删预览站、上一版预览或旧站缓存");
 {
   eq("清理前缀是 maoxian-dao-official-", CachePolicy.CACHE_PREFIX, "maoxian-dao-official-");
-  const current = "maoxian-dao-official-v4.4.1-20261203";
+  const current = "maoxian-dao-official-v1.1-tech-20261211-r2";
   const keys = [
     "quest-island",
     "quest-island-v1",
@@ -1220,7 +1220,7 @@ console.log("22. T01–T16 与 B1 四字段映射、恢复保护、隐私和历�
   ok("T15 完整备份仍含数值（仅用户主动保存）", Engine.hasFitValues(fitBackup) === true);
 
   // 版本标识
-  ok("版本标识 APP 为预览 V1.1", Engine.APP_VERSION.startsWith("preview-v1.1-tech-"));
+  ok("版本标识 APP 为正式 V1.1", Engine.APP_VERSION.startsWith("official-v1.1-tech-"));
   ok("版本标识 PLAN 常量", String(Engine.PLAN_VERSION).startsWith("v1.1-tech-"));
   ok("版本标识 plan.json", String(plan.version).startsWith("v1.1-tech-"));
 }
@@ -1406,7 +1406,7 @@ console.log("23. T17–T20：未来任务去 Claude 依赖、课程对齐、历�
   ok("T20 不把 FCC 当作已可用工具", !JSON.stringify(plan.CC.slice(3)).includes("FCC") && !JSON.stringify(plan.DAYS.slice(2)).includes("FCC"));
 
   const previewCache = "maoxian-dao-v44-preview-v4.4.1-20261203";
-  const officialCurrent = "maoxian-dao-official-v4.4.1-20261203";
+  const officialCurrent = "maoxian-dao-official-v1.1-tech-20261211-r2";
   const officialOld = "maoxian-dao-official-v2.1.4-20261128";
   const allCaches = [
     previewCache,
