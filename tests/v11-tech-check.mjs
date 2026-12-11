@@ -190,5 +190,37 @@ console.log('G. verify keys');
 eq('week0 key null', E.dayVerifyKey('2026-12-12'), null);
 eq('cycle key', E.dayVerifyKey('2026-12-14'), 'd_2026-12-14');
 
+console.log('K. old wk does not pollute new cycle; early accept; TRACK_36');
+const oldWkLocal = E.emptyLocal();
+oldWkLocal.wk = { '1': { swim:true, review:true, pub:true } };
+oldWkLocal.pro = { owned:['l1'], look:'l1', spent:500, spentBase:500 };
+const oldWkC = E.compute({ local:oldWkLocal, verifiedItems:{}, plan, today:'2026-12-14' });
+eq('old wk swim earned 0', oldWkC.earned, 0);
+eq('old wk coins 0', oldWkC.coins, 0);
+ok('old wk history kept in storage', oldWkLocal.wk['1'].swim===true && oldWkLocal.wk['1'].review===true);
+const oldPlay = E.derivePlayState(oldWkLocal);
+ok('old wk not in new-cycle weekly completion', !oldPlay.weekly['1'] || !oldPlay.weekly['1'].swim);
+
+const freshWk = E.emptyLocal();
+const week0At = E.preWeek0CutoffMs() + 3600*1000;
+freshWk.wk = { '1': { swim:true, at: week0At } };
+const freshC = E.compute({ local:freshWk, verifiedItems:{}, plan, today:'2026-12-14' });
+eq('new-cycle wk swim awards 45', freshC.earned, 45);
+
+const earlyDayMaps = E.deriveVerifiedMaps({ 'd_2026-12-14':{ status:'pass', reply:'early-day', at: week0At } });
+ok('early day accept before Dec14 still valid', !!earlyDayMaps.VD['2026-12-14']);
+const earlyWkMaps = E.deriveVerifiedMaps({ 'w1_quest':{ status:'pass', reply:'early-week', at: week0At } });
+ok('early weekly accept in Week00 valid', !!earlyWkMaps.V[1]);
+const preWeek0Maps = E.deriveVerifiedMaps({ 'w1_quest':{ status:'pass', reply:'legacy', at: E.preWeek0CutoffMs()-1 } });
+ok('pre-Week00 weekly verify ignored', !preWeek0Maps.V[1]);
+
+ok('TRACK_36 has 9 units', Array.isArray(plan.TRACK_36) && plan.TRACK_36.length===9);
+ok('TRACK W24 date', plan.TRACK_36.some(r=>String(r.w).includes('21') && String(r.focus).includes('2027-05-30')));
+ok('TRACK W36 date', plan.TRACK_36.some(r=>String(r.w).includes('33') && String(r.focus).includes('2027-08-22')));
+ok('TRACK has B1 and C3', plan.TRACK_36.some(r=>String(r.title).includes('B1')) && plan.TRACK_36.some(r=>String(r.title).includes('C3')));
+eq('swim still 45', E.WEEKLY_NEW.find(t=>t.id==='swim').coin, 45);
+eq('finance still 45', E.FINANCE.coin, 45);
+eq('TASK_COIN 45', E.TASK_COIN, 45);
+
 console.log('RESULT', {passed, failed});
 if (failed) { console.log(failures.join('\n')); process.exit(1); }

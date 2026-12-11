@@ -5,8 +5,8 @@
   "use strict";
 
   const E = {};
-  E.APP_VERSION = "preview-v1.1-tech-20261211-rulesfix";
-  E.PLAN_VERSION = "v1.1-tech-2026-12-11-rulesfix";
+  E.APP_VERSION = "preview-v1.1-tech-20261211-r2";
+  E.PLAN_VERSION = "v1.1-tech-2026-12-11-r2";
   E.STATE_VERSION = 2;
   /* 预览站必须使用与正式站不同的存档键。正式站为兼容历史进度仍使用 maoxian-dao-preview-*；
      本 V1.1 技术任务预览沿用 maoxian-dao-v44-preview-*，避免同 Origin 下污染正式站或上一版预览。
@@ -216,6 +216,19 @@
   };
   E.isCycleDay = function isCycleDay(day){
     return !!day && day >= E.CYCLE_START && day <= E.CYCLE_END;
+  };
+  /* Asia/Shanghai 当天 00:00 的 epoch ms。周验收/本地周自检用它区分上一周期历史与 Week00 起的提前完成。 */
+  E.shanghaiMidnightMs = function shanghaiMidnightMs(day){
+    const [y,m,d]=String(day||"").split("-").map(Number);
+    if(!y||!m||!d) return NaN;
+    return Date.UTC(y, m-1, d) - 8*3600*1000;
+  };
+  E.preWeek0CutoffMs = function preWeek0CutoffMs(){
+    return E.shanghaiMidnightMs(E.WEEK0_START);
+  };
+  /* 旧周期本地周记录没有 at；保留在 wk 里不删，但不进入新周期完成态与金币。Week00 起点的 at 起算有效。 */
+  E.isCycleLocalWeekly = function isCycleLocalWeekly(entry){
+    return !!(entry && typeof entry.at === "number" && entry.at >= E.preWeek0CutoffMs());
   };
   E.pauseLabel = function pauseLabel(day){
     if (E.isWeek0(day)) return "Week 00 测试周";
@@ -437,8 +450,8 @@
       else if(m=key.match(/^x_(E\d+)$/)) maps.VE[m[1]]=r;
       else if(m=key.match(/^t_(\w+)$/)) maps.VT[m[1]]=r;
       else if(m=key.match(/^w(\d+)_(\w+)$/)){
-        /* 上一周期的周验收编号与新周期 W01–W12 相同。验收时间早于 2026-12-14 的记录只留在历史清单里，不把新周任务标成已验收。 */
-        if(typeof s.at==="number" && s.at < Date.UTC(2026,11,14)-8*3600*1000) continue;
+        /* 上一周期的周验收编号与新周期 W01–W12 相同。Week00 之前的验收只留在历史清单里；Week00 起的提前验收仍有效。 */
+        if(typeof s.at==="number" && s.at < E.preWeek0CutoffMs()) continue;
         const w=+m[1], id=m[2];
         if(id==="quest") maps.V[w]=r;
         else if(id==="git") maps.VG[w]=r;
@@ -468,8 +481,10 @@
       extraNo: {}
     };
     for(const [w,e] of Object.entries(L.wk)){
-      S.weekly[w] = { pub:!!(e&&e.pub), review:!!(e&&e.review), swim:!!(e&&e.swim) };
       if(e && e.no) S.extraNo[w] = true;
+      /* 旧存档 wk 周号与新周期碰撞；无 at 或 at 早于 Week00 的只保留历史，不计入完成/金币。 */
+      if(!E.isCycleLocalWeekly(e)) continue;
+      S.weekly[w] = { pub:!!e.pub, review:!!e.review, swim:!!e.swim };
     }
     for(const [id,x] of Object.entries(L.ex).sort((a,b)=>(a[1]&&a[1].at||0)-(b[1]&&b[1].at||0))){
       if(!x) continue;
