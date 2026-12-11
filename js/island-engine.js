@@ -5,29 +5,37 @@
   "use strict";
 
   const E = {};
-  E.APP_VERSION = "official-v4.4.1-20261203";
-  E.PLAN_VERSION = "v4.4.1-2026-12-03";
+  E.APP_VERSION = "preview-v1.1-tech-20261211";
+  E.PLAN_VERSION = "v1.1-tech-2026-12-11";
   E.STATE_VERSION = 2;
-  /* 正式站必须继续使用历史存档键 maoxian-dao-preview-*，以便用户打开后仍能看到原有进度。
-     不得改用预览专用键 maoxian-dao-v44-preview-*，也不得读写旧站 quest-island-*、
-     上一版预览 maoxian-dao-v32-preview-* 或本轮预览 maoxian-dao-v44-preview-*。
+  /* 预览站必须使用与正式站不同的存档键。正式站为兼容历史进度仍使用 maoxian-dao-preview-*；
+     本 V1.1 技术任务预览沿用 maoxian-dao-v44-preview-*，避免同 Origin 下污染正式站或上一版预览。
+     不得读取或改写旧站 quest-island-*、正式站 maoxian-dao-preview-*、上一版预览 maoxian-dao-v32-preview-*。
      其他站点进度只能由用户主动选择备份文件后导入。 */
-  E.STORAGE_KEY = "maoxian-dao-preview-v1";
-  E.TAB_KEY = "maoxian-dao-preview-tab";
-  E.SNAPSHOT_KEY = "maoxian-dao-preview-rollback-v1";
-  E.VERIFIED_CACHE_KEY = "maoxian-dao-preview-verified-v1";
+  E.STORAGE_KEY = "maoxian-dao-v44-preview-v1";
+  E.TAB_KEY = "maoxian-dao-v44-preview-tab";
+  E.SNAPSHOT_KEY = "maoxian-dao-v44-preview-rollback-v1";
+  E.VERIFIED_CACHE_KEY = "maoxian-dao-v44-preview-verified-v1";
   E.OLD_SITE_KEYS = ["quest-island-v1", "quest-island-tab", "quest-island-rollback-v1"];
   E.OFFICIAL_SITE_KEYS = ["maoxian-dao-preview-v1", "maoxian-dao-preview-tab", "maoxian-dao-preview-rollback-v1", "maoxian-dao-preview-verified-v1"];
   E.V32_PREVIEW_KEYS = ["maoxian-dao-v32-preview-v1", "maoxian-dao-v32-preview-tab", "maoxian-dao-v32-preview-rollback-v1", "maoxian-dao-v32-preview-verified-v1"];
   E.V44_PREVIEW_KEYS = ["maoxian-dao-v44-preview-v1", "maoxian-dao-v44-preview-tab", "maoxian-dao-v44-preview-rollback-v1", "maoxian-dao-v44-preview-verified-v1"];
-  E.FOREIGN_STORAGE_KEYS = E.OLD_SITE_KEYS.concat(E.V32_PREVIEW_KEYS, E.V44_PREVIEW_KEYS);
+  E.FOREIGN_STORAGE_KEYS = E.OLD_SITE_KEYS.concat(E.OFFICIAL_SITE_KEYS, E.V32_PREVIEW_KEYS);
   E.FULL_ATTEND_COIN = 15;
   E.SEVEN_STREAK_COIN = 60;
+  E.TASK_COIN = 38;
   E.BACKUP_SCHEMA = "quest-island-backup/v1";
   E.CHECKINS_SCHEMA = "quest12-checkins/v1";
   E.VERIFIED_SCHEMA = "quest-island-verified/v1";
 
-  E.START = "2026-11-09";
+  /* V1.1 新周期：正式 Week01 从 2026-12-14 起共 84 天，至 2027-03-07。
+     Week00（12/11–12/13）为测试周，可展示任务但不计正式积分。
+     历史缓冲期常量保留，仅用于解读旧验收编号，不再作为新周期暂停日。 */
+  E.START = "2026-12-14";
+  E.CYCLE_START = "2026-12-14";
+  E.CYCLE_END = "2027-03-07";
+  E.WEEK0_START = "2026-12-11";
+  E.WEEK0_END = "2026-12-13";
   E.REV = "2026-11-11";
   E.REV2 = "2026-11-23";
   E.REV3 = "2026-12-03";
@@ -36,9 +44,9 @@
   E.TASK_SHIFT_DAYS = 7;
   E.BUFFER_START = "2026-11-26";
   E.BUFFER_END = "2026-12-02";
-  /* 七天技术故障缓冲吸收旧引擎对 11/27 的一日偏移，不另增第八个暂停日。
-     11/27 保留 claude灾难日专属标签，仍计在这七天之内。 */
-  E.PLAN_PAUSES = [
+  E.LEGACY_START = "2026-11-09";
+  E.PLAN_PAUSES = [];
+  E.LEGACY_PLAN_PAUSES = [
     { date: "2026-11-26", label: "技术故障缓冲期" },
     { date: "2026-11-27", label: "claude灾难日" },
     { date: "2026-11-28", label: "技术故障缓冲期" },
@@ -65,10 +73,12 @@
     {id:"cc",   ico:"🗝️", name:"今日主任务", kind:"v", coin:50, stat:"技术", meta:"验收 · 按下面「今天的任务」做，把证明发给 ChatGPT 做正式验收"}
   ];
   E.DAILY = [
-    {id:"fit",  ico:"💪", name:"晨练：波比 + 力量", kind:"c", coin:20, stat:"体力", meta:"打卡 · 100 个简易波比 + 一组自重力量（俯卧撑 15、深蹲 20、平板支撑 45 秒、弓步每条腿 10），两项都做完；酸痛日可用 ≥1 小时健步走代替力量；去健身房的日子可用健身房训练代替"},
-    E.DAILY_V2[1], E.DAILY_V2[2], E.DAILY_V2[3],
-    {id:"cc",   ico:"🗝️", name:"今日主任务", kind:"v", coin:50, stat:"技术", meta:"验收 · 每天从内容、产品、技术里安排一件，按下面「今天的任务」做，把证明发给 ChatGPT 做正式验收"},
-    {id:"str",  ico:"🧘", name:"睡前拉伸 20 分钟", kind:"c", coin:10, stat:"体力", meta:"打卡 · 睡前拉伸满 20 分钟"}
+    {id:"fit",  ico:"💪", name:"晨练：波比 + 力量", kind:"c", coin:38, stat:"体力", meta:"打卡 · 100 个简易波比 + 一组自重力量（俯卧撑 15、深蹲 20、平板支撑 45 秒、弓步每条腿 10），两项都做完；酸痛日可用 ≥1 小时健步走代替力量；去健身房的日子可用健身房训练代替"},
+    {id:"steps",ico:"👟", name:"12000 步", kind:"t", goal:12000, unit:"步", coin:38, stat:"体力", meta:"计数 · 以手机或手环为准，满 12000 才算"},
+    {id:"diet", ico:"🥗", name:"控制饮食", kind:"c", coin:38, stat:"体力", meta:"打卡 · 按自己的饮食计划执行并记下"},
+    {id:"eng",  ico:"🗣️", name:"ChatGPT 英语", kind:"c", coin:38, stat:"语言", meta:"打卡 · 固定流程：让 ChatGPT 扮演本周场景里的对方，英文对话 10 轮 → 让它列出你的 3 个错误 → 你把这 3 句改对后重说一遍；每周至少 5 天"},
+    {id:"cc",   ico:"🗝️", name:"今日主任务", kind:"v", coin:38, stat:"技术", meta:"验收 · 按下面「今天的任务」做，把证明发给 ChatGPT 做正式验收；周验收不另发重复奖励"},
+    {id:"str",  ico:"🧘", name:"睡前拉伸 20 分钟", kind:"c", coin:38, stat:"体力", meta:"打卡 · 睡前拉伸满 20 分钟"}
   ];
   E.FINANCE = {id:"finance", ico:"💹", name:"财务/财报分析学习", kind:"c", coin:0, stat:"智识", meta:"打卡 · 30–45 分钟，按已有财报课程学习（正式授课、计算、复述/问答）；同一天多课不重复计次；每周至少 5 个不同日期，满 5 天后其余日子不要求该项；第 3 周过渡期（12/3–12/6）满 4 天即可。本期只记录学习进度，暂不发放新增财务金币"};
   E.DAILY_V3 = E.DAILY.concat([E.FINANCE]);
@@ -87,16 +97,16 @@
     {id:"review",ico:"📝", name:"周复盘六行",       coin:30,  stat:"意志"}
   ];
   E.WEEKLY_NEW = [
-    {id:"content",ico:"🎬", name:"内容关",          coin:100, stat:"创作", who:"claude", verify:true},
-    {id:"quest", ico:"🗝️", name:"AI 编程关",  coin:100, stat:"技术", who:"claude", verify:true, boss:true},
-    {id:"git",   ico:"🐙", name:"GitHub 关",       coin:100, stat:"技术", who:"claude", verify:true, boss:true},
-    {id:"m_ai",  ico:"🤖", name:"AI 协作关",        coin:75,  stat:"智识", who:"claude", verify:true},
+    {id:"content",ico:"🎬", name:"内容关",          coin:0, stat:"创作", who:"claude", verify:true, opt:true},
+    {id:"quest", ico:"🗝️", name:"周技术验收",  coin:0,  stat:"技术", who:"claude", verify:true, boss:true},
+    {id:"git",   ico:"🐙", name:"市场/开源样本",       coin:0,  stat:"技术", who:"claude", verify:true},
+    {id:"m_ai",  ico:"🤖", name:"三 AI 复盘",        coin:0,  stat:"智识", who:"claude", verify:true},
     {id:"tool_gpt", ico:"🔎", name:"ChatGPT 情报探索", coin:0, stat:"智识", who:"claude", verify:true},
     {id:"tool_grok", ico:"🔎", name:"Grok 情报探索", coin:0, stat:"智识", who:"claude", verify:true},
     {id:"tool_gem", ico:"🔎", name:"Gemini 情报探索", coin:0, stat:"智识", who:"claude", verify:true},
-    {id:"prod",  ico:"📦", name:"产品关",          coin:100, stat:"智识", who:"claude", verify:true},
-    {id:"swim",  ico:"🏊", name:"游泳 ≥2500 米 + 健身房 ≥2 次", coin:40, stat:"体力"},
-    {id:"review",ico:"📝", name:"周复盘六行",       coin:30,  stat:"意志"}
+    {id:"prod",  ico:"📦", name:"产品关",          coin:0, stat:"智识", who:"claude", verify:true, opt:true},
+    {id:"swim",  ico:"🏊", name:"游泳 ≥2500 米 + 健身房 ≥2 次", coin:38, stat:"体力"},
+    {id:"review",ico:"📝", name:"周复盘六行",       coin:0,  stat:"意志"}
   ];
   E.WEEKLY = [...E.WEEKLY_OLD, ...E.WEEKLY_NEW.filter(t => !E.WEEKLY_OLD.some(o => o.id === t.id))];
   E.STATS = ["体力","语言","创作","技术","智识","意志"];
@@ -104,22 +114,22 @@
   E.TITLES = ["新手村民","见习冒险者","晨练学徒","剪辑新秀","双语旅人","AI 学者","工具匠人","频道开拓者","Skill 炼金师","一人公司船长","自律骑士","十二周传奇","冒险岛之王"];
   E.EXTRA_COIN = 60;
   E.LOOKS = [
-    {id:"l1",  name:"海岛启程",   desc:"轻盈休闲 · 海岛清晨", price:0, wk:1},
-    {id:"l2",  name:"书房初探",   desc:"温柔针织 · 暖色书房", price:500, wk:2, paidCap:300},
-    {id:"l3",  name:"表格魔法",   desc:"干练衬衫 · 悬浮图表", price:650, wk:3},
-    {id:"l4",  name:"汇报女王",   desc:"西装气场 · Boss 周", price:1400, wk:4},
-    {id:"l5",  name:"屋顶上线",   desc:"都市摇滚 · 屋顶夜景", price:1050, wk:5},
-    {id:"l6",  name:"符文法师",   desc:"神秘幻想 · 符文卡片", price:1250, wk:6},
-    {id:"l7",  name:"圣诞看板",   desc:"节庆丝绒 · 看板墙", price:1350, wk:7},
-    {id:"l8",  name:"跨年烟火",   desc:"晚宴盛装 · Boss 周", price:1950, wk:8},
-    {id:"l9",  name:"齿轮工坊",   desc:"机能工业 · 机器人", price:1500, wk:9},
-    {id:"l10", name:"群岛之桥",   desc:"复古飞行 · 海桥", price:1600, wk:10},
-    {id:"l11", name:"作品展台",   desc:"画廊都会 · 个人展台", price:1750, wk:11},
-    {id:"l12", name:"山顶日出",   desc:"冒险终章 · Boss 周", price:3200, wk:12},
+    {id:"l1",  name:"星舰观测舱",   desc:"银色机能 · 观景舷窗", price:0, wk:1},
+    {id:"l2",  name:"丝绒指令沙龙", desc:"深红丝绒 · 指令沙发", price:300, wk:2},
+    {id:"l3",  name:"霓虹连接舱",   desc:"霓虹紧身 · 发光线缆", price:350, wk:3},
+    {id:"l4",  name:"暗夜评审席",   desc:"黑色长袍 · 审判之椅", price:400, wk:4},
+    {id:"l5",  name:"蒸汽仓库",     desc:"皮质护目 · 黄铜机器", price:450, wk:5},
+    {id:"l6",  name:"岔路魅影",     desc:"紫色长裙 · 分叉回廊", price:500, wk:6},
+    {id:"l7",  name:"夜色集市",     desc:"薄纱金饰 · 灯笼夜市", price:550, wk:7},
+    {id:"l8",  name:"密室钥匙",     desc:"锁链黑裙 · 保险库门", price:600, wk:8},
+    {id:"l9",  name:"禁书阅览室",   desc:"白衫眼镜 · 高架书架", price:700, wk:9},
+    {id:"l10", name:"霓虹网页工坊", desc:"线路外套 · 全息键盘", price:750, wk:10},
+    {id:"l11", name:"数据流光",     desc:"银色长裙 · 机房光流", price:800, wk:11},
+    {id:"l12", name:"终章加冕",     desc:"蓝金礼服 · 王座加冕", price:1000, wk:12},
     {id:"l13", name:"晨练达人",   desc:"晨练累计 30 天自动解锁", auto:x=>x.fitDays>=30, cond:"晨练 "},
     {id:"l14", name:"英语旅人",   desc:"英语累计 30 天自动解锁", auto:x=>x.engDays>=30, cond:"英语 "},
     {id:"l15", name:"拓展探险家", desc:"完成 5 个拓展任务自动解锁", auto:x=>x.extrasDone>=5, cond:"拓展 "},
-    {id:"l16", name:"午夜特工",   desc:"隐藏款 · 集齐 8/8 图鉴解锁", hidden:true}
+    {id:"l16", name:"隐藏款（待图）",   desc:"隐藏款图片未到，不占位上架", hidden:true}
   ];
   E.LEGACY = {cap:120,phones:300,wizard:900,crown:2200,track:200,hoodie:450,cape:1200,staff:1100,robot:800,dragon:1600,stars:1000,
     shades:150,earrings:200,beret:400,fedora:900,trench:300,leather:500,suit:900,tech:1200,gown:1500,coffee:100,mic:250,camera:600,laptop:900,cat:350,dog:800,drone:1500,city:400,neon:700,sunset:1000,car:2000};
@@ -193,7 +203,14 @@
   E.isPlanPause = function isPlanPause(day){
     return E.PLAN_PAUSES.some(p => p.date === day);
   };
+  E.isWeek0 = function isWeek0(day){
+    return !!day && day >= E.WEEK0_START && day <= E.WEEK0_END;
+  };
+  E.isCycleDay = function isCycleDay(day){
+    return !!day && day >= E.CYCLE_START && day <= E.CYCLE_END;
+  };
   E.pauseLabel = function pauseLabel(day){
+    if (E.isWeek0(day)) return "Week 00 测试周";
     const p = E.PLAN_PAUSES.find(x => x.date === day);
     return p ? p.label : "";
   };
@@ -212,6 +229,7 @@
   /* pause 日也走 planDate，避免用日历日期把 11/30–12/2 误判进第 4 周。
      七天缓冲的 pauseOffset 会把这些日子映射回第 3 周的计划日。 */
   E.weekOf = function weekOf(s){
+    if (E.isWeek0(s)) return 0;
     if (s > E.planEnd()) return 13;
     if (s < E.START) return 0;
     return Math.floor(E.diffDays(E.START, E.planDate(s))/7)+1;
@@ -229,6 +247,7 @@
   };
   E.officialVerifiedDay = function officialVerifiedDay(day){
     if (!day || day <= "2026-11-25") return day;
+    if (day >= E.CYCLE_START) return day;
     if (day >= E.BUFFER_START && day <= E.BUFFER_END) return null;
     if (day === "2026-12-03") return "2026-11-26";
     if (day >= "2026-12-04") return E.addDays(day, -6);
@@ -239,13 +258,16 @@
   };
   E.canonicalVerifiedDay = function canonicalVerifiedDay(officialDay){
     if (!officialDay || officialDay <= "2026-11-25") return officialDay;
+    /* 新周期验收编号与日历日一致，不再做旧缓冲期 +6 映射。 */
+    if (officialDay >= E.CYCLE_START) return officialDay;
     if (officialDay === "2026-11-27") return officialDay;
     if (officialDay === "2026-11-26") return "2026-12-03";
     if (officialDay >= "2026-11-28") return E.addDays(officialDay, 6);
     return officialDay;
   };
   E.dayVerifyKey = function dayVerifyKey(day){
-    if (!day || E.isPlanPause(day)) return null;
+    if (!day || E.isPlanPause(day) || E.isWeek0(day)) return null;
+    if (day >= E.CYCLE_START) return "d_" + day;
     const official = E.officialVerifiedDay(day);
     return official ? "d_" + official : "d_" + day;
   };
@@ -259,6 +281,11 @@
   };
   E.dayTask = function dayTask(day, days){
     if (E.isPlanPause(day)) return null;
+    if (E.isWeek0(day)){
+      const w0 = (E._plan && E._plan.WEEK0) || [];
+      const hit = w0.find(x => x && x.date === day);
+      return hit ? { t: hit.t, s: hit.s, p: hit.p || "" } : null;
+    }
     const DAYS = days || (E._plan && E._plan.DAYS);
     if (!DAYS) return null;
     const w = E.weekOf(day);
@@ -394,6 +421,7 @@
       let m;
       if(m=key.match(/^d_(\d{4}-\d{2}-\d{2})$/)){
         if(m[1]==="2026-11-27") continue;
+        if(E.isWeek0(m[1])) continue;
         const canon = E.canonicalVerifiedDay(m[1]);
         if(!maps.VD[canon]) maps.VD[canon]=r;
       }
@@ -470,6 +498,7 @@
   };
 
   E.financeQuota = function financeQuota(day){
+    if (day >= E.CYCLE_START) return 5;
     return E.weekOf(day)===3 ? 4 : 5;
   };
   E.financeDaysInWeek = function financeDaysInWeek(day, exclude, log){
@@ -555,10 +584,11 @@
 
   E.required = function required(t, day, log){
     if(E.isPlanPause(day) && t.id==="cc") return false;
+    if(E.isWeek0(day)) return false;
     if(E.isTaskExcused(t, day, log)) return false;
     if(day>=E.REV && t.id==="eng" && !((log||{})[day]||{}).eng && E.engDaysInWeek(day, day, log)>=5) return false;
     if(t.id==="finance"){
-      if(day<E.REV3 || E.isPlanPause(day)) return false;
+      if(day<E.REV3 || E.isPlanPause(day) || E.isWeek0(day)) return false;
       if(!((log||{})[day]||{}).finance && E.financeDaysInWeek(day, day, log)>=E.financeQuota(day)) return false;
     }
     return true;
@@ -582,7 +612,7 @@
   };
 
   E.dayFull = function dayFull(day, log, maps){
-    if(E.isPlanPause(day)) return false;
+    if(E.isPlanPause(day) || E.isWeek0(day)) return false;
     if(E.isLeave(day, log)) return false;
     if(E.isRecoveryMarked(day, log)) return false;
     const e = (log||{})[day];
@@ -619,8 +649,18 @@
     return { refund, pro: next };
   };
 
+  E.ensureSpentBase = function ensureSpentBase(local){
+    const L = E.normalizeLocal(local);
+    const pro = Object.assign({}, L.pro || {});
+    if (!(typeof pro.spentBase === "number" && Number.isFinite(pro.spentBase))){
+      pro.spentBase = Number(pro.spent) || 0;
+      L.pro = pro;
+    }
+    return L;
+  };
+
   E.compute = function compute(opts){
-    const local = E.normalizeLocal(opts.local);
+    const local = E.ensureSpentBase(opts.local);
     const items = opts.verifiedItems || {};
     const plan = opts.plan || E._plan || {};
     const today = opts.today || E.todayStr();
@@ -632,35 +672,37 @@
     const add=(c,k)=>{ coins+=c; stats[k]+=c; };
     const log = S.log;
     for(const day of new Set([...Object.keys(log), ...Object.keys(maps.VD)])){
+      if(!E.isCycleDay(day) || E.isWeek0(day)) continue;
       const e = log[day];
       for(const t of E.rulesFor(day)) if(E.done(t,e,day,maps)) add(t.coin, t.stat);
-      if(day>=E.REV) for(const t of E.LEGACY_EXTRA) if(E.done(t,e,day,maps)) add(t.coin, t.stat);
-      if(E.dayFull(day, log, maps)) add(E.FULL_ATTEND_COIN, "意志");
     }
     const bossW=[];
     for(let wk=1; wk<=12; wk++){
       const B = WEEKS[wk-1] && WEEKS[wk-1].boss;
-      for(const t of E.weeklyFor(wk, PROD_W)) if(E.weeklyOK(t,wk,S,maps)) add(t.boss&&B?t.coin*2:t.coin, t.stat);
+      for(const t of E.weeklyFor(wk, PROD_W)) if(E.weeklyOK(t,wk,S,maps)) add(t.coin, t.stat);
       if(B && maps.V[wk] && maps.VG[wk]) bossW.push(wk);
-      for(const id of (S.extra[wk]||[])) if(maps.VE[id]) add(E.EXTRA_COIN, "技术");
     }
-    const days = Object.keys(log).filter(day=>E.dayFull(day, log, maps)).sort();
+    const days = Object.keys(log).filter(day=>E.isCycleDay(day) && E.dayFull(day, log, maps)).sort();
     let run=0, prev=null, maxRun=0;
     const bridged=(a,b)=>{ for(let x=E.addDays(a,1); x<b; x=E.addDays(x,1)) if(!E.isStreakBridge(x, log, maps)) return false; return true; };
-    for(const d of days){ run=(prev&&bridged(prev,d))?run+1:1; prev=d; maxRun=Math.max(maxRun,run); if(run%7===0) add(E.SEVEN_STREAK_COIN,"意志"); }
+    for(const d of days){ run=(prev&&bridged(prev,d))?run+1:1; prev=d; maxRun=Math.max(maxRun,run); }
     let streak=0, d=today;
     if(!E.dayFull(d, log, maps) && !E.isStreakBridge(d, log, maps)) d=E.addDays(d,-1);
-    while(E.dayFull(d, log, maps) || (E.isStreakBridge(d, log, maps) && d>E.START)){ if(E.dayFull(d, log, maps)) streak++; d=E.addDays(d,-1); }
+    while(d >= E.CYCLE_START && (E.dayFull(d, log, maps) || (E.isStreakBridge(d, log, maps) && d>E.START))){ if(E.dayFull(d, log, maps)) streak++; d=E.addDays(d,-1); }
     const xp=coins;
     let lv=0; while(lv+1<E.LEVELS.length && xp>=E.LEVELS[lv+1]) lv++;
     const pubs = Object.values(S.weekly).filter(e=>e&&e.pub).length + Object.keys(maps.VM).filter(w=>+w>=4 && maps.VM[w].content).length;
     const lastFull = E.dayFull(today, log, maps) || E.dayFull(E.addDays(today,-1), log, maps);
     const mood = streak>=7?"star":streak>=1?"smile":(Object.keys(log).length&&!lastFull?"sad":"calm");
     const cnt = id => Object.keys(log).filter(day=>{
+      if(!E.isCycleDay(day) || E.isWeek0(day)) return false;
       const t=E.rulesFor(day).find(r=>r.id===id);
       return t && E.done(t, log[day], day, maps);
     }).length;
-    const out = { xp, coins:coins-S.spent, earned:coins, spent:S.spent, stats, lv:lv+1, title:E.TITLES[lv], streak, maxRun, pubs, bossW, boss:bossW.length, mood, fitDays:cnt("fit"), engDays:cnt("eng"), financeDays:cnt("finance"), extrasDone:Object.keys(maps.VE).length };
+    const spentBase = (typeof local.pro.spentBase === "number" && Number.isFinite(local.pro.spentBase)) ? Number(local.pro.spentBase) : (Number(S.spent)||0);
+    const cycleSpent = Math.max(0, (Number(S.spent)||0) - spentBase);
+    const balance = Math.max(0, coins - cycleSpent);
+    const out = { xp, coins:balance, earned:coins, spent:cycleSpent, spentTotal:S.spent, spentBase, stats, lv:lv+1, title:E.TITLES[lv], streak, maxRun, pubs, bossW, boss:bossW.length, mood, fitDays:cnt("fit"), engDays:cnt("eng"), financeDays:cnt("finance"), extrasDone:0 };
     out.cards = E.CARDS.filter(k=>k.ok(out)).map(k=>k.id);
     out.autos = E.LOOKS.filter(i=>i.auto && i.auto(out)).map(i=>i.id);
     return out;

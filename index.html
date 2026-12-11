@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>冒险岛</title>
 <meta name="description" content="十二周冒险岛正式版：每日打卡、任务验收、金币和等级。旧版仍保留在另一地址。">
-<meta name="app-version" content="official-v4.4.1-20261203">
+<meta name="app-version" content="preview-v1.1-tech-20261211">
 <meta name="theme-color" content="#F3F7F3">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192-v2.png">
@@ -513,7 +513,7 @@ input,textarea,select{overflow-wrap:normal;word-break:normal;word-wrap:normal}
 
   <section class="panel" data-tab="me">
     <h2>数据与同步</h2>
-    <p class="note" style="margin:0 0 12px">这里是每日打卡的正式版。打卡、衣橱、已花金币只存在这台设备的浏览器里（独立键 maoxian-dao-preview-v1，为接上原正式站已有进度而保持这一键名，不使用预览专用键），导入时也不会上传到任何服务器，更不会去读或改旧站的本地存档。换手机或清理浏览器之前，先点「备份」。要把旧站进度同步过来，只能由你自己选择备份文件后导入。正式验收结果存在网上，点「刷新验收」就能拿到；如果网上的清单格式有问题但本机有上次有效记录，会继续用缓存并标明来源；若首次使用且没有任何有效缓存，会显示验收数据不可用，不会把空清单算成正式结果，也不会把不完整的金币、经验或等级显示成最终数值。断网时如果只读到 Service Worker 里的过期验收清单，不会把它当成网上最新记录，也不会用它覆盖本机更新的有效缓存。验收数据不可用时，暂时不能「导出给 Grok」，但「备份到文件」仍可用。导入前会先完整检查文件，并必须先成功保存撤销快照，失败则中止、原存档不动。导入后可以用「撤销这次导入」回到导入前的状态。</p>
+    <p class="note" style="margin:0 0 12px">这里是冒险岛 V1.1 技术任务预览（非正式打卡站）。打卡、衣橱、已花金币只存在这台设备的浏览器里（预览专用键 maoxian-dao-v44-preview-v1，与正式站 maoxian-dao-preview-* 隔离），导入时也不会上传到任何服务器，更不会去读或改旧站的本地存档。换手机或清理浏览器之前，先点「备份」。要把旧站进度同步过来，只能由你自己选择备份文件后导入。正式验收结果存在网上，点「刷新验收」就能拿到；如果网上的清单格式有问题但本机有上次有效记录，会继续用缓存并标明来源；若首次使用且没有任何有效缓存，会显示验收数据不可用，不会把空清单算成正式结果，也不会把不完整的金币、经验或等级显示成最终数值。断网时如果只读到 Service Worker 里的过期验收清单，不会把它当成网上最新记录，也不会用它覆盖本机更新的有效缓存。验收数据不可用时，暂时不能「导出给 Grok」，但「备份到文件」仍可用。导入前会先完整检查文件，并必须先成功保存撤销快照，失败则中止、原存档不动。导入后可以用「撤销这次导入」回到导入前的状态。</p>
     <div class="tools">
       <button class="tbtn" id="backupBtn">💾 备份到文件</button>
       <label class="tbtn" for="restoreFile">📂 导入备份</label>
@@ -527,7 +527,7 @@ input,textarea,select{overflow-wrap:normal;word-break:normal;word-wrap:normal}
 
   <section class="panel" data-tab="me">
     <h2>版本与 36 周路线 <small>正式版 V4.4.1</small></h2>
-    <p class="note">应用版本 <b>official-v4.4.1-20261203</b>，计划版本 <b>v4.4.1-2026-12-03</b>，离线缓存 <b>maoxian-dao-official-v4.4.1-20261203</b>。四者（徽章、应用、计划、缓存）含义一致。本机存档键仍为 <b>maoxian-dao-preview-*</b>，不使用预览专用键。全勤奖励 15 金币，七连奖励 60 金币。新增财务和三 AI 探索只记进度，暂不发金币。</p>
+    <p class="note">应用版本 <b>preview-v1.1-tech-20261211</b>，计划版本 <b>v1.1-tech-2026-12-11</b>，离线缓存 <b>maoxian-dao-v44-preview-v1.1-tech-20261211</b>。四者（徽章、应用、计划、缓存）含义一致。本机存档键为 <b>maoxian-dao-v44-preview-*</b>，与正式站隔离。新周期计入任务 38 金币；全勤 15 与七连 60 在新周期不另发；财务只记进度；周验收不重复发奖。</p>
     <div class="track36" id="track36"></div>
     <p class="note">W12 毕业看 K1–K5 是否全部 Lv4、综合评分是否 ≥75、有无未纠正的高风险错误，优先用同一个微项目取证；不要求本周上架或凑满 9 条视频。视频 4–6 条只是参考节奏。</p>
   </section>
@@ -704,7 +704,7 @@ function weeklyOK(t,w){const e=S.weekly[w]||{};if(t.who==="claude")return !!clau
 
 /* ---------- 数据 ----------
    打卡、衣橱、提交记录：只存在这台设备的浏览器里（localStorage）
-   正式站继续使用独立键 maoxian-dao-preview-*（与历史正式进度兼容），不得读取或改写预览站 maoxian-dao-v44-preview-*、上一版预览 maoxian-dao-v32-preview-*，也不得读写旧站 quest-island-*。
+   本预览使用 maoxian-dao-v44-preview-*，不得读取或改写正式站 maoxian-dao-preview-*、上一版预览 maoxian-dao-v32-preview-*，也不得读写旧站 quest-island-*。
    旧站或正式站数据只能由用户主动选择备份文件后导入。
    plan.json      计划，放在仓库里
    verified.json  验收清单，放在仓库里，验收通过后更新；只有任务编号和一句结论
@@ -1088,8 +1088,9 @@ function render(){
   const e=S.log[viewDate]||{};
   const old=viewDate<REV;
   const engN=engDaysInWeek(viewDate,null);
+  const week0Note=E.isWeek0(viewDate)?`<div class="pause-banner">Week 00 测试周（${esc(E.pauseLabel(viewDate))}）：可预览任务与打卡，不计正式周期积分。</div>`:"";
   const pauseNote=E.isPlanPause(viewDate)?`<div class="pause-banner">这一天标注为「${esc(E.pauseLabel(viewDate))}」，属于 11/26–12/2 技术故障缓冲期（中性）：不计入普通全勤，不发放 15 金币全勤奖励，不算任务失败，也不打断连续全勤。如果自愿完成日常习惯，仍按单项奖励计算，但不能获得全勤奖励。不会把故障日自动记成打卡完成。11/27 仍保留「claude灾难日」标签，已包含在这七天之内。主任务从 12/3 起按原始顺序恢复。</div>`:"";
-  document.getElementById("tasks").innerHTML=pauseNote+(old?`<div class="note" style="padding:8px 0">这一天在修订前，按旧规则的 7 项结算，仍可在补打卡期限内补记。</div>`:viewDate<REV2?`<div class="note" style="padding:8px 0">这一天在计划 v3.1 之前，按当时的 5 项结算。</div>`:viewDate<REV3?`<div class="note" style="padding:8px 0">这一天在财务学习生效（12/3）之前，按当时的 6 项结算。</div>`:"")+rulesFor(viewDate).filter(t=>!(t.id==="cc"&&E.isPlanPause(viewDate))).map(t=>{
+  document.getElementById("tasks").innerHTML=week0Note+pauseNote+(old?`<div class="note" style="padding:8px 0">这一天在修订前，按旧规则的 7 项结算，仍可在补打卡期限内补记。</div>`:viewDate<REV2?`<div class="note" style="padding:8px 0">这一天在计划 v3.1 之前，按当时的 5 项结算。</div>`:viewDate<REV3?`<div class="note" style="padding:8px 0">这一天在财务学习生效（12/3）之前，按当时的 6 项结算。</div>`:"")+rulesFor(viewDate).filter(t=>!(t.id==="cc"&&E.isPlanPause(viewDate))).map(t=>{
     const ok=done(t,e,viewDate);
     const dis=(locked||!canWrite)?"disabled":"";
     const sd=subOfDay(viewDate);
@@ -1237,7 +1238,7 @@ function celebrate(before,msg){
   else if(msg) toast(msg)}
 /* 先改本机数据，存好，再刷新画面 */
 function mutate(fn,msg){if(!planReady)return;const before=rewardsReady()?compute():{cards:[],autos:[],bossW:[],lv:1};fn();saveLocal();derive();celebrate(before,msg)}
-const syncPro=()=>{PRO={owned:S.owned.slice(),look:S.look,spent:S.spent,real:JSON.parse(JSON.stringify(S.real))}};
+const syncPro=()=>{PRO={owned:S.owned.slice(),look:S.look,spent:S.spent,spentBase:(PRO&&PRO.spentBase!=null)?PRO.spentBase:(typeof S.spentBase==="number"?S.spentBase:S.spent),real:JSON.parse(JSON.stringify(S.real))}};
 document.getElementById("ovclose").addEventListener("click",()=>{document.getElementById("ov").hidden=true});
 const curWeek=()=>Math.min(Math.max(weekOf(viewDate),1),12);
 const dayEntry=d=>LOG[d]||(LOG[d]={});
