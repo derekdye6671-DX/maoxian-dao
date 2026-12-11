@@ -5,7 +5,7 @@
   "use strict";
 
   const E = {};
-  E.APP_VERSION = "preview-v1.1-tech-20261211";
+  E.APP_VERSION = "preview-v1.1-tech-20261211-specials";
   E.PLAN_VERSION = "v1.1-tech-2026-12-11";
   E.STATE_VERSION = 2;
   /* 预览站必须使用与正式站不同的存档键。正式站为兼容历史进度仍使用 maoxian-dao-preview-*；
@@ -23,7 +23,7 @@
   E.FOREIGN_STORAGE_KEYS = E.OLD_SITE_KEYS.concat(E.OFFICIAL_SITE_KEYS, E.V32_PREVIEW_KEYS);
   E.FULL_ATTEND_COIN = 15;
   E.SEVEN_STREAK_COIN = 60;
-  E.TASK_COIN = 38;
+  E.TASK_COIN = 45;
   E.BACKUP_SCHEMA = "quest-island-backup/v1";
   E.CHECKINS_SCHEMA = "quest12-checkins/v1";
   E.VERIFIED_SCHEMA = "quest-island-verified/v1";
@@ -73,14 +73,14 @@
     {id:"cc",   ico:"🗝️", name:"今日主任务", kind:"v", coin:50, stat:"技术", meta:"验收 · 按下面「今天的任务」做，把证明发给 ChatGPT 做正式验收"}
   ];
   E.DAILY = [
-    {id:"fit",  ico:"💪", name:"晨练：波比 + 力量", kind:"c", coin:38, stat:"体力", meta:"打卡 · 100 个简易波比 + 一组自重力量（俯卧撑 15、深蹲 20、平板支撑 45 秒、弓步每条腿 10），两项都做完；酸痛日可用 ≥1 小时健步走代替力量；去健身房的日子可用健身房训练代替"},
-    {id:"steps",ico:"👟", name:"12000 步", kind:"t", goal:12000, unit:"步", coin:38, stat:"体力", meta:"计数 · 以手机或手环为准，满 12000 才算"},
-    {id:"diet", ico:"🥗", name:"控制饮食", kind:"c", coin:38, stat:"体力", meta:"打卡 · 按自己的饮食计划执行并记下"},
-    {id:"eng",  ico:"🗣️", name:"ChatGPT 英语", kind:"c", coin:38, stat:"语言", meta:"打卡 · 固定流程：让 ChatGPT 扮演本周场景里的对方，英文对话 10 轮 → 让它列出你的 3 个错误 → 你把这 3 句改对后重说一遍；每周至少 5 天"},
-    {id:"cc",   ico:"🗝️", name:"今日主任务", kind:"v", coin:38, stat:"技术", meta:"验收 · 按下面「今天的任务」做，把证明发给 ChatGPT 做正式验收；周验收不另发重复奖励"},
-    {id:"str",  ico:"🧘", name:"睡前拉伸 20 分钟", kind:"c", coin:38, stat:"体力", meta:"打卡 · 睡前拉伸满 20 分钟"}
+    {id:"fit",  ico:"💪", name:"晨练：波比 + 力量", kind:"c", coin:45, stat:"体力", meta:"打卡 · 100 个简易波比 + 一组自重力量（俯卧撑 15、深蹲 20、平板支撑 45 秒、弓步每条腿 10），两项都做完；酸痛日可用 ≥1 小时健步走代替力量；去健身房的日子可用健身房训练代替"},
+    {id:"steps",ico:"👟", name:"12000 步", kind:"t", goal:12000, unit:"步", coin:45, stat:"体力", meta:"计数 · 以手机或手环为准，满 12000 才算"},
+    {id:"diet", ico:"🥗", name:"控制饮食", kind:"c", coin:45, stat:"体力", meta:"打卡 · 按自己的饮食计划执行并记下"},
+    {id:"eng",  ico:"🗣️", name:"ChatGPT 英语", kind:"c", coin:45, stat:"语言", meta:"打卡 · 固定流程：让 ChatGPT 扮演本周场景里的对方，英文对话 10 轮 → 让它列出你的 3 个错误 → 你把这 3 句改对后重说一遍；每周至少 5 天"},
+    {id:"cc",   ico:"🗝️", name:"今日主任务", kind:"v", coin:45, stat:"技术", meta:"验收 · 按下面「今天的任务」做，把证明发给 ChatGPT 做正式验收；周验收不另发重复奖励"},
+    {id:"str",  ico:"🧘", name:"睡前拉伸 20 分钟", kind:"c", coin:45, stat:"体力", meta:"打卡 · 睡前拉伸满 20 分钟"}
   ];
-  E.FINANCE = {id:"finance", ico:"💹", name:"财务/财报分析学习", kind:"c", coin:0, stat:"智识", meta:"打卡 · 30–45 分钟，按已有财报课程学习（正式授课、计算、复述/问答）；同一天多课不重复计次；每周至少 5 个不同日期，满 5 天后其余日子不要求该项；第 3 周过渡期（12/3–12/6）满 4 天即可。本期只记录学习进度，暂不发放新增财务金币"};
+  E.FINANCE = {id:"finance", ico:"💹", name:"财务/财报分析学习", kind:"c", coin:45, stat:"智识", meta:"打卡 · 30–45 分钟，按已有财报课程学习（正式授课、计算、复述/问答）；同一天多课不重复计次；每周至少 5 个不同日期，满 5 天后其余日子不要求该项（超额完成仍记进度并发金币）；第 3 周过渡期（12/3–12/6）满 4 天即可。新周期计分日与其他计入任务同额发 45 金币；Week 00 测试周不计分"};
   E.DAILY_V3 = E.DAILY.concat([E.FINANCE]);
   E.LEGACY_EXTRA = [
     {id:"edit", kind:"t", goal:30, coin:20, stat:"创作"},
@@ -105,7 +105,7 @@
     {id:"tool_grok", ico:"🔎", name:"Grok 情报探索", coin:0, stat:"智识", who:"claude", verify:true},
     {id:"tool_gem", ico:"🔎", name:"Gemini 情报探索", coin:0, stat:"智识", who:"claude", verify:true},
     {id:"prod",  ico:"📦", name:"产品关",          coin:0, stat:"智识", who:"claude", verify:true, opt:true},
-    {id:"swim",  ico:"🏊", name:"游泳 ≥2500 米 + 健身房 ≥2 次", coin:38, stat:"体力"},
+    {id:"swim",  ico:"🏊", name:"游泳 ≥2500 米 + 健身房 ≥2 次", coin:45, stat:"体力"},
     {id:"review",ico:"📝", name:"周复盘六行",       coin:0,  stat:"意志"}
   ];
   E.WEEKLY = [...E.WEEKLY_OLD, ...E.WEEKLY_NEW.filter(t => !E.WEEKLY_OLD.some(o => o.id === t.id))];
@@ -129,7 +129,15 @@
     {id:"l13", name:"晨练达人",   desc:"晨练累计 30 天自动解锁", auto:x=>x.fitDays>=30, cond:"晨练 "},
     {id:"l14", name:"英语旅人",   desc:"英语累计 30 天自动解锁", auto:x=>x.engDays>=30, cond:"英语 "},
     {id:"l15", name:"拓展探险家", desc:"完成 5 个拓展任务自动解锁", auto:x=>x.extrasDone>=5, cond:"拓展 "},
-    {id:"l16", name:"隐藏款（待图）",   desc:"隐藏款图片未到，不占位上架", hidden:true}
+    {id:"l16", name:"隐藏款（待图）",   desc:"旧占位隐藏款；未拥有时不上架，已拥有保留", hidden:true},
+    {id:"l17", name:"圣诞特典", desc:"圣诞老人主题节日特典", price:1500, wk:2, special:"holiday"},
+    {id:"l18", name:"新年特典", desc:"元旦 Happy New Year 特典", price:1600, wk:3, special:"holiday"},
+    {id:"l19", name:"春节特典", desc:"春节饺子铺特典", price:2000, wk:8, special:"holiday"},
+    {id:"l20", name:"元宵特典", desc:"元宵灯笼夜景特典", price:1700, wk:10, special:"holiday"},
+    {id:"l21", name:"电梯战神", desc:"电梯隐藏款", price:1600, wk:4, special:"secret"},
+    {id:"l22", name:"蒙眼诱惑", desc:"蒙眼比耶隐藏款", price:1700, wk:6, special:"secret"},
+    {id:"l23", name:"泳池春光", desc:"泳池边隐藏款", price:1800, wk:8, special:"secret"},
+    {id:"l24", name:"出水芙蓉", desc:"浴缸出水隐藏款", price:2000, wk:12, special:"secret"}
   ];
   E.LEGACY = {cap:120,phones:300,wizard:900,crown:2200,track:200,hoodie:450,cape:1200,staff:1100,robot:800,dragon:1600,stars:1000,
     shades:150,earrings:200,beret:400,fedora:900,trench:300,leather:500,suit:900,tech:1200,gown:1500,coffee:100,mic:250,camera:600,laptop:900,cat:350,dog:800,drone:1500,city:400,neon:700,sunset:1000,car:2000};

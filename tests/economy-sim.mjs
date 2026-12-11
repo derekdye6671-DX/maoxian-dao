@@ -83,7 +83,7 @@ const out = {
   ranAt: "2026-12-03 上海时间",
   fullAttendCoin: 15,
   sevenStreakCoin: 60,
-  financeCoinEnabled: 0,
+  financeCoinEnabled: 45,
   toolCoinEnabled: 0,
   window: "合成第3周有效日（11/23–25 与 12/03–06）及第4–6周（12/07–12/27）",
   scenarios: {

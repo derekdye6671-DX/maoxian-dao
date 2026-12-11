@@ -57,9 +57,11 @@ ok('has steps', rules.some(t=>t.id==='steps' && t.goal===12000));
 ok('has diet', rules.some(t=>t.id==='diet'));
 ok('has eng', rules.some(t=>t.id==='eng' && t.name.includes('英语')));
 ok('has str', rules.some(t=>t.id==='str' && t.name.includes('拉伸')));
-ok('has finance', rules.some(t=>t.id==='finance' && t.coin===0));
-ok('tech coin 38', rules.find(t=>t.id==='cc').coin===38);
-ok('fit coin 38', rules.find(t=>t.id==='fit').coin===38);
+ok('has finance', rules.some(t=>t.id==='finance' && t.coin===45));
+ok('tech coin 45', rules.find(t=>t.id==='cc').coin===45);
+ok('fit coin 45', rules.find(t=>t.id==='fit').coin===45);
+ok('TASK_COIN 45', E.TASK_COIN===45);
+ok('swim coin 45', E.WEEKLY_NEW.find(t=>t.id==='swim').coin===45);
 
 console.log('D. scoring: week0 no points; history kept; spentBase');
 const local = E.emptyLocal();
@@ -72,7 +74,7 @@ const c = E.compute({local, verifiedItems: {
   'd_2026-12-14':{status:'pass', reply:'ok'},
   'd_2026-12-11':{status:'pass', reply:'ok'}
 }, plan, today:'2026-12-14'});
-eq('earned only cycle day tasks', c.earned, 38*6); // fit steps diet eng cc str; finance 0
+eq('earned cycle day tasks+finance', c.earned, 45*7); // fit steps diet eng cc str finance
 ok('balance not negative from old spend', c.coins === c.earned);
 eq('spentBase snap', c.spentBase, 9999);
 eq('cycleSpent 0', c.spent, 0);
@@ -80,7 +82,7 @@ ok('owned kept in local', local.pro.owned.includes('l2'));
 ok('history log kept', !!local.log['2026-12-11']);
 
 const c2 = E.compute({local: Object.assign(E.emptyLocal(), {log: local.log, pro:{owned:['l2'],look:'l2',spent:9999,spentBase:9999}}), verifiedItems:{'d_2026-12-14':{status:'pass',reply:'ok'}}, plan, today:'2026-12-14'});
-ok('no full attend coin', c2.earned === 38*6);
+ok('no full attend coin', c2.earned === 45*7);
 
 console.log('E. english scenes still present on weeks');
 ok('W01 english scene', !!(plan.WEEKS[0].e && plan.WEEKS[0].e.length>5));
@@ -94,7 +96,71 @@ eq('l1 price', E.LOOKS[0].price, 300);
 eq('l2 price', E.LOOKS[1].price, 350);
 eq('l11 price', E.LOOKS[10].price, 850);
 
+
+console.log('H. specials catalog & economy');
+const byId = Object.fromEntries(E.LOOKS.map(i=>[i.id,i]));
+eq('l17 name', byId.l17.name, '圣诞特典');
+eq('l18 name', byId.l18.name, '新年特典');
+eq('l19 name', byId.l19.name, '春节特典');
+eq('l20 name', byId.l20.name, '元宵特典');
+eq('l21 name', byId.l21.name, '电梯战神');
+eq('l22 name', byId.l22.name, '蒙眼诱惑');
+eq('l23 name', byId.l23.name, '泳池春光');
+eq('l24 name', byId.l24.name, '出水芙蓉');
+eq('l17 price', byId.l17.price, 1500);
+eq('l18 price', byId.l18.price, 1600);
+eq('l19 price', byId.l19.price, 2000);
+eq('l20 price', byId.l20.price, 1700);
+eq('l21 price', byId.l21.price, 1600);
+eq('l22 price', byId.l22.price, 1700);
+eq('l23 price', byId.l23.price, 1800);
+eq('l24 price', byId.l24.price, 2000);
+eq('l17 wk', byId.l17.wk, 2);
+eq('l18 wk', byId.l18.wk, 3);
+eq('l21 wk', byId.l21.wk, 4);
+eq('l22 wk', byId.l22.wk, 6);
+eq('l19 wk', byId.l19.wk, 8);
+eq('l23 wk', byId.l23.wk, 8);
+eq('l20 wk', byId.l20.wk, 10);
+eq('l24 wk', byId.l24.wk, 12);
+ok('specials purchasable (no hidden lock)', [byId.l17,byId.l18,byId.l19,byId.l20,byId.l21,byId.l22,byId.l23,byId.l24].every(i=>i.price>0 && !i.hidden));
+ok('l16 placeholder still hidden for legacy', byId.l16 && byId.l16.hidden===true && byId.l16.price==null);
+const weeklySum = [300,350,400,450,500,550,600,700,750,800,850,1000].reduce((a,b)=>a+b,0);
+const holidaySum = 1500+1600+2000+1700;
+const secretSum = 1600+1700+1800+2000;
+eq('weekly sum', weeklySum, 7250);
+eq('holiday sum', holidaySum, 6800);
+eq('secret sum', secretSum, 7100);
+eq('purchasable total', weeklySum+holidaySum+secretSum, 21150);
+eq('counted tasks', 516+84, 600);
+eq('all rewards', 600*45, 27000);
+eq('eighty percent', Math.round(27000*0.8), 21600);
+ok('80% slightly above purchasable', 21600 > 21150);
+ok('44 would be below', Math.round(600*44*0.8) < 21150);
+
+console.log('I. finance awards on cycle day; week0 finance no award');
+const finLocal = E.emptyLocal();
+finLocal.log['2026-12-11']={finance:true,fit:true,steps:12000,diet:true,eng:true,str:true};
+finLocal.log['2026-12-14']={finance:true,fit:true,steps:12000,diet:true,eng:true,str:true};
+const finC = E.compute({local: finLocal, verifiedItems:{'d_2026-12-14':{status:'pass',reply:'ok'},'d_2026-12-11':{status:'pass',reply:'ok'}}, plan, today:'2026-12-14'});
+eq('financeDays counted only cycle', finC.financeDays, 1);
+eq('智识 includes finance 45', finC.stats['智识'], 45);
+eq('earned with finance', finC.earned, 45*7);
+
+// beyond weekly quota still awards
+const over = E.emptyLocal();
+for (let i=0;i<7;i++){
+  const d = E.addDays('2026-12-14', i);
+  over.log[d] = {finance:true, fit:true, steps:12000, diet:true, eng:true, str:true};
+}
+const overItems = {};
+for (let i=0;i<7;i++) overItems['d_'+E.addDays('2026-12-14', i)] = {status:'pass', reply:'ok'};
+const overC = E.compute({local:over, verifiedItems:overItems, plan, today:'2026-12-20'});
+eq('finance 7 days all award', overC.financeDays, 7);
+eq('智识 7*45', overC.stats['智识'], 45*7);
+
 console.log('G. verify keys');
+
 eq('week0 key null', E.dayVerifyKey('2026-12-12'), null);
 eq('cycle key', E.dayVerifyKey('2026-12-14'), 'd_2026-12-14');
 

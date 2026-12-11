@@ -827,7 +827,7 @@ console.log("18. 财务学习仅 12/3 起生效，过渡周满 4 天即可，旧
   ok("12/3 规则含 finance", Engine.rulesFor("2026-12-03").some(t => t.id==="finance"));
   const t = Engine.rulesFor("2026-12-03").find(x => x.id==="finance");
   eq("finance 名称", t.name, "财务/财报分析学习");
-  eq("finance 金币暂为 0", t.coin, 0);
+  eq("finance 金币为 45", t.coin, 45);
   eq("finance 属性", t.stat, "智识");
   eq("第 3 周配额是 4", Engine.financeQuota("2026-12-03"), 4);
   eq("第 4 周配额是 5", Engine.financeQuota("2026-12-07"), 5);
@@ -860,8 +860,8 @@ console.log("18. 财务学习仅 12/3 起生效，过渡周满 4 天即可，旧
   const once = Engine.compute({ local, verifiedItems: p1Key, plan, today:"2026-12-03" });
   const twiceLog = Engine.normalizeLocal({ log: { "2026-12-03": { finance:true, fit:true, steps:12000, diet:true, eng:true, str:true } } });
   const twice = Engine.compute({ local: twiceLog, verifiedItems: p1Key, plan, today:"2026-12-03" });
-  eq("同一日 finance 不发放新增金币", once.stats["智识"], twice.stats["智识"]);
-  eq("12/3 全勤为习惯加主任务加 15，财务 0 金币", once.earned, 20+15+10+20+10+0+50+15);
+  eq("同一日 finance 幂等（周期外智识仍为 0）", once.stats["智识"], twice.stats["智识"]);
+  eq("12/3 早于新周期，compute 不计分（财务字段虽为 45）", once.earned, 0);
 
   const oldBackup = fx("backup-v1-ok.json");
   ok("历史备份无 finance 字段", oldBackup.log && oldBackup.log["2026-11-09"] && oldBackup.log["2026-11-09"].finance == null);
@@ -1119,7 +1119,7 @@ console.log("22. T01–T16 与 B1 四字段映射、恢复保护、隐私和历�
   ok("T04 11/27 主任务 pass 不进入发奖对照", !pausePass.VD["2026-12-04"] && !pausePass.VD["2026-11-27"]);
 
   // T05 / T06 already covered above; reinforce zero coins and import
-  ok("T05 财务币值 0", Engine.FINANCE.coin === 0);
+  ok("T05 财务币值 45", Engine.FINANCE.coin === 45);
   ok("T06 探索币值 0", Engine.WEEKLY_NEW.filter(t => Engine.isToolQuest(t.id)).every(t => t.coin===0));
 
   // T07 奖励常量与幂等
@@ -1273,7 +1273,7 @@ console.log("23. C3 金币经济模拟（合成数据，不是真实验收）");
     notRealAcceptance: true,
     fullAttendCoin: 15,
     sevenStreakCoin: 60,
-    financeCoin: 0,
+    financeCoin: 45,
     toolCoin: 0,
     scenarios: {
       A_w3_effective_days: { earned:rA.earned, streak:rA.streak, maxRun:rA.maxRun },
