@@ -230,6 +230,34 @@
   E.isCycleLocalWeekly = function isCycleLocalWeekly(entry){
     return !!(entry && typeof entry.at === "number" && entry.at >= E.preWeek0CutoffMs());
   };
+  /* 新周期本地周自检单独放在 wk[w].cur，避免给整周对象盖 at 时把旧周期的 swim/review/pub 重新算进新周期。
+     没有 cur 时，仍承认上一版预览写下的顶层标记：顶层 at 不早于 Week00。 */
+  E.cycleLocalWeeklyFlags = function cycleLocalWeeklyFlags(entry){
+    if(!entry || typeof entry !== "object") return null;
+    if(entry.cur && typeof entry.cur === "object"){
+      if(typeof entry.cur.at === "number" && entry.cur.at < E.preWeek0CutoffMs()) return null;
+      return { pub:!!entry.cur.pub, review:!!entry.cur.review, swim:!!entry.cur.swim };
+    }
+    if(!E.isCycleLocalWeekly(entry)) return null;
+    return { pub:!!entry.pub, review:!!entry.review, swim:!!entry.swim };
+  };
+  E.toggleCycleWeekly = function toggleCycleWeekly(wk, w, id, now){
+    const e = wk[w] || (wk[w] = {});
+    let cur = e.cur;
+    if(!cur || typeof cur !== "object"){
+      cur = {};
+      if(!e.cur && E.isCycleLocalWeekly(e)){
+        if(e.pub) cur.pub = true;
+        if(e.review) cur.review = true;
+        if(e.swim) cur.swim = true;
+      }
+      e.cur = cur;
+    }
+    if(cur[id]) delete cur[id];
+    else cur[id] = true;
+    cur.at = typeof now === "number" ? now : Date.now();
+    return !!cur[id];
+  };
   E.pauseLabel = function pauseLabel(day){
     if (E.isWeek0(day)) return "Week 00 测试周";
     const p = E.PLAN_PAUSES.find(x => x.date === day);
@@ -482,9 +510,10 @@
     };
     for(const [w,e] of Object.entries(L.wk)){
       if(e && e.no) S.extraNo[w] = true;
-      /* 旧存档 wk 周号与新周期碰撞；无 at 或 at 早于 Week00 的只保留历史，不计入完成/金币。 */
-      if(!E.isCycleLocalWeekly(e)) continue;
-      S.weekly[w] = { pub:!!e.pub, review:!!e.review, swim:!!e.swim };
+      /* 旧存档 wk 周号与新周期碰撞；旧标记留在原处，只读取新周期 cur，或无 cur 时的新周期顶层 at。 */
+      const flags = E.cycleLocalWeeklyFlags(e);
+      if(!flags) continue;
+      S.weekly[w] = flags;
     }
     for(const [id,x] of Object.entries(L.ex).sort((a,b)=>(a[1]&&a[1].at||0)-(b[1]&&b[1].at||0))){
       if(!x) continue;

@@ -222,5 +222,48 @@ eq('swim still 45', E.WEEKLY_NEW.find(t=>t.id==='swim').coin, 45);
 eq('finance still 45', E.FINANCE.coin, 45);
 eq('TASK_COIN 45', E.TASK_COIN, 45);
 
-console.log('RESULT', {passed, failed});
+console.log('L. separate cur weekly flags');
+const later = E.emptyLocal();
+later.wk = { '1': { swim:true, review:true, pub:true } };
+E.toggleCycleWeekly(later.wk, 1, 'review', week0At + 2000);
+ok('later review keeps old swim flag', later.wk['1'].swim===true);
+ok('later review keeps old review flag', later.wk['1'].review===true);
+ok('later review keeps old pub flag', later.wk['1'].pub===true);
+const laterPlay = E.derivePlayState(later);
+ok('later review is new-cycle review', !!(laterPlay.weekly['1'] && laterPlay.weekly['1'].review));
+ok('later review does not revive old swim', !(laterPlay.weekly['1'] && laterPlay.weekly['1'].swim));
+ok('later review does not revive old pub', !(laterPlay.weekly['1'] && laterPlay.weekly['1'].pub));
+const laterC = E.compute({ local:later, verifiedItems:{}, plan, today:'2026-12-14' });
+eq('later review does not award old swim', laterC.earned, 0);
+
+const clickOld = E.emptyLocal();
+clickOld.wk = { '1': { swim:true, review:true, pub:true } };
+const marked = E.toggleCycleWeekly(clickOld.wk, 1, 'swim', week0At + 3000);
+ok('first click marks new-cycle swim', marked===true);
+ok('first click does not delete old swim', clickOld.wk['1'].swim===true);
+ok('first click does not delete old review', clickOld.wk['1'].review===true);
+const clickPlay = E.derivePlayState(clickOld);
+ok('new-cycle swim complete after click', !!(clickPlay.weekly['1'] && clickPlay.weekly['1'].swim));
+const clickC = E.compute({ local:clickOld, verifiedItems:{}, plan, today:'2026-12-14' });
+eq('new-cycle swim click awards 45', clickC.earned, 45);
+
+const legacyTop = E.emptyLocal();
+legacyTop.wk = { '1': { swim:true, review:true, at: week0At } };
+const legacyPlay = E.derivePlayState(legacyTop);
+ok('legacy top-level new-cycle swim still counts', !!(legacyPlay.weekly['1'] && legacyPlay.weekly['1'].swim));
+E.toggleCycleWeekly(legacyTop.wk, 1, 'review', week0At + 4000);
+ok('toggle copies prior top-level swim into cur', !!(legacyTop.wk['1'].cur && legacyTop.wk['1'].cur.swim));
+ok('toggle off copies then clears review', !(legacyTop.wk['1'].cur && legacyTop.wk['1'].cur.review));
+const legacyAfter = E.derivePlayState(legacyTop);
+ok('prior top-level swim survives later cur toggle', !!(legacyAfter.weekly['1'] && legacyAfter.weekly['1'].swim));
+
+const htmlNow = readFileSync(join(root,'index.html'),'utf8');
+const swNow = readFileSync(join(root,'sw.js'),'utf8');
+const cacheName = (swNow.match(/const CACHE = "([^"]+)"/)||[])[1];
+ok('displayed cache matches sw', !!cacheName && htmlNow.includes('离线缓存 <b>'+cacheName+'</b>'));
+ok('A1 focus does not assign Agent', !String(plan.TRACK_36[0].focus).includes('Agent'));
+ok('click uses toggleCycleWeekly', htmlNow.includes('E.toggleCycleWeekly(WK,w,id)'));
+ok('click no longer deletes top-level weekly flag', !htmlNow.includes('if(e[id])delete e[id];else{e[id]=true;e.at=Date.now()}'));
+
+console.log('RESULT' , {passed, failed});
 if (failed) { console.log(failures.join('\n')); process.exit(1); }
