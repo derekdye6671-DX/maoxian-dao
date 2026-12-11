@@ -129,7 +129,7 @@
     {id:"l13", name:"晨练达人",   desc:"晨练累计 30 天自动解锁", auto:x=>x.fitDays>=30, cond:"晨练 "},
     {id:"l14", name:"英语旅人",   desc:"英语累计 30 天自动解锁", auto:x=>x.engDays>=30, cond:"英语 "},
     {id:"l15", name:"拓展探险家", desc:"完成 5 个拓展任务自动解锁", auto:x=>x.extrasDone>=5, cond:"拓展 "},
-    {id:"l16", name:"隐藏款（待图）",   desc:"旧占位隐藏款；未拥有时不上架，已拥有保留", hidden:true},
+    {id:"l16", name:"午夜特工",   desc:"集齐图鉴 8/8 解锁的特典", hidden:true},
     {id:"l17", name:"圣诞特典", desc:"圣诞老人主题节日特典", price:1500, wk:2, special:"holiday"},
     {id:"l18", name:"新年特典", desc:"元旦 Happy New Year 特典", price:1600, wk:3, special:"holiday"},
     {id:"l19", name:"春节特典", desc:"春节饺子铺特典", price:2000, wk:8, special:"holiday"},
