@@ -198,15 +198,15 @@ console.log("6. 验收状态区分 pending / fail / pass");
 console.log("7. plan.json 仍是 12 周，来自 36 周总计划但不扩展玩法");
 {
   ok("计划是 12 周", plan.WEEKS && plan.WEEKS.length===12);
-  ok("注明来源包含 V4.4 正式学习计划", String(plan.fromPlan).includes("V4.4"));
-  ok("第 2 周学习任务仍是 Claude Code 上手", plan.WEEKS[1].t === "Claude Code 上手");
+  ok("注明来源包含 V1.1 技术任务清单", String(plan.fromPlan).includes("V1.1"));
+  ok("第 2 周学习任务为 A1 提示词", String(plan.WEEKS[1].t).includes("A1"));
 }
 
 console.log("8. 11/26 起任务后移 7 天，缓冲期吸收旧的一日偏移，12/4 不是暂停日");
 {
   Engine.setPlan(plan);
-  eq("计划版本是 v4.4.1-2026-12-03", plan.version, "v4.4.1-2026-12-03");
-  ok("注明来源包含 V4.4 正式学习计划", String(plan.fromPlan).includes("V4.4"));
+  ok("计划版本是 v1.1-tech", String(plan.version).startsWith("v1.1-tech-"));
+  ok("注明来源包含 V1.1 技术任务清单", String(plan.fromPlan).includes("V1.1"));
   const buffer = ["2026-11-26","2026-11-27","2026-11-28","2026-11-29","2026-11-30","2026-12-01","2026-12-02"];
   ok("缓冲期正好 7 天", buffer.every(d => Engine.isPlanPause(d)) && Engine.PLAN_PAUSES.length === 7);
   eq("11/27 仍是 claude灾难日", Engine.pauseLabel("2026-11-27"), "claude灾难日");
@@ -246,8 +246,8 @@ console.log("8. 11/26 起任务后移 7 天，缓冲期吸收旧的一日偏移�
   eq("12/06 第 3 周复盘日", Engine.weekOf("2026-12-06"), 3);
   eq("12/07 进入第 4 周", Engine.weekOf("2026-12-07"), 4);
   eq("12/13 仍是第 4 周最后一天", Engine.weekOf("2026-12-13"), 4);
-  eq("结束日是 2027-02-07", Engine.planEnd(), "2027-02-07");
-  eq("终章最后一天是 2027-02-07", Engine.weekOf("2027-02-07"), 12);
+  eq("结束日是 2027-03-07", Engine.planEnd(), "2027-03-07");
+  eq("终章最后一天是 2027-03-07", Engine.weekOf("2027-03-07"), 12);
   eq("结束后的下一天不再算第 12 周", Engine.weekOf("2027-02-08"), 13);
   ok("暂停日不要求今日主任务", Engine.required({id:"cc", kind:"v"}, "2026-11-27", {}) === false);
   ok("12/3 普通日仍要求今日主任务", Engine.required({id:"cc", kind:"v"}, "2026-12-03", {}) === true);
@@ -274,7 +274,7 @@ console.log("8. 11/26 起任务后移 7 天，缓冲期吸收旧的一日偏移�
 
 console.log("9. 正式站沿用历史存档键，不自动读写预览站或旧站的键");
 {
-  ok("正式版本标记", Engine.APP_VERSION === "official-v4.4.1-20261203");
+  ok("预览版本标记", Engine.APP_VERSION.startsWith("preview-v1.1-tech-"));
   eq("进度键仍是正式历史键", Engine.STORAGE_KEY, "maoxian-dao-preview-v1");
   eq("导航键仍是正式历史键", Engine.TAB_KEY, "maoxian-dao-preview-tab");
   eq("撤销快照键仍是正式历史键", Engine.SNAPSHOT_KEY, "maoxian-dao-preview-rollback-v1");
@@ -1094,8 +1094,8 @@ console.log("22. T01–T16 与 B1 四字段映射、恢复保护、隐私和历�
   eq("T03 12/01、12/02 不误入第 4 周", [Engine.weekOf("2026-12-01"), Engine.weekOf("2026-12-02")].join(), "3,3");
   eq("T03 12/06 第 3 周结束", Engine.weekOf("2026-12-06"), 3);
   eq("T03 12/07 第 4 周开始", Engine.weekOf("2026-12-07"), 4);
-  eq("T03 W12 结束 2027-02-07", Engine.planEnd(), "2027-02-07");
-  eq("T03 W12 当天仍第 12 周", Engine.weekOf("2027-02-07"), 12);
+  eq("T03 W12 结束 2027-03-07", Engine.planEnd(), "2027-03-07");
+  eq("T03 W12 当天仍第 12 周", Engine.weekOf("2027-03-07"), 12);
   ok("T03 plan 含 36 周路线", Array.isArray(plan.TRACK_36) && plan.TRACK_36.length>=4);
 
   // T04 任务身份 / 验收：不重复发放，P1 不得写成 d_2026-12-03
@@ -1155,11 +1155,11 @@ console.log("22. T01–T16 与 B1 四字段映射、恢复保护、隐私和历�
   ok("T08 损坏导入失败且原进度仍在", bad.ok===false && !!Engine.readLocalFromStorage(storage).state.log["2026-11-09"]);
 
   // T09 BOSS 替换只影响未来未完成任务
-  ok("T09 W4 标题改为提示词/视频", String(plan.WEEKS[3].t).includes("提示词") && String(plan.WEEKS[3].t).includes("视频"));
+  ok("T09 W4 标题为 A1 考核", String(plan.WEEKS[3].t).includes("A1"));
   ok("T09 W4 不再以一键 PPT 为 Boss", !String(plan.WEEKS[3].t).includes("PPT") && !String(plan.CC[3].t).includes("一键生成 PPT"));
-  ok("T09 W12 改为 K1–K5 毕业", String(plan.WEEKS[11].t).includes("K1") && String(plan.PROD[11].t).includes("K1"));
+  ok("T09 W12 为 A3 综合审计", String(plan.WEEKS[11].t).includes("A3") && String(plan.CC[11].t).includes("A3"));
   ok("T09 W12 不再要求上架", !String(plan.WEEKS[11].del).includes("小红书上架"));
-  ok("T09 11/25 历史任务未改", String(Engine.dayTask("2026-11-25", plan.DAYS).t).includes("口播稿"));
+  ok("T09 旧日 11/25 不在新 DAYS 表（历史保留在存档而非新计划日表）", Engine.dayTask("2026-11-25", plan.DAYS)==null);
   eq("T09 休息不产生虚假主任务 pass", Engine.done({id:"cc", kind:"v", coin:50}, {rest_excused:true}, "2026-12-08", Engine.deriveVerifiedMaps({})), false);
 
   // T11 文案 / 回滚点在报告中核对；此处确认协调者字段仍兼容
@@ -1220,9 +1220,9 @@ console.log("22. T01–T16 与 B1 四字段映射、恢复保护、隐私和历�
   ok("T15 完整备份仍含数值（仅用户主动保存）", Engine.hasFitValues(fitBackup) === true);
 
   // 版本标识
-  eq("版本标识 APP", Engine.APP_VERSION, "official-v4.4.1-20261203");
-  eq("版本标识 PLAN 常量", Engine.PLAN_VERSION, "v4.4.1-2026-12-03");
-  eq("版本标识 plan.json", plan.version, "v4.4.1-2026-12-03");
+  ok("版本标识 APP 为预览 V1.1", Engine.APP_VERSION.startsWith("preview-v1.1-tech-"));
+  ok("版本标识 PLAN 常量", String(Engine.PLAN_VERSION).startsWith("v1.1-tech-"));
+  ok("版本标识 plan.json", String(plan.version).startsWith("v1.1-tech-"));
 }
 
 console.log("23. C3 金币经济模拟（合成数据，不是真实验收）");
@@ -1335,14 +1335,14 @@ console.log("23. T17–T20：未来任务去 Claude 依赖、课程对齐、历�
   ok("T17 未来任务没有对 Claude 或 Claude Code 的强制依赖", forceLeft.length === 0, forceLeft.slice(0, 6).join(" | "));
 
   const titles = {
-    5: "K2",
-    6: "K3",
-    7: "文件基础",
-    8: "需求表达",
-    9: "K5",
-    10: "K4",
-    11: "PRD",
-    12: "K1"
+    5: "A2",
+    6: "A2",
+    7: "A2",
+    8: "A2",
+    9: "A3",
+    10: "A3",
+    11: "A3",
+    12: "A3"
   };
   Object.entries(titles).forEach(([w, hint]) => {
     ok("T18 第 " + w + " 周标题对齐「" + hint + "」", String(plan.WEEKS[w - 1].t).includes(hint), plan.WEEKS[w - 1].t);
@@ -1350,30 +1350,29 @@ console.log("23. T17–T20：未来任务去 Claude 依赖、课程对齐、历�
   ok("T18 第 4、8、12 周仍是 Boss 周", plan.WEEKS[3].boss === true && plan.WEEKS[7].boss === true && plan.WEEKS[11].boss === true);
   ok("T18 第 5 周不再做前置页面产品关", !String(plan.CC[4].t).includes("前置页面") && !String(plan.WEEKS[4].t).includes("产品化"));
   ok("T18 第 6 周不再要求安装 .claude/skills 或 /口播稿", !JSON.stringify(plan.CC[5]).includes(".claude/skills") && !JSON.stringify(plan.CC[5]).includes("/口播稿"));
-  ok("T18 第 8 周不再以自编 Skill 为 Boss", !String(plan.CC[7].t).includes("写出自己的 Skill") && String(plan.CC[7].t).includes("微改动"));
-  ok("T18 第 12 周以 K1–K5 毕业而非终章 6 条或 Release", String(plan.CC[11].t).includes("K1") && !String(plan.GIT[11].t).includes("v1.0 标签"));
+  ok("T18 第 8 周为 A2 考核而非自编 Skill", !String(plan.CC[7].t).includes("写出自己的 Skill") && String(plan.CC[7].t).includes("A2"));
+  ok("T18 第 12 周以 A3 毕业而非 Release 标签", String(plan.CC[11].t).includes("A3") && !String(plan.GIT[11].t).includes("v1.0 标签"));
   const deferredP = ["P2", "P3", "P4", "P5", "P6"].every(id => {
     const p = plan.PRODUCT.find(x => x.id === id);
     return p && p.week == null && Array.isArray(p.keys) && p.keys.length === 0 && p.deferred;
   });
   ok("T18 P2–P6 均已延期且不再绑周关", deferredP);
-  ok("T18 P1 仍保留", plan.PRODUCT.some(x => x.id === "P1" && x.ref === "E33"));
+  ok("T18 P1 已延期不再强制", plan.PRODUCT.some(x => x.id === "P1" && x.week == null && x.deferred));
   const futureCC = plan.CC.slice(3).map(x => JSON.stringify(x)).join("\n");
   ok("T18 前 12 周未来关卡不强制真实 API、云函数、复杂 MCP 或商业上架",
     !/注册模型 API 账号/.test(futureCC) && !/在云函数平台网页上建一个函数/.test(futureCC) && !/小红书上架/.test(futureCC) && !/安装 MCP 服务器/.test(futureCC));
-  ok("T18 第 5–12 周内容关为可选、第 4 周为硬性",
-    Engine.weeklyFor(4, plan.PROD).find(t => t.id === "content") && !Engine.weeklyFor(4, plan.PROD).find(t => t.id === "content").opt
-    && [3,5,6,7,8,9,10,11,12].every(w => Engine.weeklyFor(w, plan.PROD).find(t => t.id === "content")?.opt === true));
+  ok("T18 内容关在新周期均为可选",
+    [3,4,5,6,7,8,9,10,11,12].every(w => Engine.weeklyFor(w, plan.PROD).find(t => t.id === "content")?.opt === true));
 
   ok("T19 verified.json 条目数仍为 32", Object.keys(verified.items).length === 32);
   ok("T19 仍有 11/25 真实验收", verified.items["d_2026-11-25"] && verified.items["d_2026-11-25"].status === "pass");
   ok("T19 仍有第 2、3 周 Claude Code 历史验收", verified.items.w2_quest?.status === "pass" && verified.items.w3_quest?.status === "pass");
   ok("T19 历史回复仍提及 Claude Code 成果", String(verified.items["d_2026-11-16"]?.reply || "").includes("Claude Code"));
-  ok("T19 第 2 周标题仍为历史「Claude Code 上手」", plan.WEEKS[1].t === "Claude Code 上手");
-  ok("T19 11/23–11/25 每日任务历史表述未改",
-    String(Engine.dayTask("2026-11-23", plan.DAYS).t).includes("Claude")
-    && String(Engine.dayTask("2026-11-24", plan.DAYS).t).includes("Claude Code")
-    && String(Engine.dayTask("2026-11-25", plan.DAYS).t).includes("口播稿"));
+  ok("T19 第 2 周现行为 A1 提示词周（历史 Claude 标题不在新计划周表）", String(plan.WEEKS[1].t).includes("A1"));
+  ok("T19 11/23–11/25 不在新 DAYS 表",
+    Engine.dayTask("2026-11-23", plan.DAYS)==null
+    && Engine.dayTask("2026-11-24", plan.DAYS)==null
+    && Engine.dayTask("2026-11-25", plan.DAYS)==null);
   eq("T19 11/27 仍标注 claude灾难日", Engine.pauseLabel("2026-11-27"), "claude灾难日");
   const histLocal = { log: {} };
   for (const day of ["2026-11-09","2026-11-16","2026-11-23","2026-11-24","2026-11-25"]) {

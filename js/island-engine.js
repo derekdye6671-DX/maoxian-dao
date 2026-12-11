@@ -5,8 +5,8 @@
   "use strict";
 
   const E = {};
-  E.APP_VERSION = "preview-v1.1-tech-20261211-specials";
-  E.PLAN_VERSION = "v1.1-tech-2026-12-11";
+  E.APP_VERSION = "preview-v1.1-tech-20261211-rulesfix";
+  E.PLAN_VERSION = "v1.1-tech-2026-12-11-rulesfix";
   E.STATE_VERSION = 2;
   /* 预览站必须使用与正式站不同的存档键。正式站为兼容历史进度仍使用 maoxian-dao-preview-*；
      本 V1.1 技术任务预览沿用 maoxian-dao-v44-preview-*，避免同 Origin 下污染正式站或上一版预览。
@@ -99,7 +99,7 @@
   E.WEEKLY_NEW = [
     {id:"content",ico:"🎬", name:"内容关",          coin:0, stat:"创作", who:"claude", verify:true, opt:true},
     {id:"quest", ico:"🗝️", name:"周技术验收",  coin:0,  stat:"技术", who:"claude", verify:true, boss:true},
-    {id:"git",   ico:"🐙", name:"市场/开源样本",       coin:0,  stat:"技术", who:"claude", verify:true},
+    {id:"git",   ico:"🐙", name:"市场/开源样本",       coin:0,  stat:"技术", who:"claude", verify:true, opt:true},
     {id:"m_ai",  ico:"🤖", name:"三 AI 复盘",        coin:0,  stat:"智识", who:"claude", verify:true},
     {id:"tool_gpt", ico:"🔎", name:"ChatGPT 情报探索", coin:0, stat:"智识", who:"claude", verify:true},
     {id:"tool_grok", ico:"🔎", name:"Grok 情报探索", coin:0, stat:"智识", who:"claude", verify:true},
@@ -360,8 +360,8 @@
     }).map(t => {
       let out = t;
       if (w===3 && E.isToolQuest(t.id)) out = Object.assign({}, out, {opt:true, trans:true});
-      /* V4.4：内容关仅第 4 周（首条视频）为硬性关卡；其余周为参考，不强制每周新发。 */
-      if (t.id==="content" && w!==4) out = Object.assign({}, out, {opt:true, trans: w===3});
+      /* V1.1：内容关/视频不是新周期强制技术任务；始终可选。 */
+      if (t.id==="content") out = Object.assign({}, out, {opt:true});
       return out;
     });
   };
@@ -691,7 +691,7 @@
     for(let wk=1; wk<=12; wk++){
       const B = WEEKS[wk-1] && WEEKS[wk-1].boss;
       for(const t of E.weeklyFor(wk, PROD_W)) if(E.weeklyOK(t,wk,S,maps)) add(t.coin, t.stat);
-      if(B && maps.V[wk] && maps.VG[wk]) bossW.push(wk);
+      if(B && maps.V[wk]) bossW.push(wk);
     }
     const days = Object.keys(log).filter(day=>E.isCycleDay(day) && E.dayFull(day, log, maps)).sort();
     let run=0, prev=null, maxRun=0;

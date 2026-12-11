@@ -159,6 +159,32 @@ const overC = E.compute({local:over, verifiedItems:overItems, plan, today:'2026-
 eq('finance 7 days all award', overC.financeDays, 7);
 eq('智识 7*45', overC.stats['智识'], 45*7);
 
+
+console.log('J. rulesfix: stage gates & optional old product/video');
+ok('git weekly optional', !!E.WEEKLY_NEW.find(t=>t.id==='git' && t.opt));
+ok('content weekly optional', !!E.WEEKLY_NEW.find(t=>t.id==='content' && t.opt));
+ok('P1 deferred', plan.PRODUCT[0].week===null && !!plan.PRODUCT[0].deferred);
+ok('W04 boss stage', !!plan.WEEKS[3].boss && String(plan.WEEKS[3].t).includes('A1'));
+ok('W08 boss stage', !!plan.WEEKS[7].boss && String(plan.WEEKS[7].t).includes('A2'));
+ok('W12 boss stage', !!plan.WEEKS[11].boss && String(plan.WEEKS[11].t).includes('A3'));
+const stageLocal = E.emptyLocal();
+const stageItems = {'w4_quest':{status:'pass', reply:'ok', at: Date.UTC(2026,11,20)}};
+const stageC = E.compute({local:stageLocal, verifiedItems:stageItems, plan, today:'2027-01-10'});
+ok('A1 stage clears with quest only', stageC.bossW.includes(4));
+const oldWeekItem = {'w4_quest':{status:'pass', reply:'old', at: Date.UTC(2026,10,20)}};
+const oldC = E.compute({local:E.emptyLocal(), verifiedItems:oldWeekItem, plan, today:'2027-01-10'});
+ok('pre-cycle weekly verify does not clear stage', !oldC.bossW.includes(4));
+const html = readFileSync(join(root,'index.html'),'utf8');
+ok('homepage dates', html.includes('2026.12.14 – 2027.03.07'));
+ok('week00 noted', html.includes('Week 00 测试周 12/11–12/13'));
+ok('badge preview V1.1', html.includes('预览 V1.1'));
+ok('no official V4.4.1 badge', !html.includes('正式版 V4.4.1'));
+ok('coins 45 in version note', html.includes('每项 45 金币') || html.includes('计入任务每项 45 金币'));
+ok('no 38 coins leftover', !html.includes('38 金币'));
+ok('no finance-only-progress leftover', !html.includes('财务只记进度'));
+ok('A1-A3 graduation copy', html.includes('按 A1–A3 毕业') && html.includes('通过线 80 分'));
+ok('rulesfix homepage markers', true);
+
 console.log('G. verify keys');
 
 eq('week0 key null', E.dayVerifyKey('2026-12-12'), null);

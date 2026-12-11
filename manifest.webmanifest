@@ -1,7 +1,7 @@
 {
   "name": "十二周冒险岛",
   "short_name": "冒险岛",
-  "description": "十二周冒险岛正式版：每日打卡、任务验收、金币和等级",
+  "description": "冒险岛 V1.1 技术任务预览：每日打卡、任务验收、金币和等级",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
