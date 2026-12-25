@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>冒险岛</title>
-<meta name="description" content="冒险岛正式版 V1.1：2026.12.14–2027.03.07，Week 00 测试周 12/11–12/13。每日打卡、任务验收、金币和等级。">
-<meta name="app-version" content="official-v1.1-tech-20261211-r2">
+<meta name="description" content="冒险岛正式版 V1.1：2027.01.04–2027.03.28，Week 00 测试周 12/11–12/13。每日打卡、任务验收、金币和等级。">
+<meta name="app-version" content="official-v1.1-tech-20270104-r2">
 <meta name="theme-color" content="#F3F7F3">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192-v2.png">
@@ -29,6 +29,15 @@
   .week-groups{gap:8px}
   .preview-tag{font-size:11px}
   h1{font-size:20px}
+}
+details.ccd{font-size:15px;line-height:1.65;overflow-wrap:anywhere}
+.task details.ccd summary,.steps details.ccd summary{font-size:15px;padding:8px 0;cursor:pointer}
+.ccd p{margin:8px 0}
+.ccd b{color:var(--brand)}
+@media(max-width:560px){
+  .task:has(.ccd){grid-template-columns:minmax(0,1fr);align-items:start}
+  .task:has(.ccd) .ico{display:none}
+  .task:has(.ccd)>button{justify-self:start}
 }
 </style>
 </head>
@@ -431,7 +440,7 @@ input,textarea,select{overflow-wrap:normal;word-break:normal;word-wrap:normal}
   <header class="top">
     <div>
       <div class="heading-row"><h1>十二周冒险岛 <span class="preview-tag">正式版 V1.1</span></h1><button class="chip exp" id="refresh" aria-label="刷新验收结果">🔄 刷新验收</button></div>
-      <div class="sub" id="subline">2026.12.14 – 2027.03.07 · 正式版 V1.1 · Week 00 测试周 12/11–12/13 · 用已验证可用的 AI 编程工具、ChatGPT、Gemini、Grok Bot 和 GitHub 做出以前做不到的事<span id="planver"></span></div>
+      <div class="sub" id="subline">2027.01.04 – 2027.03.28 · 正式版 V1.1 · Week 00 测试周 12/11–12/13 · 用已验证可用的 AI 编程工具、ChatGPT、Gemini、Grok Bot 和 GitHub 做出以前做不到的事<span id="planver"></span></div>
     </div>
     <div class="wallet">
       <span class="chip level" id="lnum">LV 1</span>
@@ -461,6 +470,11 @@ input,textarea,select{overflow-wrap:normal;word-break:normal;word-wrap:normal}
       <div class="dprog"><div class="bar"><i id="dbar" style="width:0"></i></div><span class="num" id="dcount"></span></div>
       <div id="tasks"></div>
       <div class="combo" id="combo"></div>
+      <details class="steps" id="attendanceHistory">
+        <summary>历史全勤 · 2027 年 1 月 4 日之前</summary>
+        <p>按原打卡与验收记录核对。只供回看，不计入新连击，不重复发放金币或 XP。</p>
+        <div id="fullDates"></div>
+      </details>
       <button class="linkbtn" id="leave">这天请假</button>
       <div id="recoveryRow" class="recovery-row" hidden>
         <span class="note">恢复保护：</span>
@@ -527,7 +541,7 @@ input,textarea,select{overflow-wrap:normal;word-break:normal;word-wrap:normal}
 
   <section class="panel" data-tab="me">
     <h2>版本与 36 周路线 <small>正式版 V1.1</small></h2>
-    <p class="note">应用版本 <b>official-v1.1-tech-20261211-r2</b>，计划版本 <b>v1.1-tech-2026-12-11-r2</b>，离线缓存 <b>maoxian-dao-official-v1.1-tech-20261211-r2</b>。四者（徽章、应用、计划、缓存）含义一致。本机存档键仍为 <b>maoxian-dao-preview-*</b>，不使用预览专用键。正式周期 2026.12.14–2027.03.07；12/11–12/13 为 Week 00 测试周（可预览与提前打卡，不计正式积分）。新周期计入任务每项 45 金币（含财务）；全勤 15 与七连 60 在新周期不另发；周验收不重复发奖。</p>
+    <p class="note">应用版本 <b>official-v1.1-tech-20270104-r2</b>，计划版本 <b>v1.1-tech-2027-01-04-r1</b>，离线缓存 <b>maoxian-dao-official-v1.1-tech-20270104-r2</b>。四者（徽章、应用、计划、缓存）含义一致。本机存档键仍为 <b>maoxian-dao-preview-*</b>，不使用预览专用键。36 周路线 2027.01.04–2027.09.12，前 12 周至 03.28；12/11–12/13 为 Week 00 测试周（可预览与提前打卡，不计正式积分）。新周期计入任务每项 45 金币（含财务）；全勤 15 与七连 60 在新周期不另发；周验收不重复发奖。</p>
     <div class="track36" id="track36"></div>
     <p class="note">W12 毕业按 A1–A3 综合审计：知识理解 25、独立实操 40、项目证据与安全 25、市场反馈与复盘 10；通过线 80 分，核心实操及安全项必须通过，不得用其他分数抵消。不要求本周上架或凑满视频条数。</p>
   </section>
@@ -578,20 +592,20 @@ input,textarea,select{overflow-wrap:normal;word-break:normal;word-wrap:normal}
       <div><b>🦵 酸痛日</b>可以用不少于 1 小时的健步走代替力量；步数仍要满 12000，波比能做还是做。</div>
       <div><b>🗝️ 今日主任务</b>按当日技术任务清单完成；提交当天成果，验收通过后才发 45 金币，未验收不算全勤。周验收是当日任务的汇总，不另发重复奖励。</div>
       <div><b>🗣️ 英语</b>每周至少 5 天。这周已经练满 5 天后，其余日子不练英语也不影响全勤。</div>
-      <div><b>💹 财务/财报分析学习</b>从 2026-12-03 起每天可选打卡一次，约 30–45 分钟，按已有 60 单元财报课程学习，不另起重复课程。与英语同一计划周口径，每周至少 5 个不同日期，同一天多课不重复计次；满 5 天后其余日子不要求该项，但超额完成的日子仍记进度并发金币。第 3 周过渡期（12/3–12/6）只有 4 个有效日，四天都完成即可，不追罚、不影响原全勤。新周期（2026-12-14 起）每次完成发与其他计入任务同额金币；Week 00 测试周不计分。进度显示「财务 x/5」，过渡周显示「财务 x/4（过渡周）」以免误导。</div>
-      <div><b>🎯 全勤连击</b>连击仍按应做项全部完成计算并显示；新周期（2026-12-14 起）不再额外发放全勤 +15 与七连 +60 金币。Week 00 不计正式全勤与积分。</div>
+      <div><b>💹 财务/财报分析学习</b>从 2026-12-03 起每天可选打卡一次，约 30–45 分钟，按已有 60 单元财报课程学习，不另起重复课程。与英语同一计划周口径，每周至少 5 个不同日期，同一天多课不重复计次；满 5 天后其余日子不要求该项，但超额完成的日子仍记进度并发金币。第 3 周过渡期（12/3–12/6）只有 4 个有效日，四天都完成即可，不追罚、不影响原全勤。计分周期（2026-12-14 起）每次完成发与其他计入任务同额金币；Week 00 测试周不计分。进度显示「财务 x/5」，过渡周显示「财务 x/4（过渡周）」以免误导。</div>
+      <div><b>🎯 全勤连击</b>连击仍按应做项全部完成计算并显示；计分周期（2026-12-14 起）不再额外发放全勤 +15 与七连 +60 金币。Week 00 不计正式全勤与积分。</div>
       <div><b>👑 周任务</b>新周期以周技术验收（A1–A3 对应周目标）为主，市场/开源样本与三 AI 复盘按日任务汇总，周卡只记进度、不另发重复金币。游泳 ≥2500 米 + 健身房 ≥2 次发 45 金币；周复盘只记进度。W04 / W08 / W12 为 A1 / A2 / A3 阶段考核周（不是旧 Boss 双关翻倍）。旧「内容关必做 / 产品关 / 拓展强制」不再作为新周期强制技术任务。</div>
       <div><b>🤖 三 AI 复盘</b>新周期按周五至周日多 AI 复盘节奏执行（已拆入日任务与周卡「三 AI 复盘」）；周卡只记进度，不另发金币。历史第 1–2 周分项交付记录保留。</div>
       <div><b>🔎 三 AI 情报探索</b>完整周起可有 ChatGPT / Grok / Gemini 探索项；新周期币值为 0（只记进度，避免与日任务重复发奖）。须记录可核查来源；仅线索、pending、fail 不算完成。第 3 周过渡期不追罚；同一实战成果不得重复计奖。</div>
       <div><b>📘 AI 基础课</b>新周期技术学习已并入每日技术任务与三 AI 复盘；若仍记录主题与复述，不增加每日全勤必做项，也不额外发金币。</div>
-      <div><b>🔍 验收</b>需要验收的任务（今日主任务、周技术验收等）通过后才发对应金币；新周期多数周任务只记进度、币值为 0，避免与日任务重复发奖。按任务里写的「验收证明」发给 ChatGPT 做正式验收，确认后写入网上的正式验收清单；需要时也可发给冴羽獠做独立复核。页面点「刷新验收」后才会到账。日常打卡（晨练、步数、饮食、英语、拉伸、财务等）自己点就能记。pending / fail / pass 三种状态分开显示，只有 pass 发金币，同一项不会重复发。早于 2026-12-14 的周验收不把新周任务标成已验收。</div>
+      <div><b>🔍 验收</b>需要验收的任务（今日主任务、周技术验收等）通过后才发对应金币；新周期多数周任务只记进度、币值为 0，避免与日任务重复发奖。按任务里写的「验收证明」发给 ChatGPT 做正式验收，确认后写入网上的正式验收清单；需要时也可发给冴羽獠做独立复核。页面点「刷新验收」后才会到账。日常打卡（晨练、步数、饮食、英语、拉伸、财务等）自己点就能记。pending / fail / pass 三种状态分开显示，只有 pass 发金币，同一项不会重复发。早于 2026-12-11 的周验收不把新周任务标成已验收。</div>
       <div><b>🎯 产品任务</b>原产品线（P1–P6）在新周期已全部延期，不再作为强制技术任务，也不再阻挡拓展任务。历史领取与验收记录保留；有真实需求时再按需启动。</div>
       <div><b>🧩 任务都是具体的</b>每个任务都写了具体步骤、交付物和验收证明。照着步骤做，每一步都对应一个要学会的实际操作。</div>
       <div><b>🎬 视频</b>新周期不强制每周发视频，也不再把内容关当作强制技术任务。若自愿记录学习过程可以发，但不计入毕业硬条件。</div>
       <div><b>🎄 节日周</b>节日按实际日期落在对应周（圣诞、跨年、春节、元宵）。任务可以做短，不强制视频或额外输出；当周截止仍是该周最后一天。</div>
-      <div><b>🧱 卡关怎么办</b>一个问题卡了 60 分钟就停手，把报错截图发给 ChatGPT（主要协调者），需要复核时再发给冴羽獠，不硬耗。阶段考核未通过只补对应缺口；进度落后时优先保证每日今日主任务与当周技术验收。</div>
+      <div><b>🧱 卡关怎么办</b>一个问题卡了 60 分钟就停手，把报错截图发给 ChatGPT（主要协调者），需要复核时再发给冴羽獠，不硬耗。阶段考核未通过只补对应缺口；进度落后时优先保证每日技术任务与当周技术验收。</div>
       <div><b>📌 临时任务</b>在「今天」页最下面随时添加：填名称和说明、类型（自己打卡 / 计数或计时 / 需要验收）、紧急度和截止日期，快到期（2 天内）和过期会提醒。临时任务不给金币，也不算全勤；需要验收的照常点「提交验收」。此次日期迁移不默认改你已添加的临时任务截止日期。</div>
-      <div><b>🛠 历史缓冲与新周期</b>2026-11-26 至 2026-12-02 的中性缓冲与「claude灾难日」标签作为历史保留：不算失败、不打断连击解释。新正式周期为 2026-12-14 至 2027-03-07，共 84 个有效计划日；12/11–12/13 为 Week 00 测试周。旧周期打卡、周任务、验收与已花金币保留为历史，不计入新周期积分；已花金币用 spentBase 隔离，避免把新余额扣成负数。</div>
+      <div><b>🛠 历史缓冲与新周期</b>2026-11-26 至 2026-12-02 的中性缓冲与「claude灾难日」标签作为历史保留：不算失败、不打断连击解释。12/14–12/24 延期，12/25–1/3 电脑迁移，既有积分不重置。A 阶段为 2027-01-04 至 2027-03-28，共 84 个有效计划日；12/11–12/13 为 Week 00 测试周。旧周期打卡、周任务、验收与已花金币保留为历史，不计入新周期积分；已花金币用 spentBase 隔离，避免把新余额扣成负数。</div>
       <div><b>💪 每周身体数据</b>第 3 周起，周复盘里选填 6 项：腰围（cm）、体重（kg）、体脂率（%）、单组最大双杠臂屈伸、引体向上、俯卧撑个数；第 3 周这次就是起点测试。页面显示起点、上次、本周、比起点的变化和趋势线。只存在这台手机（会进备份文件），不提交给验收，不进任何仓库，也不进给 Grok 的导出文件。</div>
       <div><b>🔙 补打卡</b>只能补记前两天，再往前就锁定。</div>
       <div><b>🖱️ 铁律：GitHub 操作优先用 GitHub Desktop</b>所有涉及 GitHub 的操作（建仓库、克隆、提交、推送、拉取、分支、发 Pull Request）一律先给 GitHub Desktop 的点按钮做法；Desktop 做不到的（如 Pages、Issues、Actions、Release、仓库设置）才用网页，不要求你敲 Git 命令。AI 编程工具自己会运行 Git 命令，你只需看懂并批准。这条适用于以后每一个 12 周计划。</div>
@@ -671,6 +685,98 @@ function fmtDate(s){const[y,m,d]=s.split("-").map(Number);const w="日一二三�
 const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 const rulesFor = day => E.rulesFor(day);
+const terms={
+  推理模型:"Reasoning Model，擅长分步分析的模型",
+  模型记忆:"Model Memory，跨对话保留或调用的信息",
+  自动化:"Automation，按预设规则执行操作",
+
+  AI:"人工智能 Artificial Intelligence，机器执行识别、推理等任务",
+  "API Key":"接口密钥，用于识别调用者的秘密值",
+  结构化输出:"Structured Output，按固定字段或格式返回结果",
+  数据流:"Data Flow，信息从来源到处理和输出的路径",
+  许可证:"License，规定软件使用、修改与分发条件",
+  回滚:"Rollback，将改动恢复到已知状态",
+  分支:"Branch，隔离修改的版本线",
+  选择器:"Selector，指定样式要作用的元素",
+  事件:"Event，点击等可触发程序响应的动作",
+  脱敏:"Data Masking，隐藏可识别个人或机密的信息",
+  机器学习:"Machine Learning，从样本中学习规律",
+  深度学习:"Deep Learning，用多层神经网络学习特征",
+  "生成式 AI":"Generative AI，根据输入生成新内容",
+  LLM:"大语言模型 Large Language Model，根据上下文预测并生成文本",
+  基线:"Baseline，用于后续比较的初始测量",
+  Token:"词元，模型处理文本的基本单位",
+  上下文:"Context，模型本次能参考的信息；上下文窗口是可处理的容量",
+  幻觉:"Hallucination，看似可信但缺乏事实依据的输出",
+  开源:"Open Source，按许可证开放源代码供查看、修改和分发",
+  提示词:"Prompt，给模型的指令和输入",
+  智能体:"Agent，按目标规划步骤、调用工具并检查结果的程序",
+  Skill:"技能包，可复用的任务指令与资源",
+  Plugin:"插件，给应用增加功能的组件",
+  MCP:"模型上下文协议 Model Context Protocol，连接模型应用与工具或数据的标准",
+  API:"应用程序接口 Application Programming Interface，程序交换请求与结果的约定",
+  RAG:"检索增强生成 Retrieval-Augmented Generation，先查资料再生成回答",
+  多模态:"Multimodal，联合处理图像、文本等输入",
+  PDCA:"计划、执行、检查、改进 Plan–Do–Check–Act，按结果调整下一轮",
+  Git:"分布式版本控制工具，记录文件变更",
+  GitHub:"代码托管和协作平台",
+  仓库:"Repository，存放项目文件和版本历史的地方",
+  Clone:"克隆，将远程仓库复制到本地",
+  Diff:"差异，显示修改前后的增删",
+  Commit:"提交，将一组修改记录成版本",
+  Push:"推送，把本地提交发送到远端",
+  Fetch:"获取，下载远端更新供检查",
+  Pull:"拉取，获取更新并整合到当前分支",
+  Branch:"分支，独立推进修改的版本线",
+  Merge:"合并，整合两条版本线",
+  Fork:"派生仓库，在自己的账号下创建项目副本",
+  PR:"拉取请求 Pull Request，请他人审查并合并修改",
+  Revert:"还原，通过新提交抵消指定修改",
+  Search:"检索，按关键词筛选项目",Topics:"主题标签，用于按用途归类",Stars:"星标，用户收藏数",
+  README:"项目说明文件，介绍用途和使用方法",
+  License:"许可证，规定使用与分发权限",Issues:"议题，跟踪问题和需求",Release:"发布版，供使用的特定版本",
+  ".env":"环境变量文件，保存本地配置",".gitignore":"忽略规则，排除未跟踪文件",
+  密钥:"Secret，用来证明访问权限的机密值",
+  "VS Code":"Visual Studio Code，代码编辑器",PowerShell:"命令行工具，用指令操作系统",
+  Markdown:"轻量标记语言，用符号表示文档格式",JSON:"JavaScript Object Notation，以对象和数组组织数据的文本格式",
+  YAML:"YAML Ain’t Markup Language，常用缩进表示配置层级的格式",
+  依赖:"Dependency，运行项目需要的其他组件",
+  HTML:"超文本标记语言 HyperText Markup Language，定义网页结构",
+  CSS:"层叠样式表 Cascading Style Sheets，控制页面外观",
+  JavaScript:"脚本语言，控制页面交互",
+  前端:"Frontend，用户操作的界面",后端:"Backend，处理业务请求的服务",数据库:"Database，组织和查询数据的系统",
+  HTTP:"超文本传输协议 Hypertext Transfer Protocol，规定网页请求和响应",
+  Docker:"容器工具，在隔离环境中运行应用"
+};
+function studyGuide(D,w){
+  const source=D.t+" "+D.s+" "+D.p+" "+D.focus;
+  const concepts=Object.entries(terms).filter(([k])=>source.includes(k)).map(([k,v])=>k+" · "+v);
+  const independent=/不依赖|不看|不借助|独立复述|独立复演|独立编写|小测|独立版本|本人独立|独立定位|独立克隆|独立为/.test(source);
+  const tools=/不借助 AI/.test(D.s)?"理论部分禁用 AI，其他步骤按原要求执行":independent?"本人先独立完成，AI 仅限步骤明确允许的环节":
+    /三 AI|三个 AI|复盘|交叉评审|分歧/.test(source)?"ChatGPT、Gemini、Grok 分别复盘，使用同一份事实记录":
+    /开源侦察/.test(source)?"GitHub 查原文，Grok 辅助侦察":
+    /截图/.test(source)?"Gemini 辅助读图，提交前先脱敏":
+    /至少两个 AI|两个模型/.test(D.s)?"按原要求选择两个可用模型，分别记录结果":w>=5&&w<=8?"GitHub Desktop 与 GitHub 网页":w>=9?"VS Code、浏览器与项目指定工具":WEEKS[w-1].lead+" 与笔记工具";
+  const rows=[
+    ["学习目标",D.t],
+    ["理解要点",D.focus],
+    ["具体操作",D.s],
+    ["可用工具",tools],
+    ["建议用时",/实操考核|毕业实战/.test(source)?"60–90 分钟":/小测|复述|回忆/.test(source)?"20–30 分钟":"30–45 分钟"],
+    ["提交成果",D.p],
+    ["验收标准",D.check+"。按步骤核对数量与限制，附可核查的脱敏证据。"]
+  ];
+  if(/市场|商业|能源|协作|分析|实操考核|三方|数据流|核验|业务|模型|对照|对比|比较|行业|岗位|招聘|兼职|复盘|实验|分歧|评审|研究|选型|财报|审计|三 AI|三个 AI/.test(source))
+    rows.push(["输入保真度 · Input Fidelity","单列通过或待核。逐项核对原文位置、数字、单位、日期、主体与约束；模型对照使用同一输入。区分事实、推导和模拟，关键项缺失或不一致时暂不通过。"]);
+  if(concepts.length) rows.push(["术语速查",concepts.join("；")]);
+  return rows;
+}
+function guideHTML(D,w){
+  const rows=D.focus?studyGuide(D,w):[["步骤",D.s],["证明",D.p]];
+  return '<details class="ccd"><summary>学习步骤与验收 ›</summary>'+rows.map(([k,v])=>`<p><b>${esc(k)}</b><br>${esc(v)}</p>`).join("")+
+    '<p>可引用已完成的理论学习、三模型实验或开源侦察。注明原日期、验收编号与对应成果，只补缺项，同一成果不重复计奖。</p></details>';
+}
+
 function dayTask(day){return E.dayTask(day, DAYS)}
 function taskBox(T,coin){const steps=Array.isArray(T.s)?T.s:[T.s];return `<div class="q"><b>${esc(T.t)}</b></div><details class="steps"><summary>具体步骤（${steps.length} 步）</summary><ol>${steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></details><div class="vnote">📦 交付：${esc(T.d)}<br>📎 验收证明：${esc(T.p)}</div>`}
 function done(t,e,day){return E.done(t,e,day,{V,VG,VD,VM,VE,VT})}
@@ -744,7 +850,7 @@ function saveLocal(){
 function setSave(txt){document.getElementById("savestate").textContent=txt}
 
 /* 验收结果 = 仓库里的 verified.json（以它为准）；本机只记「已提交、等验收」 */
-function subOf(key){const v=VER[key];if(/^w\d+_/.test(key)&&v&&typeof v.at==="number"&&v.at < Date.UTC(2026,11,14)-8*3600*1000) return SUB[key];if(v&&(v.status==="pass"||v.status==="fail")){const mine=SUB[key];if(v.status==="fail"&&mine&&mine.at>(v.at||0))return mine;return v}return SUB[key]}
+function subOf(key){const v=VER[key];if(/^w\d+_/.test(key)&&v&&typeof v.at==="number"&&v.at < E.preWeek0CutoffMs()) return SUB[key];if(v&&(v.status==="pass"||v.status==="fail")){const mine=SUB[key];if(v.status==="fail"&&mine&&mine.at>(v.at||0))return mine;return v}return SUB[key]}
 function derive(){
   const d=E.deriveAll({local:currentLocal(),verifiedItems:VER});
   S=d.S;V=d.V;VG=d.VG;VD=d.VD;VM=d.VM;VE=d.VE;VT=d.VT;
@@ -774,6 +880,10 @@ function requestText(key){
   const s=SUB[key];if(!s)return "";const P=proofFor(s.kind,s.ref,s.week);
   const when=s.kind==="day"?s.ref+" ":s.kind==="tmp"?"":"第 "+s.week+" 周 ";
   let extra="";
+  if(s.kind==="day"){
+    const D=dayTask(s.ref);
+    if(D?.focus) extra+="\n"+studyGuide(D,weekOf(s.ref)).filter(([k])=>k==="验收标准"||k.startsWith("输入保真度")).map(row=>row.join(" · ")).join("\n")+"\n复用证据请核对原日期和编号，同一成果不重复计奖。";
+  }
   if(s.sourceUrl) extra+="\n原始来源："+s.sourceUrl;
   if(s.methodType) extra+="\n方法类型："+s.methodType;
   if(s.platform) extra+="\n平台："+s.platform;
@@ -1042,7 +1152,7 @@ function render(){
   const track=document.getElementById("track36");
   if(track){
     const rows=(E.getPlan()&&E.getPlan().TRACK_36)||[];
-    track.innerHTML=rows.map(r=>`<div class="row"><b>${esc(r.w)} · ${esc(r.title)}</b><br>${esc(r.focus)}</div>`).join("")||`<div class="note">36 周路线见正式学习计划。</div>`;
+    track.innerHTML=rows.map((r,i)=>`<div class="row"><b>${esc(r.w)} · ${addDays(START,i*28)} 至 ${addDays(START,i*28+27)}${Math.floor((weekOf(todayStr())-1)/4)===i?" · 当前阶段":""} · ${esc(r.title)}</b><br>${esc(r.focus)}</div>`).join("")||`<div class="note">36 周路线见正式学习计划。</div>`;
   }
 
   document.getElementById("coins").textContent=view.coinsText;
@@ -1080,15 +1190,18 @@ function render(){
   const today=todayStr(), wk=weekOf(viewDate), advanceOpen=E.isWeek0(today)&&viewDate>today&&(E.isWeek0(viewDate)||E.isCycleDay(viewDate)), locked=diffDays(viewDate,today)>2||(diffDays(today,viewDate)>0&&!advanceOpen);
   const W=WEEKS[Math.min(Math.max(wk,1),12)-1];
   document.getElementById("dlabel").textContent=(viewDate===today?"今天 · ":"")+fmtDate(viewDate);
-  document.getElementById("dweek").textContent=wk>=1&&wk<=12?`第 ${wk} 周 · ${W.t}`:(wk<1?"冒险尚未开始":"12 周已完成");
-  document.getElementById("prev").disabled=diffDays(viewDate,today)>=2||viewDate<=START;
+  document.getElementById("dweek").textContent=wk>=1&&wk<=12?`第 ${wk} 周 · ${W.t}`:(wk<1?E.pauseLabel(viewDate)||"冒险尚未开始":wk<=36?"第 "+wk+" 周 · 见 36 周路线":"36 周已结束");
+  document.getElementById("prev").disabled=viewDate<=E.WEEK0_START;
   document.getElementById("next").disabled=viewDate>=today && !(E.isWeek0(today) && viewDate<E.CYCLE_END);
   const e=S.log[viewDate]||{};
   const old=viewDate<REV;
   const engN=engDaysInWeek(viewDate,null);
   const week0Note=E.isWeek0(viewDate)?`<div class="pause-banner">Week 00 测试周（${esc(E.pauseLabel(viewDate))}）：可预览任务与打卡，不计正式周期积分。这三天可以用右箭头翻到后面的日期，提前完成后面的任务。</div>`:(advanceOpen?`<div class="pause-banner">测试阶段提前完成：这一天的任务可以现在做。完成记录记在这一天，计入新周期积分。</div>`:"");
-  const pauseNote=E.isPlanPause(viewDate)?`<div class="pause-banner">这一天标注为「${esc(E.pauseLabel(viewDate))}」，属于 11/26–12/2 技术故障缓冲期（中性）：不计入普通全勤，不发放 15 金币全勤奖励，不算任务失败，也不打断连续全勤。如果自愿完成日常习惯，仍按单项奖励计算，但不能获得全勤奖励。不会把故障日自动记成打卡完成。11/27 仍保留「claude灾难日」标签，已包含在这七天之内。主任务从 12/3 起按原始顺序恢复。</div>`:"";
-  document.getElementById("tasks").innerHTML=week0Note+pauseNote+(old?`<div class="note" style="padding:8px 0">这一天在修订前，按旧规则的 7 项结算，仍可在补打卡期限内补记。</div>`:viewDate<REV2?`<div class="note" style="padding:8px 0">这一天在计划 v3.1 之前，按当时的 5 项结算。</div>`:viewDate<REV3?`<div class="note" style="padding:8px 0">这一天在财务学习生效（12/3）之前，按当时的 6 项结算。</div>`:"")+rulesFor(viewDate).filter(t=>!(t.id==="cc"&&E.isPlanPause(viewDate))).map(t=>{
+  const pauseNote=E.isDeferred(viewDate)?`<div class="pause-banner"><b>${E.pauseLabel(viewDate)}</b>
+    ${viewDate<E.MOVE_START?"12/14–12/24 · 保留真实记录，不追罚。":"12/25–1/3 · 圣诞 12/25，元旦 1/1。<ol><li>备份旧电脑文件与 AI 工作环境</li><li>安装新电脑软件，恢复环境</li><li>迁移 GitHub 仓库、个人 Skill、AI 工具和网络设置</li><li>配置并测试 Docker 等运行环境</li><li>验证 Codex 和 Donut 远程操作</li><li>验收新电脑整体工作环境</li></ol>"}
+    常规技术任务与处罚暂停。仅自愿记录实际完成的日常事项，迁移清单不计奖。1/4 开始 W01。
+    ${VD[viewDate]?"历史验收 · "+esc(VD[viewDate]):""}</div>`:"";
+  document.getElementById("tasks").innerHTML=week0Note+pauseNote+(old?`<div class="note" style="padding:8px 0">这一天在修订前，按旧规则的 7 项结算，仍可在补打卡期限内补记。</div>`:viewDate<REV2?`<div class="note" style="padding:8px 0">这一天在计划 v3.1 之前，按当时的 5 项结算。</div>`:viewDate<REV3?`<div class="note" style="padding:8px 0">这一天在财务学习生效（12/3）之前，按当时的 6 项结算。</div>`:"")+rulesFor(viewDate).filter(t=>!(t.id==="cc"&&(E.isPlanPause(viewDate)||wk>12))).map(t=>{
     const ok=done(t,e,viewDate);
     const dis=(locked||!canWrite)?"disabled":"";
     const sd=subOfDay(viewDate);
@@ -1099,12 +1212,14 @@ function render(){
       ?`<div class="timer"><input id="in-${t.id}" type="number" min="0" max="100000" inputmode="numeric" value="${e[t.id]||""}" placeholder="0" aria-label="${t.name}" class="wide ${ok?"met":""}" ${dis}><span>${t.unit}</span></div>`
       :`<button class="check ${ok?"on":""}" data-c="${t.id}" aria-pressed="${ok}" aria-label="${t.name}" ${dis}>✓</button>`;
     let extra="";
-    if(t.id==="cc"){const D=old?null:dayTask(viewDate);const ident=E.taskIdentity(viewDate);const identNote=ident.officialVerifiedKey?`<div class="meta">验收编号 ${esc(ident.officialVerifiedKey)}（新版计划日 ${esc(ident.v44PlanDate)}${ident.originalPlanDate?"，原始计划日 "+ident.originalPlanDate:""}）。实际完成日期以你提交为准，不会被改写成编号日期。</div>`:"";extra=(D?`<details class="ccd"><summary>今天的步骤和验收证明 ›</summary><div class="step">${esc(D.s)}${D.p?`<br>📎 验收证明：${esc(D.p)}`:""}</div></details>`:"")+identNote+subNote(subOfDay(viewDate));}
+    if(t.id==="cc"){const D=old?null:dayTask(viewDate);const ident=E.taskIdentity(viewDate);const identNote=ident.officialVerifiedKey?`<div class="meta">验收编号 ${esc(ident.officialVerifiedKey)}（新版计划日 ${esc(ident.v44PlanDate)}${ident.originalPlanDate?"，原始计划日 "+ident.originalPlanDate:""}）。实际完成日期以你提交为准，不会被改写成编号日期。</div>`:"";extra=(D?guideHTML(D,wk):"")+identNote+subNote(subOfDay(viewDate));}
     if(t.id==="eng"&&!old) extra=`<div class="meta">本周已练 ${engN} / 5 天${!e.eng&&engDaysInWeek(viewDate,viewDate)>=5?"，今天不练也不影响全勤":""}</div>`;
     if(t.id==="finance"){const q=E.financeQuota(viewDate), n=E.financeDaysInWeek(viewDate,null,S.log); extra=`<div class="meta">${E.financeProgressLabel(viewDate,S.log)}${!e.finance&&n>=q?"，今天不学也不影响全勤":""}</div>`}
     const full=t.meta.replace(/^(打卡|计数|验收) · /,"");
     const short=t.id==="cc"&&!old&&dayTask(viewDate)?"今天："+dayTask(viewDate).t:(full.split(/[；，,（(]/)[0]);
-    const coinLabel=t.coin?`+${t.coin} 🪙`:"只记进度，暂不发金币";
+    const prior=t.id==="cc" && VD[E.priorLessonDay(viewDate)];
+    if(prior) extra+='<div class="meta">原计划日 '+E.priorLessonDay(viewDate)+' 已验收，可直接引用，不重复计奖。</div>';
+    const coinLabel=prior?"已计奖":t.coin?`+${t.coin} 🪙`:"只记进度，暂不发金币";
     return `<div class="task ${ok?"is-complete":""}"><div class="ico">${t.ico}</div><div style="min-width:0"><div class="name">${t.name}<span class="tag ${t.kind}">${{t:"计数",c:"打卡",v:"验收"}[t.kind]}</span> <span class="note">${coinLabel}</span> ${t.kind!=="v"?`<span class="task-state">${ok?(t.kind==="t"?"已达标":"已完成"):t.kind==="t"&&Number(e[t.id])>0?"进行中":"待完成"}</span>`:""}</div><div class="short">${esc(short)}</div>${extra}<details><summary>详情 ›</summary><div class="meta">${esc(full)}</div></details></div>${ctl}</div>`;
   }).join("");
   const req=rulesFor(viewDate).filter(t=>required(t,viewDate));
@@ -1114,11 +1229,17 @@ function render(){
   document.getElementById("dbar").style.width=(req.length?Math.round(n/req.length*100):0)+"%";
   document.getElementById("dcount").textContent=`${n} / ${req.length} 已完成`;
   const paused=E.isPlanPause(viewDate);
+  if(paused) document.getElementById("dcount").textContent="自愿记录 · 无必做项";
   const att=E.dayAttendance(viewDate,S.log,{V,VG,VD,VM,VE,VT});
   cb.className="combo"+(att==="full"?"":" off");
   const needCC=req.some(t=>t.id==="cc");
   cb.textContent=paused?"⏸ 缓冲日：不计入全勤；不算任务失败，不打断连续全勤。自愿完成的日常习惯仍按单项计奖（新周期不另发全勤奖）。":att==="leave"?"🛌 这天请假：不算全勤，也不打断连击；新周期不另发全勤金币":att==="protected"?"🛡 计划达成 / 恢复保护：连击不增加也不重置；新周期不另发全勤金币；未做的运动不发单项金币":n===req.length?"🎯 全勤达成！（新周期不另发 +15 金币，连击照记）":`应做 ${req.length} 项，已完成 ${n} 项${needCC?"；今日主任务验收后才算全勤":""}`;
-  const lb=document.getElementById("leave");lb.textContent=lv?"取消请假":"这天请假";lb.disabled=locked||!canWrite;
+  const history=Object.keys(S.log).filter(d=>d<START && d<=today &&
+    E.historicalFull(d,S.log,{VD})).sort().reverse();
+  document.getElementById("fullDates").textContent=history.length?history.join(" · "):
+    ready?"暂无历史全勤记录":"验收数据暂不可用，部分记录无法核对";
+  if(paused && history.includes(viewDate)) cb.textContent="✓ 原计划历史全勤 · 本日暂停，不重复计奖或增加连击";
+  const lb=document.getElementById("leave");lb.textContent=lv?"取消请假":"这天请假";lb.hidden=paused;lb.disabled=locked||!canWrite;
   const recRow=document.getElementById("recoveryRow");
   if(recRow){
     recRow.hidden=paused||viewDate<REV2;
@@ -1130,6 +1251,10 @@ function render(){
   }
 
   // weekly
+  if(paused || wk>12){
+    document.getElementById("wklabel").textContent=paused?"暂停 · 1/4 开始 W01":"A 阶段已结束，后续安排见路线";
+    for(const id of ["weekly","prodBox","extraBox"]) document.getElementById(id).innerHTML="";
+  }else{
   const w=Math.min(Math.max(wk,1),12), we=S.weekly[w]||{};
   const wdates=(E.weekSpan(w).label||W.d);
   document.getElementById("wklabel").textContent=`第 ${w} 周 · ${W.t}（${wdates}）${W.boss?" · ⚔️ 阶段考核周（"+ (w===4?"A1":w===8?"A2":w===12?"A3":"考核") +"）":""}${W.hol?" · 🎄 "+W.hol:""}`;
@@ -1169,19 +1294,19 @@ function render(){
   document.getElementById("prodBox").innerHTML=prodCards(w);
   document.getElementById("extraBox").innerHTML=PRODUCT.length?prodBanner(w):extraBanner(w);
 
+  }
   // shop
   const all=!!(c&&c.cards.length===CARDS.length);
-  const wkNow=Math.min(Math.max(weekOf(todayStr()),1),12);
   document.getElementById("shop").innerHTML=LOOKS.filter(i=>!(i.id==="l16" && !S.owned.includes(i.id) && S.look!=="l16")).map(i=>{
     const auto=!!(c&&i.auto&&c.autos.includes(i.id)), own=i.price===0||S.owned.includes(i.id)||auto||(i.hidden&&all), worn=L.id===i.id;
-    const open=i.wk?wkNow>=i.wk:false;
+    const open=E.lookOpen(i,today);
     let btn, lock="";
     if(worn) btn=`<button class="worn" disabled>当前造型</button>`;
     else if(own) btn=`<button class="eq" data-eq="${i.id}" ${canWrite?"":"disabled"}>换上</button>`;
     else if(!c){btn=`<button disabled>验收数据不可用</button>`;lock="金币暂不可结算"}
     else if(i.hidden){btn=`<button disabled>集齐图鉴解锁</button>`;lock="隐藏款"}
     else if(i.auto){const have=i.id==="l13"?c.fitDays:i.id==="l14"?c.engDays:c.extrasDone, need=i.id==="l15"?5:30;btn=`<button disabled>${i.cond}${have} / ${need}</button>`;lock="达成条件解锁"}
-    else if(!open){btn=`<button disabled>🪙 ${i.price}</button>`;lock=`第 ${i.wk} 周开放`}
+    else if(!open){btn=`<button disabled>🪙 ${i.price}</button>`;lock=i.opensOn?i.opensOn+" 开放":`第 ${i.wk} 周开放`}
     else btn=`<button data-buy="${i.id}" ${c.coins>=i.price&&canWrite?"":"disabled"}>🪙 ${i.price}</button>`;
     const show=own||(!i.hidden&&open);
     return `<div class="item ${show?"":"locked"}"><div class="ph">${show?(own&&!i.hidden?imagePreview(i.id,i.name,"wardrobe"):imgTag(i.id,"",i.name)):imagePlaceholder(i.hidden?"隐藏造型":"解锁后可查看")}${lock?`<span class="lk">🔒 ${lock}</span>`:""}</div><div class="n">${own||!i.hidden?i.name:"？？？"}</div><div class="d">${i.desc}</div>${btn}</div>`;
@@ -1214,7 +1339,7 @@ function render(){
     ${CONTENT[i]?"":`<div class="row"><span>🎬</span><span>${esc(x.v)}</span></div>`}
     <div class="row"><span>🗣️</span><span>${esc(x.e)}</span></div>
     ${(S.extra[n]||[]).map(id=>`<div class="row"><span>🚀</span><span>拓展 ${id}：${esc(extraOf(id)?.t||"")}${VE[id]?" ✓":""}</span></div>`).join("")}
-    <details class="steps"><summary>每日今日主任务（周一到周日）</summary><ol>${DAYS[i].map(D=>`<li>${esc(D.t)}</li>`).join("")}</ol></details></div></details>`;
+    <details class="steps"><summary>每日技术任务（周一到周日）</summary><ol>${DAYS[i].map(D=>`<li>${esc(D.t)}${guideHTML(D,n)}</li>`).join("")}</ol></details></div></details>`;
   }).join("");
 }
 
@@ -1284,7 +1409,7 @@ document.addEventListener("click",ev=>{
   if(b.dataset.tc){const id=b.dataset.tc;if(!TMP[id])return;mutate(()=>{TMP[id].done=!TMP[id].done},TMP[id].done?null:"临时任务完成 ✓");return}
   if(b.dataset.tdel){const id=b.dataset.tdel;if(!TMP[id]||!window.confirm(`删除临时任务「${TMP[id].name}」？`))return;mutate(()=>{delete TMP[id];delete SUB["t_"+id]},"已删除");return}
   if(b.dataset.real){const r=b.dataset.real;mutate(()=>{const o=S.real[r]||(S.real[r]={});o.done=true;syncPro()},"已记为兑现，好好享受！");return}
-  if(b.dataset.buy){if(!rewardsReady()){toast("验收数据不可用，暂时不能用金币购买");return;}const it=LOOKS.find(i=>i.id===b.dataset.buy);if(!it||S.owned.includes(it.id)||compute().coins<it.price)return;
+  if(b.dataset.buy){if(!rewardsReady()){toast("验收数据不可用，暂时不能用金币购买");return;}const it=LOOKS.find(i=>i.id===b.dataset.buy);if(!it||!E.lookOpen(it,todayStr())||S.owned.includes(it.id)||compute().coins<it.price)return;
     mutate(()=>{S.spent+=it.price;S.owned.push(it.id);S.look=it.id;syncPro()},`解锁新造型「${it.name}」`);return}
   if(b.dataset.eq){const it=LOOKS.find(i=>i.id===b.dataset.eq);mutate(()=>{S.look=it.id;syncPro()},`换上「${it.name}」`);return}
 });
@@ -1311,29 +1436,29 @@ document.addEventListener("change",ev=>{
 function buildExport(){
   const ready=E.canExportCheckins(verifiedState);
   const c=ready?compute():null, days={};
-  const allDays=[...new Set([...Object.keys(S.log),...Object.keys(VD)])].sort();
+  const allDays=[...new Set([...Object.keys(S.log),...Object.keys(VD),...Object.keys(SUB).filter(k=>/^d_\d{4}-\d{2}-\d{2}$/.test(k)).map(k=>k.slice(2))])].sort();
   for(const d of allDays){const e=S.log[d]||{}, rules=rulesFor(d);
     const tasks={};
     for(const t of rules){tasks[t.id]=t.kind==="v"?{submitted:!!subOfDay(d),verified:VD[d]||null,done:!!VD[d]}:{value:e[t.id]??null,done:done(t,e,d)}}
     if(d>=REV) for(const t of LEGACY_EXTRA) if(e[t.id]!=null) tasks[t.id]={value:e[t.id],done:done(t,e,d),legacy:true};
-    days[d]={week:weekOf(d),rules:d<REV?"old":"new",tasks,fullAttendance:dayFull(d),leave:isLeave(d),attendance:E.dayAttendance(d,S.log,{V,VG,VD,VM,VE,VT})}}
+    days[d]={period:E.pauseLabel(d),week:weekOf(d),rules:d<REV?"old":"new",tasks,fullAttendance:dayFull(d),historicalFull:E.historicalFull(d,S.log,{VD}),leave:isLeave(d),attendance:E.dayAttendance(d,S.log,{V,VG,VD,VM,VE,VT})}}
   const weeks={};
   for(let w=1;w<=12;w++){const e=S.weekly[w]||{}, o={};
     for(const t of weeklyFor(w)){o[t.id]=t.who==="claude"?{submitted:!!subOf("w"+w+"_"+t.id),verified:claudeOK(t.id,w)||null,done:!!claudeOK(t.id,w)}:{done:!!e[t.id]}}
     o.extra=(S.extra[w]||[]).map(id=>({id,title:extraOf(id)?.t||"",submitted:!!subOf("x_"+id),verified:VE[id]||null,done:!!VE[id]}));
-    o.bossDefeated=!!(WEEKS[w-1].boss&&V[w]&&VG[w]);
+    o.bossDefeated=!!(WEEKS[w-1].boss&&V[w]);
     o.aiLessons=E.aiLessonsInWeek(w,currentLocal());
     if(Object.values(o).some(v=>v&&(v.done||v.submitted||(Array.isArray(v)&&v.length))))weeks[w]=o}
   const out={schema:"quest12-checkins/v1",exportedAt:new Date().toISOString(),timezone:"Asia/Shanghai",
-    plan:{start:START,end:E.planEnd(),revisionDate:REV,version:PLAN_VERSION,
+    plan:{start:START,end:E.planEnd(),trackEnd:E.TRACK_END,track:E.getPlan().TRACK_36,revisionDate:REV,version:PLAN_VERSION,
       rules:{revision2Date:REV2,revision3Date:REV3,daily:DAILY_V3.map(t=>({id:t.id,name:t.name,kind:{t:"count",c:"check",v:"verify"}[t.kind],goal:t.goal||null,coin:t.coin,stat:t.stat,how:t.meta})),
-        weekly:WEEKLY.map(t=>({id:t.id,name:t.name,coin:t.coin,bossCoin:t.boss?t.coin*2:t.coin,stat:t.stat,verify:t.who==="claude",optional:!!t.opt})),
-        fullAttendanceBonus:15,streak7Bonus:60,extraCoin:EXTRA_COIN,levels:LEVELS,titles:TITLES,bossWeeks:[4,8,12]},
+        weekly:E.WEEKLY_NEW.map(t=>({id:t.id,name:t.name,coin:t.coin,bossCoin:t.boss?t.coin*2:t.coin,stat:t.stat,verify:t.who==="claude",optional:!!t.opt})),
+        fullAttendanceBonus:0,streak7Bonus:0,extraCoin:EXTRA_COIN,levels:LEVELS,titles:TITLES,bossWeeks:[4,8,12]},
       weeks:WEEKS.map((w,i)=>({week:i+1,title:w.t,dates:w.d,boss:!!w.boss,holiday:w.hol||null,deliver:w.del,video:w.v,english:w.e,
-        cc:CC[i],git:GIT[i],gpt:GPT[i],gem:GEM[i],grok:GROK[i],content:CONTENT[i]||null,ai:AI[i]||null,product:PROD_W[i]||null,lead:w.lead||null,aiLesson:(AI_LESSONS[i]||null),days:DAYS[i].map((d,j)=>({weekday:j+1,task:d.t,how:d.s,proof:d.p||null}))})),
+        cc:CC[i],git:GIT[i],gpt:GPT[i],gem:GEM[i],grok:GROK[i],content:CONTENT[i]||null,ai:AI[i]||null,product:PROD_W[i]||null,lead:w.lead||null,aiLesson:(AI_LESSONS[i]||null),days:DAYS[i].map((d,j)=>({date:addDays(START,7*i+j),guide:studyGuide(d,i+1),weekday:j+1,task:d.t,how:d.s,proof:d.p||null}))})),
       extraPool:EXTRA, skills:null, works:null, changelog:null},
     verifiedAvailability:{status:verifiedState.status,available:!!(verifiedState.available),trusted:!!(verifiedState.trusted),sourceLabel:verifiedState.sourceLabel||""},
-    totals:c?{coins:c.coins,xp:c.xp,spent:S.spent,level:c.lv,title:TITLES[c.lv-1],streak:c.streak,maxStreak:c.maxRun,stats:c.stats,cards:c.cards,bossWeeks:c.bossW,trusted:true}:{coins:null,xp:null,spent:S.spent,level:null,title:null,streak:null,maxStreak:null,stats:null,cards:null,bossWeeks:null,trusted:false,unavailableReason:"验收数据不可用"},
+    totals:c?{coins:c.coins,xp:c.xp,spent:S.spent,spentBase:c.spentBase,level:c.lv,title:TITLES[c.lv-1],streak:c.streak,maxStreak:c.maxRun,stats:c.stats,cards:c.cards,bossWeeks:c.bossW,trusted:true}:{coins:null,xp:null,spent:S.spent,level:null,title:null,streak:null,maxStreak:null,stats:null,cards:null,bossWeeks:null,trusted:false,unavailableReason:"验收数据不可用"},
     wardrobe:{owned:S.owned,current:S.look},days,weeks};
   return E.protectCheckinsExportFields(out, verifiedState);
 }
@@ -1403,7 +1528,7 @@ function confirmRestore(n){return window.confirm(`这台设备上已经有 ${n} 
 function loading(msg){document.getElementById("tasks").innerHTML=`<div class="note" style="padding:12px 0">${esc(msg)}</div>`}
 async function getJSON(url){const r=await fetch(url+"?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error(r.status);const d=await r.json();if(r.headers.get("x-quest-stale"))Object.defineProperty(d,"__stale",{value:true});return d}
 async function fetchPlan(){
-  try{const P=await getJSON("plan.json");E.setPlan(P);({WEEKS,CC,GIT,GPT,GEM,GROK,DAYS,EXTRA}=P);CONTENT=P.CONTENT||[];AI=P.AI||[];PROD_W=P.PROD||[];PRODUCT=P.PRODUCT||[];AI_LESSONS=P.AI_LESSONS||[];TOOLS=P.TOOLS||{};PLAN_VERSION=P.version||"";planReady=WEEKS.length===12;
+  try{const P=await getJSON("plan.json");if(P.version!==E.PLAN_VERSION)throw Error("计划版本不一致");E.setPlan(P);({WEEKS,CC,GIT,GPT,GEM,GROK,DAYS,EXTRA}=P);CONTENT=P.CONTENT||[];AI=P.AI||[];PROD_W=P.PROD||[];PRODUCT=P.PRODUCT||[];AI_LESSONS=P.AI_LESSONS||[];TOOLS=P.TOOLS||{};PLAN_VERSION=P.version||"";planReady=WEEKS.length===12;
     document.getElementById("planver").textContent=PLAN_VERSION?" · 计划 "+PLAN_VERSION+" · "+APP_VERSION:"";}
   catch(e){planReady=false;loading("计划读不出来。联网后刷新一次就会存进手机，之后断网也能打开。")}
 }
@@ -1472,7 +1597,13 @@ document.querySelector(".tabbar").addEventListener("click",ev=>{const b=ev.targe
   setSave(storageOK?"数据存在本机":"未能存在本机");
   /* 同一部手机上可能同时开着桌面 App 和浏览器标签：回到页面时先重新读一次本机数据，免得旧窗口把新数据盖掉。
      若正在输入或刚触发粘贴，不要重绘 DOM，以免焦点和剪贴板插入被冲掉。 */
-  const reload=()=>{loadLocal();if(repairDup())saveLocal();derive();if(planReady)render()};
+  let lastToday=todayStr();
+  const reload=()=>{
+    const today=todayStr();
+    if(viewDate===lastToday) viewDate=today;
+    lastToday=today;
+    loadLocal();if(repairDup())saveLocal();derive();if(planReady)render();
+  };
   let pasteInProgress=false;
   const editingNow=()=>E.shouldDeferDomReload(document.activeElement, pasteInProgress);
   const refreshOnReturn=()=>{

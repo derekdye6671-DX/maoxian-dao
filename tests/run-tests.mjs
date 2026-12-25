@@ -246,9 +246,9 @@ console.log("8. 11/26 起任务后移 7 天，缓冲期吸收旧的一日偏移�
   eq("12/06 第 3 周复盘日", Engine.weekOf("2026-12-06"), 3);
   eq("12/07 进入第 4 周", Engine.weekOf("2026-12-07"), 4);
   eq("12/13 仍是第 4 周最后一天", Engine.weekOf("2026-12-13"), 4);
-  eq("结束日是 2027-03-07", Engine.planEnd(), "2027-03-07");
-  eq("终章最后一天是 2027-03-07", Engine.weekOf("2027-03-07"), 12);
-  eq("结束后的下一天不再算第 12 周", Engine.weekOf("2027-02-08"), 13);
+  eq("结束日是 2027-03-28", Engine.planEnd(), "2027-03-28");
+  eq("终章最后一天是 2027-03-28", Engine.weekOf("2027-03-28"), 12);
+  eq("结束后的下一天不再算第 12 周", Engine.weekOf("2027-03-29"), 13);
   ok("暂停日不要求今日主任务", Engine.required({id:"cc", kind:"v"}, "2026-11-27", {}) === false);
   ok("12/3 普通日仍要求今日主任务", Engine.required({id:"cc", kind:"v"}, "2026-12-03", {}) === true);
   const s3 = Engine.weekSpan(3);
@@ -1094,8 +1094,8 @@ console.log("22. T01–T16 与 B1 四字段映射、恢复保护、隐私和历�
   eq("T03 12/01、12/02 不误入第 4 周", [Engine.weekOf("2026-12-01"), Engine.weekOf("2026-12-02")].join(), "3,3");
   eq("T03 12/06 第 3 周结束", Engine.weekOf("2026-12-06"), 3);
   eq("T03 12/07 第 4 周开始", Engine.weekOf("2026-12-07"), 4);
-  eq("T03 W12 结束 2027-03-07", Engine.planEnd(), "2027-03-07");
-  eq("T03 W12 当天仍第 12 周", Engine.weekOf("2027-03-07"), 12);
+  eq("T03 W12 结束 2027-03-28", Engine.planEnd(), "2027-03-28");
+  eq("T03 W12 当天仍第 12 周", Engine.weekOf("2027-03-28"), 12);
   ok("T03 plan 含 36 周路线", Array.isArray(plan.TRACK_36) && plan.TRACK_36.length>=4);
 
   // T04 任务身份 / 验收：不重复发放，P1 不得写成 d_2026-12-03
